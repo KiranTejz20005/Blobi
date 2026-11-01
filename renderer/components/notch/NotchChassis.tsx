@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Lock, LockOpen, Power } from 'lucide-react'
+import { LockIcon, PowerIcon } from '../ui/DockIcons'
 import { DockSideContext, RailButton, railLabel, type DockSide } from './ViewSwitcher'
 
 /** The top bar: the notch itself when closed. Open, the controls live on the
@@ -64,6 +64,8 @@ interface NotchChassisProps {
   belowSide?: 'left' | 'right' | 'bottom'
   /** How wide the closed notch is; it widens for a moment, as the Island does. */
   closedWidth?: number
+  /** How tall the closed notch is; it grows for a moment to hold a two-line banner. */
+  closedHeight?: number
   /** Holds the notch open regardless of hover — for a running timer, say. */
   keepOpen?: boolean
   /** Told whenever the notch opens or closes. */
@@ -120,7 +122,7 @@ const Ear: React.FC<{ side: 'left' | 'right'; notchStyle: NotchStyle }> = ({ sid
 /** Closes NotchForYou until it is opened again from the Start menu. */
 const QuitButton: React.FC = () => (
   <RailButton label="Close NotchForYou" onClick={() => window.bridge?.send('app:quit')}>
-    <Power size={11} strokeWidth={2.2} />
+    <PowerIcon />
   </RailButton>
 )
 
@@ -142,6 +144,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   below,
   belowSide = 'bottom',
   closedWidth = 240,
+  closedHeight = BAR_CLOSED,
   keepOpen = false,
   onOpenChange,
   closeKey = 0,
@@ -361,7 +364,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       initial={false}
       animate={{
         width: isOpen ? expandedWidth : closedWidth,
-        height: isOpen ? expandedHeight : sliver ? BAR_TUCKED : BAR_CLOSED,
+        height: isOpen ? expandedHeight : sliver ? BAR_TUCKED : closedHeight,
       }}
       transition={spring}
       // The dock reads these: its buttons and icons grow, its label text does not.
@@ -401,7 +404,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
           // No click-to-lock here: clicking the bar locked the notch open by
           // surprise. Locking is only the lock button on the dock.
           initial={false}
-          animate={{ height: isOpen ? BAR_OPEN : BAR_CLOSED }}
+          animate={{ height: isOpen ? BAR_OPEN : closedHeight }}
           transition={spring}
           className="shrink-0 flex items-center justify-between px-5 relative"
         >
@@ -483,7 +486,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                       isPinned ? 'bg-white text-black' : 'text-white/45 hover:bg-white/[0.1] hover:text-white'
                     }`}
                   >
-                    <span className="[transform:scale(var(--dock-icon,1))]">{isPinned ? <Lock size={11} strokeWidth={2.2} /> : <LockOpen size={11} strokeWidth={2} />}</span>
+                    <span className="[transform:scale(var(--dock-icon,1))]"><LockIcon open={!isPinned} /></span>
                     <span className={railLabel('bottom')}>{isPinned ? 'Unlock' : 'Keep open'}</span>
                   </motion.button>
                   <QuitButton />
@@ -533,7 +536,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                     isPinned ? 'bg-white text-black' : 'text-white/45 hover:bg-white/[0.1] hover:text-white'
                   }`}
                 >
-                  <span className="[transform:scale(var(--dock-icon,1))]">{isPinned ? <Lock size={11} strokeWidth={2.2} /> : <LockOpen size={11} strokeWidth={2} />}</span>
+                  <span className="[transform:scale(var(--dock-icon,1))]"><LockIcon open={!isPinned} /></span>
                   <span className={railLabel(side)}>{isPinned ? 'Unlock' : 'Keep open'}</span>
                 </motion.button>
                 <QuitButton />

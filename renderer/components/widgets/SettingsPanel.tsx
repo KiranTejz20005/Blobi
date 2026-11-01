@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type BotAvatarType } from 'bot-avatars'
 import { Companion } from '../ui/Companion'
 import { PAL_TYPES, type PalType } from '../../lib/pals'
-import { Activity, Bot, ChevronDown, Heart, ImagePlus, Layers, LayoutGrid, ListTodo, Music, PanelsTopLeft, Hourglass, Settings as Cog, Shapes, Sparkles, Terminal } from 'lucide-react'
+import { Activity, Bot, ChevronDown, ImagePlus, Layers, ListTodo, Music, Sparkles, Terminal } from 'lucide-react'
+import { CompanionIcon, HeartIcon, HomeIcon, HourglassIcon, LookIcon, SettingsIcon, WidgetsIcon } from '../ui/DockIcons'
 import { ScreenTimePanel } from './ScreenTimePanel'
 import { CompanionHero, HomePreview } from './SettingsPreview'
 import { usePhoto } from '../../hooks/usePhoto'
@@ -385,12 +386,12 @@ type SectionId = 'usage' | 'notch' | 'widgets' | 'companion' | 'layout' | 'gener
  *  System Settings. A block marked `more` stays folded until opened, so the page
  *  opens on what most people change. */
 const SECTIONS: { id: SectionId; label: string; blurb: string; tint: string; icon: React.ReactNode; parts: { id: PartId; title: string; more?: boolean }[] }[] = [
-  { id: 'notch', label: 'Home', blurb: 'What shows on Home and on the closed notch.', tint: 'bg-ios-blue', icon: <LayoutGrid size={12} strokeWidth={2.2} />, parts: [{ id: 'glance', title: 'Cards' }, { id: 'closed', title: 'Closed notch' }] },
-  { id: 'widgets', label: 'Widgets', blurb: 'Pick what lives on Home, and in what order.', tint: 'bg-ios-indigo', icon: <Shapes size={12} strokeWidth={2.2} />, parts: [{ id: 'widgets', title: '' }] },
-  { id: 'companion', label: 'Companion', blurb: 'The little friend that lives in your notch.', tint: 'bg-ios-green', icon: <Bot size={12} strokeWidth={2.2} />, parts: [{ id: 'companion', title: '' }] },
-  { id: 'layout', label: 'Look', blurb: 'How the notch looks, and where it sits.', tint: 'bg-ios-pink', icon: <PanelsTopLeft size={12} strokeWidth={2.2} />, parts: [{ id: 'look', title: '' }, { id: 'tabs', title: 'Tabs', more: true }, { id: 'apps', title: 'Apps bar', more: true }] },
-  { id: 'usage', label: 'Screen time', blurb: 'How long you used this PC, and which apps.', tint: 'bg-ios-purple', icon: <Hourglass size={12} strokeWidth={2.2} />, parts: [{ id: 'usage', title: '' }] },
-  { id: 'general', label: 'General', blurb: 'Startup, shortcuts, updates and your layout.', tint: 'bg-ios-gray', icon: <Cog size={12} strokeWidth={2.2} />, parts: [{ id: 'general', title: '' }] },
+  { id: 'notch', label: 'Home', blurb: 'What shows on Home and on the closed notch.', tint: 'bg-ios-blue', icon: <HomeIcon solid size={14} />, parts: [{ id: 'glance', title: 'Cards' }, { id: 'closed', title: 'Closed notch' }] },
+  { id: 'widgets', label: 'Widgets', blurb: 'Pick what lives on Home, and in what order.', tint: 'bg-ios-indigo', icon: <WidgetsIcon solid size={14} />, parts: [{ id: 'widgets', title: '' }] },
+  { id: 'companion', label: 'Companion', blurb: 'The little friend that lives in your notch.', tint: 'bg-ios-green', icon: <CompanionIcon solid size={14} />, parts: [{ id: 'companion', title: '' }] },
+  { id: 'layout', label: 'Look', blurb: 'How the notch looks, and where it sits.', tint: 'bg-ios-pink', icon: <LookIcon solid size={14} />, parts: [{ id: 'look', title: '' }, { id: 'tabs', title: 'Tabs', more: true }, { id: 'apps', title: 'Apps bar', more: true }] },
+  { id: 'usage', label: 'Screen time', blurb: 'How long you used this PC, and which apps.', tint: 'bg-ios-purple', icon: <HourglassIcon solid size={14} />, parts: [{ id: 'usage', title: '' }] },
+  { id: 'general', label: 'General', blurb: 'Startup, shortcuts, updates and your layout.', tint: 'bg-ios-gray', icon: <SettingsIcon solid size={14} />, parts: [{ id: 'general', title: '' }] },
 ]
 
 interface SettingsPanelProps {
@@ -449,12 +450,6 @@ const UpdateRow: React.FC = () => {
   )
 }
 
-/** GitHub's mark (Octicons mark-github), for the link to the repo. */
-const GitHubMark: React.FC = () => (
-  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden fill="currentColor">
-    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-  </svg>
-)
 
 export interface DisplayInfo {
   id: string
@@ -1064,7 +1059,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
       {/* The sections. */}
       <nav
         aria-label="Settings"
-        className="flex w-[132px] shrink-0 flex-col gap-0.5"
+        className="flex w-[148px] shrink-0 flex-col gap-0.5 border-r border-white/[0.06] pr-3"
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
           event.preventDefault()
@@ -1075,20 +1070,22 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
         {SECTIONS.map((s) => {
           const on = s.id === section
           return (
+            <React.Fragment key={s.id}>
+            {s.id === 'usage' && <div role="separator" className="mx-2.5 my-1.5 h-px bg-white/[0.07]" />}
             <button
-              key={s.id}
               type="button"
               aria-current={on}
               onClick={(event) => {
                 halt(event)
                 setSection(s.id)
               }}
-              className="relative flex h-[34px] items-center gap-2.5 rounded-[10px] px-2.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-white/30"
+              className="relative flex h-[36px] items-center gap-2.5 rounded-[10px] px-2 text-left outline-none transition-colors hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-ios-blue"
             >
               {on && <motion.span layoutId="settings-section" transition={spring} className="absolute inset-0 rounded-[10px] bg-white/[0.1] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" />}
-              <span className={`squircle relative grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[6px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${s.tint}`}>{s.icon}</span>
-              <span className={`relative text-[12.5px] font-medium transition-colors ${on ? 'text-white' : 'text-white/55 hover:text-white/85'}`}>{s.label}</span>
+              <span style={{ ['--cut' as string]: `var(--color-${s.tint.slice(3)})` }} className={`squircle relative grid h-[24px] w-[24px] shrink-0 place-items-center rounded-[7px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_1px_2px_rgba(0,0,0,0.4)] ${s.tint}`}>{s.icon}</span>
+              <span className={`relative text-[13px] transition-colors ${on ? 'font-semibold text-white' : 'font-medium text-white/60'}`}>{s.label}</span>
             </button>
+            </React.Fragment>
           )
         })}
         {/* Sponsoring: not in the Store build, which keeps to the Store's own payment rules. */}
@@ -1099,24 +1096,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
               halt(event)
               void window.bridge?.invoke('app:open-support')
             }}
-            className="mt-auto flex h-[28px] items-center gap-2 rounded-[9px] px-2.5 text-[12px] font-medium text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="mt-auto flex h-[30px] items-center gap-2.5 rounded-[9px] px-2 text-[12.5px] font-medium text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
-            <Heart size={12} strokeWidth={2.2} />
+            <span className="grid h-[24px] w-[24px] place-items-center"><HeartIcon solid size={14} /></span>
             Support
           </button>
         )}
-        {/* The project's GitHub, at the foot of the sidebar whatever the section. */}
-        <button
-          type="button"
-          onClick={(event) => {
-            halt(event)
-            void window.bridge?.invoke('app:open-repo')
-          }}
-          className={`${store ? 'mt-auto ' : ''}flex h-[28px] items-center gap-2 rounded-[9px] px-2.5 text-[12px] font-medium text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white`}
-        >
-          <GitHubMark />
-          GitHub
-        </button>
       </nav>
 
       {/* One section at a time. */}

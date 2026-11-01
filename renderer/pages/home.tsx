@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, FolderOpen, LayoutGrid, ListTodo, Pencil, Settings as Cog, Shapes } from 'lucide-react'
+import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
 import { useAgents } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
 import { NotchChassis, CHROME_X, CHROME_Y, PAD } from '../components/notch/NotchChassis'
 import { AmbientVideo } from '../components/notch/AmbientVideo'
-import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, agentsActive, type Moment } from '../components/notch/CollapsedStatus'
+import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, NO_ACTIVITY, agentsActive, activityActive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
+import type { ActivityEvent } from '../lib/activity'
 import { ViewRail, RailButton, type ViewDefinition } from '../components/notch/ViewSwitcher'
 import { SettingsPanel, BOTS, DEFAULT_SETTINGS, DOCK_SCALE, SETTINGS_PANE, type Settings } from '../components/widgets/SettingsPanel'
 import { DeskView, DESK_WIDTH, DESK_HEIGHT } from '../components/widgets/DeskView'
@@ -46,10 +47,10 @@ import { useScreenTime } from '../hooks/useScreenTime'
 /** The places to go, as circles on the dock. Settings is a control, not a
  *  place, so it sits after them with the lock. */
 const VIEWS: ViewDefinition[] = [
-  { id: 'glance', label: 'Home', icon: <LayoutGrid size={12} strokeWidth={2.2} /> },
-  { id: 'widgets', label: 'Widgets', icon: <Shapes size={12} strokeWidth={2.2} /> },
-  { id: 'desk', label: 'Focus & tasks', icon: <ListTodo size={12} strokeWidth={2.2} /> },
-  { id: 'files', label: 'Files', icon: <FolderOpen size={12} strokeWidth={2.2} /> },
+  { id: 'glance', label: 'Home', icon: <HomeIcon /> },
+  { id: 'widgets', label: 'Widgets', icon: <WidgetsIcon /> },
+  { id: 'desk', label: 'Focus & tasks', icon: <TasksIcon /> },
+  { id: 'files', label: 'Files', icon: <FilesIcon /> },
 ]
 
 /** Each view sets the shell it needs; the notch springs between them. */
@@ -217,11 +218,42 @@ export default function HomePage() {
       clearTimeout(momentTimer.current)
     }
   }, [])
-  const show = (next: Moment) => {
+  const show = (next: Moment, ms = 1600) => {
     setMoment(next)
     clearTimeout(momentTimer.current)
-    momentTimer.current = setTimeout(() => setMoment(null), 1600)
+    momentTimer.current = setTimeout(() => setMoment(null), ms)
   }
+
+  // Things that last: a recording, a build, a download. They own the bar until they end.
+  const [activity, setActivity] = useState<Activity>(NO_ACTIVITY)
+  useEffect(
+    () =>
+      window.bridge?.on<ActivityEvent>('activity:event', (event) => {
+        const quiet = notchOpen.current || !warm.current
+        switch (event.kind) {
+          case 'brightness':
+            if (!quiet) show({ kind: 'brightness', name: 'Brightness', level: event.level })
+            break
+          case 'recording':
+            setActivity((a) => ({ ...a, recording: event.app ? { app: event.app, since: a.recording?.since ?? Date.now() } : null }))
+            break
+          case 'build':
+            setActivity((a) => ({ ...a, build: event.name ? { name: event.name, since: a.build?.since ?? Date.now() } : null }))
+            break
+          case 'notification':
+            if (!quiet && (event.title || event.body)) show({ kind: 'notification', name: event.title || event.app, app: event.app, body: event.body }, 4500)
+            break
+          case 'download':
+            if (event.state === 'active') setActivity((a) => ({ ...a, download: { name: event.name, bytes: event.bytes } }))
+            else {
+              setActivity((a) => ({ ...a, download: null }))
+              if (!quiet) show({ kind: 'download-done', name: event.name })
+            }
+            break
+        }
+      }),
+    [],
+  )
   useEffect(() => {
     if (!headphones) return
     lastHeadphones.current = Date.now()
@@ -277,12 +309,52 @@ export default function HomePage() {
     show({ kind: 'battery', name: 'Low Battery', level: battery.level })
   }, [battery.supported, battery.charging, battery.level])
 
-  // A focus session starting says so on the closed bar, the way a Focus turning on does.
+  // Fully charged: the charge reaching 100 while plugged in gets its own moment, once per plug-in.
+  const toldFull = useRef(false)
+  useEffect(() => {
+    if (!battery.supported) return
+    if (!battery.charging) toldFull.current = false
+    else if (battery.level >= 0.995 && !toldFull.current && warm.current) {
+      toldFull.current = true
+      show({ kind: 'full', name: 'Full Battery', level: 1 })
+    }
+  }, [battery.supported, battery.charging, battery.level])
+
+  // A focus session starting or ending says so on the closed bar, the way a Focus turning on does.
   const wasRunning = useRef(false)
   useEffect(() => {
-    if (timer.isRunning && !wasRunning.current && !notchOpen.current && warm.current) show({ kind: 'focus', name: 'Focus', detail: 'On' })
+    if (!notchOpen.current && warm.current) {
+      if (timer.isRunning && !wasRunning.current) show({ kind: 'focus', name: 'Focus', detail: 'On' })
+      else if (!timer.isRunning && wasRunning.current) show({ kind: 'focus-off', name: 'Focus' })
+    }
     wasRunning.current = timer.isRunning
   }, [timer.isRunning])
+
+  // The speakers: the closed bar answers a volume key or a mute with the level, as the Island does.
+  // Read while closed only; the helper behind it is one persistent process, so a poll is a line, not a launch.
+  useEffect(() => {
+    let last: { level: number; muted: boolean } | null = null
+    const poll = async () => {
+      if (notchOpen.current) return
+      const now = await window.bridge?.invoke<{ level: number; muted: boolean } | null>('volume:get')
+      if (!now) return
+      const changed = last && (Math.abs(now.level - last.level) > 0.004 || now.muted !== last.muted)
+      last = now
+      if (changed && warm.current) show({ kind: 'volume', name: 'Volume', level: now.level, detail: now.muted ? 'muted' : undefined })
+    }
+    void poll()
+    const id = setInterval(poll, 1200)
+    return () => clearInterval(id)
+  }, [])
+
+  // An update that has downloaded and is waiting for a restart.
+  useEffect(
+    () =>
+      window.bridge?.on<{ status: string; next?: string }>('update:state', (state) => {
+        if (state.status === 'ready' && !notchOpen.current) show({ kind: 'update', name: 'Update', detail: state.next ? `v${state.next}` : 'Ready' })
+      }),
+    [],
+  )
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const settingsLoaded = useRef(false)
@@ -615,7 +687,8 @@ export default function HomePage() {
             expandedHeight={size.height}
             dockSide={dockSideNow}
             keepOpen={holdOpen}
-            closedWidth={moment ? MOMENT_WIDTH : agentsActive(shownAgents) ? AGENTS_WIDTH : 240}
+            closedWidth={moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : agentsActive(shownAgents) || activityActive(activity) ? AGENTS_WIDTH : 240}
+            closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : undefined}
             belowSide={appsSide}
             below={
               (settings.deskApps ?? 'most') !== 'off' && (settings.appsOn ?? ['files']).includes(view) ? (
@@ -636,7 +709,7 @@ export default function HomePage() {
                 <ViewRail views={shownViews} active={view} onChange={setView} />
                 {view === 'glance' && (
                   <RailButton label={editing ? 'Done editing Home' : 'Edit Home'} active={editing} layoutId="rail-edit" onClick={() => setEditingHome((e) => !e)}>
-                    {editing ? <Check size={12} strokeWidth={2.4} /> : <Pencil size={12} strokeWidth={2.2} />}
+                    {editing ? <CheckIcon /> : <PencilIcon />}
                   </RailButton>
                 )}
                 <RailButton
@@ -645,7 +718,7 @@ export default function HomePage() {
                   layoutId="rail-settings"
                   onClick={() => setView((current) => (current === 'settings' ? 'glance' : 'settings'))}
                 >
-                  <Cog size={12} strokeWidth={2.2} />
+                  <SettingsIcon />
                 </RailButton>
               </>
             }
@@ -751,6 +824,7 @@ export default function HomePage() {
                   battery={battery}
                   moment={moment}
                   agents={shownAgents}
+                  activity={activity}
                 />
               )
             }
