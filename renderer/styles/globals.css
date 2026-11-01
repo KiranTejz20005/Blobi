@@ -1,0 +1,197 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   Corner radius, in one place.
+
+   Change a value here and every surface that uses it follows — the widget
+   cards, their controls, and the notch shell itself.
+
+   The notch is the exception that cannot live purely in CSS: its radius is
+   animated by Motion in NotchChassis.tsx, which needs numbers rather than
+   custom properties. Those two values are read from here at runtime, so this
+   file stays the single source.
+   --------------------------------------------------------------------------- */
+@theme {
+  /* Widget cards — the panels inside the notch. */
+  --radius-card: 20px;
+
+  /* Controls inside a card: buttons, inputs, task rows. */
+  --radius-control: 10px;
+
+  /* Small affordances: icon buttons, chips. */
+  --radius-chip: 8px;
+
+  /* The notch shell. Only its bottom corners round; the top edge sits flush
+     against the screen edge. Open, it is the card's radius plus the notch's
+     12px padding, so the two curves run parallel. */
+  --radius-notch-closed: 14px;
+  --radius-notch-open: 36px;
+
+  /* The system colours, as iOS has them in dark mode. Colour means the same
+     thing everywhere: green is on or charging, red is low or destructive. */
+  --color-ios-red: #ff3b30;
+  /* The red to put white text on: the one above only reaches 3.4:1. */
+  --color-ios-red-fill: #d70015;
+  --color-ios-orange: #ff9500;
+  --color-ios-yellow: #ffcc00;
+  --color-ios-green: #34c759;
+  --color-ios-teal: #32ade6;
+  --color-ios-blue: #0a84ff;
+  --color-ios-indigo: #5e5ce6;
+  --color-ios-purple: #da8fff;
+  --color-ios-pink: #ff2d55;
+  --color-ios-gray: #8e8e93;
+}
+
+@layer base {
+
+  html,
+  body,
+  #__next {
+    @apply bg-transparent text-white m-0 p-0 overflow-hidden select-none w-full h-full;
+    /* Every number in the notch is a reading that changes; digits must not
+       jiggle the layout as they tick. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The keyboard's place, wherever it lands. Never shown for a mouse click. */
+  :focus-visible {
+    outline: 2px solid var(--color-ios-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* Apple's continuous corners: the curve eases into the straight edge. A browser
+   without corner-shape simply draws an ordinary round corner. */
+.squircle {
+  corner-shape: superellipse(1.5);
+}
+
+/* Hide Next.js dev overlays & Turbo indicator */
+nextjs-portal,
+[data-nextjs-toast],
+[data-nextjs-dialog-overlay],
+#__next-build-watcher {
+  display: none !important;
+}
+
+/* Sleek minimalist scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Marquee for overflowing track titles. Holds at each end so the text can
+   actually be read before it moves on. */
+@keyframes notch-marquee {
+
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+
+  50%,
+  70% {
+    transform: translateX(var(--marquee-distance));
+  }
+
+  100% {
+    transform: translateX(0);
+  }
+}
+/* ---------------------------------------------------------------------------
+   Glass surfaces.
+
+   There is nothing behind these but the notch's own black, so backdrop-blur
+   has nothing to work on. The glass reads instead from layered translucency:
+   a gradient face that is lighter at the top, a hairline that catches light
+   along the top edge, and a soft drop shadow to lift it off the shell.
+   --------------------------------------------------------------------------- */
+.glass {
+  position: relative;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 255, 255, 0.018) 42%,
+      rgba(255, 255, 255, 0.006) 100%
+    ),
+    rgba(6, 6, 8, 0.82);
+  backdrop-filter: blur(26px) saturate(1.6);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  box-shadow:
+    0 12px 40px -14px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+
+
+/* Content needs to sit above both pseudo-elements. */
+.glass > * {
+  position: relative;
+  z-index: 1;
+}
+
+.glass-control {
+  background: rgba(255, 255, 255, 0.032);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-control:hover {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.085);
+}
+
+/* ---------------------------------------------------------------------------
+   Frost: the glance cards.
+
+   The face itself is set inline by the Tile, so a card can lay its own colour
+   under it. This holds everything else the material needs: the blur that makes
+   what is behind it bleed through, and a hairline so the card still has an edge
+   under Glass. No sheen: an iOS widget is a flat surface, lit by its content.
+   --------------------------------------------------------------------------- */
+.frost {
+  position: relative;
+  /* A solid card, as on a Mac desktop: no blur, no sheen. */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* Windows' "Transparency effects" off: a solid card, with nothing bleeding through. */
+@media (prefers-reduced-transparency: reduce) {
+  .frost {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Asked for more contrast: every card gets an edge you can see. */
+@media (prefers-contrast: more) {
+  .frost {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  }
+}
+
+.frost > * {
+  position: relative;
+  z-index: 1;
+}
