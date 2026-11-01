@@ -19,6 +19,7 @@ import { registerDevtoolsIpc } from './devtools'
 import { registerNetworkIpc } from './network'
 import { registerVolumeIpc } from './volume'
 import { registerClipboardIpc } from './clipboard'
+import { registerActivityIpc } from './activity'
 
 export function registerIpc() {
   registerStoreIpc()
@@ -42,5 +43,6 @@ export function registerIpc() {
   registerNetworkIpc()
   registerVolumeIpc()
   registerClipboardIpc()
+  registerActivityIpc()
 }
 

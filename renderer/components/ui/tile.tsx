@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState } from 'react'
 import { motion } from 'motion/react'
+import { body } from '../../lib/motion'
 
 /** Every card in the glance is this tall; widths vary by what it holds. */
 export const TILE = 136
@@ -16,7 +17,7 @@ const THIN_HOVER = solid('#212123')
 const TINTED = solid('#1c1c1e')
 const TINTED_HOVER = solid('#252527')
 
-const spring = { type: 'spring' as const, stiffness: 380, damping: 32 }
+const spring = body
 
 /** True when a card is the only one: a frame around one thing inside the
  *  notch is a box in a box, so the card drops it and becomes the notch. */
@@ -78,10 +79,12 @@ export const Tile: React.FC<TileProps> = ({ width, height = TILE, glow, tinted, 
       }
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      whileTap={onClick ? { scale: 0.98 } : undefined}
-      initial={false}
-      animate={{ width }}
-      transition={spring}
+      whileTap={onClick ? { scale: 0.97 } : undefined}
+      whileHover={onClick ? { scale: 1.015 } : undefined}
+      // Enters the way the Island's pills do: a small rise and settle, then width springs.
+      initial={{ opacity: 0, scale: 0.94, y: 6 }}
+      animate={{ width, opacity: 1, scale: 1, y: 0 }}
+      transition={{ ...spring, opacity: { duration: 0.18 } }}
       className={`squircle shrink-0 ${clip ? 'overflow-hidden' : 'overflow-visible'} rounded-card p-3.5 text-left ${alone ? 'relative' : 'frost'}
                   ${onClick ? 'cursor-pointer' : ''} ${className}`}
       style={{ height, background: face, transition: 'background 200ms ease' }}

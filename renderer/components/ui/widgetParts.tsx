@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { glide, press } from '../../lib/motion'
 
 /** The widget's name, in the colour of the app it belongs to. */
 export const Title: React.FC<{ color: string; children: React.ReactNode }> = ({ color, children }) => (
@@ -28,7 +29,7 @@ export const Ring: React.FC<{ size: number; share: number; color: string; stroke
           strokeDasharray={length}
           initial={{ strokeDashoffset: length }}
           animate={{ strokeDashoffset: length * (1 - Math.min(1, Math.max(0, share))) }}
-          transition={{ type: 'spring', stiffness: 90, damping: 18 }}
+          transition={glide}
         />
       </svg>
       {children}
@@ -119,7 +120,7 @@ export const Burst: React.FC<{ shot: number; kind: 'hearts' | 'confetti'; color?
   )
 }
 
-export const spring = { type: 'spring' as const, stiffness: 420, damping: 32 }
+export const spring = press
 export const stop = (event: React.SyntheticEvent) => event.stopPropagation()
 
 /** The system media keys, and the few Windows actions the widgets may ask for. */

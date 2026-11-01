@@ -10,6 +10,7 @@ import { stopRunner } from './ipc/runner'
 import { stopScreenTime } from './ipc/screentime'
 import { stopNetworkIpc } from './ipc/network'
 import { stopVolumeIpc } from './ipc/volume'
+import { stopActivityIpc } from './ipc/activity'
 import { startScreenshotWatch, stopScreenshotWatch } from './ipc/screenshots'
 import { setupNotchWindows } from './display'
 import { applyContentProtection } from './ipc/system'
@@ -51,8 +52,18 @@ const createNotchWindow = (bounds: Rect) => {
     alwaysOnTop: true,
     webPreferences: {
       preload: path.join(import.meta.dirname, 'preload.js'),
+      // Stated rather than left to defaults: the page can't reach Node, and the
+      // preload is the only bridge to the main process.
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
     },
   })
+
+  // The notch only ever shows its own pages. Anything that tries to leave them
+  // (a link, a form, a window.open) is refused here, not opened in the notch.
+  window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   window.setAlwaysOnTop(true, 'screen-saver')
   window.setVisibleOnAllWorkspaces(true)
@@ -176,6 +187,7 @@ app.on('window-all-closed', () => {
   stopScreenTime()
   stopNetworkIpc()
   stopVolumeIpc()
+  stopActivityIpc()
   stopScreenshotWatch()
   stopFullscreenWatch()
   stopShortcut()
