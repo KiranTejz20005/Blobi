@@ -1,0 +1,127 @@
+import React, { useRef, useState } from 'react'
+import { Reorder, motion, useReducedMotion } from 'motion/react'
+import { GripVertical, Minus } from 'lucide-react'
+import { WIDGETS, type WidgetId } from '../../lib/widgets'
+
+const SPRING = { type: 'spring' as const, stiffness: 420, damping: 34 }
+
+const labelOf = (id: WidgetId) => WIDGETS.find((w) => w.id === id)?.label ?? id
+
+interface Props {
+  /** The widgets on Home, in order. */
+  home: WidgetId[]
+  /** Every widget on offer, in the order the user keeps them. */
+  all: WidgetId[]
+  /** Home has no room for another card. */
+  full: (id: WidgetId) => boolean
+  unavailable: (id: WidgetId) => boolean
+  detail: (id: WidgetId) => string | undefined
+  onHome: (ids: WidgetId[]) => void
+  onAll: (ids: WidgetId[]) => void
+}
+
+const Handle = () => <GripVertical size={14} strokeWidth={2} className="shrink-0 text-white/35" aria-hidden />
+
+/**
+ * The Widgets page: the widgets on Home above, every widget below. Drag a row from the
+ * lower list up into Home to put it there; drag rows within either list to reorder.
+ */
+export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, detail, onHome, onAll }) => {
+  const calm = useReducedMotion()
+  const zone = useRef<HTMLDivElement>(null)
+  const [hot, setHot] = useState(false)
+
+  const inside = (event: MouseEvent | PointerEvent | TouchEvent) => {
+    const box = zone.current?.getBoundingClientRect()
+    const point = 'changedTouches' in event ? event.changedTouches[0] : (event as MouseEvent)
+    return !!box && point.clientX >= box.left && point.clientX <= box.right && point.clientY >= box.top - 12 && point.clientY <= box.bottom + 12
+  }
+
+  const add = (id: WidgetId) => {
+    if (!full(id) && !unavailable(id) && !home.includes(id)) onHome([...home, id])
+  }
+
+  const rowClass = 'squircle flex min-h-[40px] items-center gap-2.5 rounded-[12px] bg-white/[0.1] px-3 py-2 text-[12.5px] text-white/90'
+  const lift = { scale: 1.03, zIndex: 30, boxShadow: '0 12px 28px rgba(0,0,0,0.45)', backgroundColor: 'rgba(255,255,255,0.18)' }
+  const pool = all.filter((id) => !home.includes(id))
+
+  return (
+    <>
+      <h3 className="mb-1.5 px-1 text-[11.5px] font-medium text-white/50">On Home</h3>
+      <div
+        ref={zone}
+        className={`squircle mb-4 min-h-[56px] rounded-[14px] p-1.5 transition-[background-color,box-shadow] duration-200 ${hot ? 'bg-white/[0.12] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.55)]' : 'bg-white/[0.05] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'}`}
+      >
+        {home.length === 0 && <p className="px-2 py-3.5 text-center text-[12px] text-white/50">Drag widgets here to put them on Home.</p>}
+        <Reorder.Group as="div" axis="y" values={home} onReorder={onHome} className="flex flex-col gap-1.5">
+          {home.map((id) => (
+            <Reorder.Item
+              key={id}
+              as="div"
+              value={id}
+              className={`${rowClass} cursor-grab active:cursor-grabbing`}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              whileDrag={lift}
+              transition={calm ? { duration: 0 } : SPRING}
+            >
+              <Handle />
+              <span className="min-w-0 flex-1 truncate">{labelOf(id)}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${labelOf(id)} from Home`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => onHome(home.filter((x) => x !== id))}
+                className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/[0.14] text-white transition-transform hover:scale-110 active:scale-90"
+              >
+                <Minus size={12} strokeWidth={3} />
+              </button>
+            </Reorder.Item>
+          ))}
+        </Reorder.Group>
+        {home.length > 0 && all.some((id) => !home.includes(id) && full(id)) && <p className="px-2 pb-1 pt-2 text-[11px] text-white/50">Home holds four cards. Remove one to add another.</p>}
+      </div>
+
+      <h3 className="mb-1.5 px-1 text-[11.5px] font-medium text-white/50">All widgets</h3>
+      <Reorder.Group as="div" axis="y" values={pool} onReorder={(next) => onAll([...next, ...all.filter((id) => home.includes(id))])} className="mb-3 flex flex-col gap-1.5">
+        {pool.map((id) => {
+          const off = unavailable(id)
+          return (
+            <Reorder.Item
+              key={id}
+              as="div"
+              value={id}
+              drag={off ? false : 'y'}
+              className={`${rowClass} ${off ? 'opacity-50' : 'cursor-grab active:cursor-grabbing'}`}
+              whileDrag={lift}
+              transition={calm ? { duration: 0 } : SPRING}
+              onDrag={(event) => setHot(inside(event as PointerEvent))}
+              onDragEnd={(event) => {
+                if (inside(event as PointerEvent)) add(id)
+                setHot(false)
+              }}
+            >
+              <Handle />
+              <div className="min-w-0 flex-1">
+                <div className="truncate">{labelOf(id)}</div>
+                {(off || detail(id)) && <div className="mt-0.5 text-[11px] leading-snug text-white/50">{detail(id)}</div>}
+              </div>
+              <motion.button
+                type="button"
+                aria-label={`Add ${labelOf(id)} to Home`}
+                disabled={off || full(id)}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => add(id)}
+                whileTap={{ scale: 0.9 }}
+                className="shrink-0 rounded-full bg-white/[0.14] px-2.5 py-1 text-[11px] font-medium text-white transition-opacity disabled:opacity-35"
+              >
+                Add
+              </motion.button>
+            </Reorder.Item>
+          )
+        })}
+      </Reorder.Group>
+    </>
+  )
+}
