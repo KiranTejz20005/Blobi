@@ -14,7 +14,9 @@ const DOT: Record<AgentSession['state'], string> = {
 }
 const STATE: Record<AgentSession['state'], string> = { idle: 'Idle', working: 'Working', waiting: 'Needs you', done: 'Done' }
 
-const spring = { type: 'spring' as const, stiffness: 420, damping: 36 }
+const SOURCE: Record<AgentSession['source'], string> = { claude: 'Claude', cursor: 'Cursor', codex: 'Codex', antigravity: 'Antigravity' }
+
+const spring ={ type: 'spring' as const, stiffness: 420, damping: 36 }
 
 /**
  * Claude Code sessions: what each is doing, and a permission it is waiting on, which you can
@@ -38,7 +40,7 @@ export const AgentsWidget: React.FC = () => {
 
         {connected === false ? (
           <div className="my-auto flex flex-col items-center gap-2 text-center">
-            <span className="text-[12px] leading-snug text-white/70">See and answer Claude Code from here.</span>
+            <span className="text-[12px] leading-snug text-white/70">See Claude Code, Cursor, Codex and Antigravity sessions from here.</span>
             <button
               type="button"
               onClick={() => void connect()}
@@ -48,7 +50,7 @@ export const AgentsWidget: React.FC = () => {
             </button>
           </div>
         ) : sessions.length === 0 ? (
-          <div className="my-auto text-center text-[12px] leading-snug text-white/60">No sessions running.<br />Start Claude Code in a terminal.</div>
+          <div className="my-auto text-center text-[12px] leading-snug text-white/60">No sessions running.<br />Start a coding agent.</div>
         ) : (
           <div className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto [scrollbar-width:none]">
             <AnimatePresence initial={false}>
@@ -68,7 +70,7 @@ export const AgentsWidget: React.FC = () => {
                       <span className={`h-[8px] w-[8px] rounded-full ${DOT[s.state]}`} />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium leading-none text-white">{s.title || s.name}</span>
-                    <span className="shrink-0 text-[10.5px] leading-none text-white/50">{s.title ? `${s.name} · ` : ''}{STATE[s.state]}</span>
+                    <span className="shrink-0 text-[10.5px] leading-none text-white/50">{SOURCE[s.source]} · {s.title ? `${s.name} · ` : ''}{STATE[s.state]}</span>
                   </div>
                   {s.pending ? (
                     <div className="mt-1.5">

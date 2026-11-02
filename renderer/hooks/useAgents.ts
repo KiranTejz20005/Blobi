@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react'
 
+/** A question Claude asks, with the answers it offers. Mirrors Question in main/ipc/agents.ts. */
+export interface AgentQuestion {
+  question: string
+  header: string
+  options: { label: string; description: string }[]
+  multiSelect: boolean
+}
+
 /** Mirrors Session in main/ipc/agents.ts. */
 export interface AgentSession {
   id: string
+  /** Which coding tool the session belongs to. */
+  source: 'claude' | 'cursor' | 'codex' | 'antigravity'
   name: string
   /** Its first prompt: what the session is about. */
   title: string
@@ -10,7 +20,7 @@ export interface AgentSession {
   state: 'idle' | 'working' | 'waiting' | 'done'
   detail: string
   updated: number
-  pending: { id: string; tool: string; summary: string } | null
+  pending: { id: string; tool: string; summary: string; questions?: AgentQuestion[] } | null
   git: { branch: string; changed: number; files: string[] } | null
 }
 
@@ -40,6 +50,7 @@ export function useAgents() {
     sessions,
     connected,
     connect: () => window.bridge?.invoke<boolean>('agents:connect').then(setConnected),
-    decide: (requestId: string, allow: boolean) => void window.bridge?.invoke('agents:decide', requestId, allow),
+    /** Allow or deny a request; for a question, answers maps each question to the option chosen. */
+    decide: (requestId: string, allow: boolean, answers?: Record<string, string>) => void window.bridge?.invoke('agents:decide', requestId, allow, answers),
   }
 }
