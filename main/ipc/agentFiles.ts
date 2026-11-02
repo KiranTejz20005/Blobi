@@ -107,13 +107,44 @@ const codexSessions = (): FileAgent[] => {
   return found
 }
 
+const agTitles = new Map<string, { title: string; cwd: string }>()
+
+/** The first request and the active file's folder, from the head of an Antigravity transcript. */
+const readAgMeta = (file: string) => {
+  const known = agTitles.get(file)
+  if (known?.title) return known
+  let title = ''
+  let cwd = ''
+  for (const line of head(file, 32768).split('\n')) {
+    if (!line.startsWith('{')) continue
+    try {
+      const row = JSON.parse(line)
+      if (row.type !== 'USER_INPUT' || typeof row.content !== 'string') continue
+      const ask = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/.exec(row.content)
+      if (ask) title = clip(ask[1])
+      const doc = /Active Document: (.+?) \(/.exec(row.content)
+      // The nearest folder holding the file; its parent folder is usually the project.
+      if (doc) cwd = doc[1].replace(/[\\/][^\\/]*$/, '')
+      break
+    } catch {}
+  }
+  const meta = { title, cwd }
+  agTitles.set(file, meta)
+  return meta
+}
+
+/** Antigravity writes brain/<conversation>/.system_generated/logs/transcript.jsonl as the agent works. */
 const antigravitySessions = (): FileAgent[] => {
-  const dir = join(homedir(), '.gemini', 'antigravity', 'conversations')
   const found: FileAgent[] = []
-  for (const f of list(dir)) {
-    const mtime = mtimeOf(join(dir, f))
-    if (Date.now() - mtime > RECENT_MS) continue
-    found.push({ id: `antigravity:${f}`, source: 'antigravity', name: 'Antigravity', cwd: '', title: '', mtime })
+  for (const product of ['antigravity-ide', 'antigravity']) {
+    const brain = join(homedir(), '.gemini', product, 'brain')
+    for (const conversation of list(brain)) {
+      const file = join(brain, conversation, '.system_generated', 'logs', 'transcript.jsonl')
+      const mtime = mtimeOf(file)
+      if (!mtime || Date.now() - mtime > RECENT_MS) continue
+      const meta = readAgMeta(file)
+      found.push({ id: `antigravity:${conversation}`, source: 'antigravity', name: basename(meta.cwd) || 'Antigravity', cwd: '', title: meta.title, mtime })
+    }
   }
   return found
 }

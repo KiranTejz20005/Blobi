@@ -256,7 +256,7 @@ const applyCursor = (event: Record<string, any>, res: ServerResponse) => {
 }
 
 /** Codex and Antigravity: sessions inferred from the files they write (see agentFiles.ts). */
-const WORKING_MS = 12_000
+const WORKING_MS = 20_000
 const syncFileAgents = () => {
   const seen = new Set<string>()
   let changed = false
