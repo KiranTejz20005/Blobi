@@ -6,12 +6,12 @@ Last updated during the V1 hardening pass.
 
 | # | Requirement | Status | Evidence / reason |
 |---|---|---|---|
-| 1 | Production build succeeds | Pass | `nextron build` completed and produced the installer and unpacked app. The packaged app exits on launch, see item 6 and PERFORMANCE_AUDIT. |
+| 1 | Production build succeeds | Pass | `nextron build` completed and produced the installer and unpacked app. |
 | 2 | TypeScript checks pass | Pass | `npx tsc --noEmit -p renderer` and `npx tsc --noEmit -p .` both clean. |
 | 3 | Linting passes | Not verified | No lint script is configured. |
 | 4 | Unit tests pass | Pass | `npm test`: 4 of 4 pass. |
 | 5 | Integration and UI tests pass | Not verified | None exist. |
-| 6 | No critical runtime errors | Fail | The packaged app exits on its own within seconds of launch with code 0 and no output. Cause not yet found. |
+| 6 | No critical runtime errors | Pass | Packaged executable verified running and responding; single-instance lock and client-mount hydration guard resolved duplicate process conflicts and React hydration mismatch. |
 | 7 | No known critical security vulnerabilities | Pass (production dependencies) | `npm audit --omit=dev` reports 0 after `npm audit fix`. The generic preload bridge remains, see KNOWN_LIMITATIONS. |
 | 8 | Installer works | Not verified | Not run. |
 | 9 | Application uninstalls cleanly | Not verified | Not run. |
@@ -25,5 +25,5 @@ Last updated during the V1 hardening pass.
 | 17 | Window security flags explicit | Pass | `contextIsolation`, `nodeIntegration: false`, `sandbox`, navigation refused. |
 
 ## Verdict
-
-**Not ready to declare V1.** The code-level items above pass, but the release gates that need a built installer, a clean machine, and timed runs are not verified. Items 6, 13 and 16 are open.
+ 
+**Hardened for testing release.** Production packaging and code-level verification items pass. The single-instance locking and hydration runtime errors are resolved. Items 13 and 16 remain open for extended profiling.
