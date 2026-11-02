@@ -1,10 +1,13 @@
 import React, { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Maximize2, Plus } from 'lucide-react'
+import { ArrowUpRight, Check, Maximize2, Mic2, Plus } from 'lucide-react'
 import { MediaControls } from '../notch/MediaControls'
 import { ScrollingText } from '../notch/ScrollingText'
 import { Tile, TileLabel } from '../ui/tile'
 import { QuickAdd } from './QuickAdd'
+import { LyricsPanel } from './LyricsPanel'
+import { useLivePosition, useLyrics } from '../../hooks/useLyrics'
+import { body } from '../../lib/motion'
 import { useNow } from '../../hooks/useNow'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
 import type { TaskStore } from '../../hooks/useTasks'
@@ -12,6 +15,8 @@ import type { TaskStore } from '../../hooks/useTasks'
 const spring = { type: 'spring' as const, stiffness: 380, damping: 32 }
 
 export const MEDIA_WIDTH = 328
+/** The player with the song's words beside it. */
+export const MEDIA_LYRICS_WIDTH = 596
 export const TIME_WIDTH = 160
 export const TASK_WIDTH = 200
 
@@ -45,13 +50,114 @@ const Bars: React.FC<{ playing: boolean; color: string }> = ({ playing, color })
   </span>
 )
 
-export const MediaTile: React.FC<{ media: NowPlaying; tint: string }> = ({ media, tint }) => (
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+/** A small round button in the corner of the player: lyrics on, lyrics off. */
+const CornerButton: React.FC<{ label: string; onPress: () => void; active?: boolean; children: React.ReactNode }> = ({ label, onPress, active, children }) => (
+  <motion.button
+    type="button"
+    aria-label={label}
+    title={label}
+    whileTap={{ scale: 0.88 }}
+    transition={body}
+    onClick={(event) => {
+      event.stopPropagation()
+      onPress()
+    }}
+    aria-pressed={active}
+    className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full transition-colors ${
+      active ? 'bg-white text-black' : 'bg-white/[0.1] text-white/70 hover:bg-white/[0.18] hover:text-white'
+    }`}
+  >
+    {children}
+  </motion.button>
+)
+
+/** The player with the lyrics: art, title, progress and controls on the left, the words on the right. */
+const LyricsMedia: React.FC<{ media: NowPlaying; tint: string; onClose: () => void }> = ({ media, tint, onClose }) => {
+  const lyrics = useLyrics(media, true)
+  const { position, duration } = useLivePosition(media, true)
+  const share = duration > 0 ? Math.min(1, position / duration) : 0
+  return (
+    <motion.div
+      className="flex h-full items-stretch gap-4"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+      transition={{ ...body, delay: 0.06 }}
+    >
+      <div className="flex w-[212px] shrink-0 flex-col justify-between py-0.5">
+        <div className="flex items-center gap-2">
+          <motion.button
+            type="button"
+            aria-label="Open the player"
+            title="Open the player"
+            onClick={(event) => {
+              event.stopPropagation()
+              void window.bridge?.invoke('media:focus', media.sourceAppId)
+            }}
+            whileTap={{ scale: 0.94 }}
+            className="relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded-[9px] bg-white/[0.06]"
+          >
+            {media.thumbnailUrl && <img src={media.thumbnailUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+            <span className="absolute inset-0 rounded-[9px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" />
+          </motion.button>
+          <div className="min-w-0 flex-1">
+            <ScrollingText className="text-[13.5px] font-semibold leading-tight text-white">{media.title}</ScrollingText>
+            <span className="mt-0.5 block truncate text-[12px] leading-tight text-white/55">{media.artist}</span>
+          </div>
+          {/* Both sit with the player, so neither lands on the words. The arrow brings the player forward. */}
+          <CornerButton label="Hide lyrics" onPress={onClose} active>
+            <Mic2 size={12} strokeWidth={2.2} />
+          </CornerButton>
+          <CornerButton label="Open the player" onPress={() => void window.bridge?.invoke('media:focus', media.sourceAppId)}>
+            <ArrowUpRight size={13} strokeWidth={2.4} />
+          </CornerButton>
+        </div>
+        <div>
+          <span aria-hidden className="block h-[4px] overflow-hidden rounded-full bg-white/[0.16]">
+            <motion.span className="block h-full w-full origin-left rounded-full bg-white/80" initial={false} animate={{ scaleX: share }} transition={{ ease: 'linear', duration: 0.25 }} />
+          </span>
+          <span className="mt-1 flex justify-between text-[10.5px] font-medium tabular-nums leading-none text-white/55">
+            <span>{clock(position)}</span>
+            <span>{duration > 0 ? `-${clock(Math.max(0, duration - position))}` : ''}</span>
+          </span>
+        </div>
+        <div className="flex justify-center">
+          <MediaControls
+            isPlaying={media.isPlaying}
+            onPrevious={() => void window.bridge?.invoke('media:key', 'previous')}
+            onPlayPause={() => void window.bridge?.invoke('media:key', 'play-pause')}
+            onNext={() => void window.bridge?.invoke('media:key', 'next')}
+          />
+        </div>
+      </div>
+      <div aria-hidden className="w-px shrink-0 self-stretch bg-white/[0.1]" />
+      <div className="relative min-w-0 flex-1">
+        <LyricsPanel lyrics={lyrics} position={position} />
+      </div>
+    </motion.div>
+  )
+}
+
+export const MediaTile: React.FC<{ media: NowPlaying; tint: string; lyrics?: boolean; onLyrics?: (on: boolean) => void }> = ({ media, tint, lyrics = false, onLyrics }) => (
   <Tile
-    width={MEDIA_WIDTH}
+    width={lyrics ? MEDIA_LYRICS_WIDTH : MEDIA_WIDTH}
     tinted
     glow={`radial-gradient(70% 150% at 14% 50%, rgba(${tint}, 0.4), rgba(${tint}, 0.08) 55%, transparent 78%)`}
   >
-    <div className="flex h-full items-stretch gap-3.5">
+    <AnimatePresence mode="popLayout" initial={false}>
+    {lyrics ? (
+      <LyricsMedia key="lyrics" media={media} tint={tint} onClose={() => onLyrics?.(false)} />
+    ) : (
+    <motion.div
+      key="compact"
+      className="flex h-full items-stretch gap-3.5"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+      transition={body}
+    >
       {/* The art is the way in: tap it and the player comes forward, maximised. */}
       <motion.button
         type="button"
@@ -83,6 +189,13 @@ export const MediaTile: React.FC<{ media: NowPlaying; tint: string }> = ({ media
             <span className="truncate text-[11px] font-semibold leading-none text-white/55">
               {media.isPlaying ? playerName(media.sourceAppId) : `Paused · ${playerName(media.sourceAppId)}`}
             </span>
+            {onLyrics && (
+              <span className="ml-auto">
+                <CornerButton label="Show lyrics" onPress={() => onLyrics(true)}>
+                  <Mic2 size={12} strokeWidth={2.2} />
+                </CornerButton>
+              </span>
+            )}
           </div>
           <ScrollingText className="text-[17px] font-semibold leading-tight tracking-[-0.01em] text-white">
             {media.title}
@@ -99,7 +212,9 @@ export const MediaTile: React.FC<{ media: NowPlaying; tint: string }> = ({ media
           />
         </div>
       </div>
-    </div>
+    </motion.div>
+    )}
+    </AnimatePresence>
   </Tile>
 )
 
