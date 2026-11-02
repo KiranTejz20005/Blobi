@@ -116,15 +116,15 @@ const ReminderMode: React.FC<{ reminders: ReminderStore; accent: string; aim: Ai
                     halt(event)
                     reminders.remove(r.id)
                   }}
-                  className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-white/50 opacity-0 transition-opacity hover:bg-white/[0.1] hover:text-white group-hover/r:opacity-100"
+                  className="mt-0.5 grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-white/60 opacity-0 transition-all hover:bg-white/[0.1] hover:text-white focus-visible:opacity-100 group-hover/r:opacity-100 group-focus-within/r:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
                 >
-                  <X size={11} strokeWidth={2.2} />
+                  <X size={12} strokeWidth={2.2} />
                 </button>
               </div>
             ))}
           </div>
         ) : (
-          <span className="mt-1.5 text-[12px] leading-snug text-white/50">None yet. Pick a time on the right.</span>
+          <span className="mt-1.5 text-[12px] leading-snug text-white/65">None yet. Pick a time on the right.</span>
         )}
       </div>
     )
@@ -496,7 +496,7 @@ const FocusMode: React.FC<{ timer: Timer; minutes: number; accent: string; open:
             }}
             animate={{ rotate: open ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="ml-1 grid h-[22px] w-[18px] place-items-center text-white/50 transition-colors hover:text-white"
+            className="ml-1 grid h-[22px] w-[22px] place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.1] hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
           >
             <ChevronRight size={13} strokeWidth={2.2} />
           </motion.button>
@@ -516,7 +516,7 @@ const FocusMode: React.FC<{ timer: Timer; minutes: number; accent: string; open:
               start(lengthSeconds(minutes))
             }
           }}
-          className="h-[22px] min-w-[58px] rounded-full px-3 text-[11px] font-semibold leading-none transition-colors"
+          className="h-[22px] min-w-[58px] rounded-full px-3 text-[11px] font-semibold leading-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2"
           style={isRunning ? { background: 'rgba(255,255,255,0.1)', color: 'white' } : { background: accent, color: 'black' }}
         >
           {isRunning ? 'Pause' : paused ? 'Resume' : finished ? 'Again' : 'Start'}
@@ -538,7 +538,7 @@ const FocusMode: React.FC<{ timer: Timer; minutes: number; accent: string; open:
               animate={{ opacity: 1, scale: 1, width: 22, marginLeft: 6 }}
               exit={{ opacity: 0, scale: 0.5, width: 0, marginLeft: 0 }}
               transition={body}
-              className="grid h-[22px] shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.08] text-white/50 transition-colors hover:bg-white/[0.14] hover:text-white"
+              className="grid h-[22px] shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.08] text-white/60 transition-colors hover:bg-white/[0.14] hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
             >
               <RotateCcw size={11} strokeWidth={2.2} />
             </motion.button>

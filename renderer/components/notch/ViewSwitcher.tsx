@@ -14,17 +14,17 @@ export type DockSide = 'left' | 'right' | 'bottom'
 export const DockSideContext = createContext<DockSide>('bottom')
 
 const LABEL_BASE =
-  'pointer-events-none absolute whitespace-nowrap rounded-full bg-[#1c1c1f] px-2 py-[3px] text-[11px] font-medium text-white/85 opacity-0 shadow-[0_0_0_1px_rgba(255,255,255,0.08)] transition-[opacity,transform] duration-150 group-hover/rail:opacity-100 group-hover/rail:delay-300'
+  'pointer-events-none absolute whitespace-nowrap rounded-full bg-[#1c1c1f] px-2 py-[3px] text-[11px] font-medium text-white/85 opacity-0 shadow-[0_0_0_1px_rgba(255,255,255,0.08)] transition-[opacity,transform] duration-150 group-hover/rail:opacity-100 group-hover/rail:delay-300 group-focus-visible/rail:opacity-100 group-focus-visible/rail:delay-0'
 
 /** A circle's name, shown on the dock's open side after a short hover, the way
  *  macOS tooltips wait. */
 export const railLabel = (side: DockSide) =>
   `${LABEL_BASE} ${
     side === 'bottom'
-      ? 'left-1/2 top-[calc(100%+10px)] -translate-x-1/2 -translate-y-1 group-hover/rail:translate-y-0'
+      ? 'left-1/2 top-[calc(100%+10px)] -translate-x-1/2 -translate-y-1 group-hover/rail:translate-y-0 group-focus-visible/rail:translate-y-0'
       : side === 'right'
-        ? 'left-[calc(100%+12px)] top-1/2 -translate-y-1/2 -translate-x-1 group-hover/rail:translate-x-0'
-        : 'right-[calc(100%+12px)] top-1/2 -translate-y-1/2 translate-x-1 group-hover/rail:translate-x-0'
+        ? 'left-[calc(100%+12px)] top-1/2 -translate-y-1/2 -translate-x-1 group-hover/rail:translate-x-0 group-focus-visible/rail:translate-x-0'
+        : 'right-[calc(100%+12px)] top-1/2 -translate-y-1/2 translate-x-1 group-hover/rail:translate-x-0 group-focus-visible/rail:translate-x-0'
   }`
 
 /** One circle on the dock. Its name slides out beside it on hover, so an icon
@@ -49,7 +49,7 @@ export const RailButton: React.FC<{
       event.stopPropagation()
       onClick()
     }}
-    className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ios-blue transition-colors duration-200 ${
+    className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-colors duration-200 ${
       active ? 'text-black' : 'text-white/45 hover:bg-white/[0.1] hover:text-white'
     }`}
   >

@@ -96,15 +96,15 @@ const Tasks: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks, accent }
                   event.stopPropagation()
                   remove(task.id)
                 }}
-                className="mt-[2px] opacity-0 transition-opacity group-hover:opacity-100"
+                className="mt-[-3px] -mr-1 grid h-[24px] w-[24px] place-items-center rounded-full opacity-0 transition-all hover:bg-white/[0.08] focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
               >
-                <X size={12} strokeWidth={2} className="text-white/50 hover:text-white" />
+                <X size={12} strokeWidth={2} className="text-white/60 hover:text-white" />
               </button>
             </motion.div>
           ))}
         </AnimatePresence>
         {open.length === 0 && !showDone && (
-          <motion.p variants={stage} className="pt-2 text-[13px] text-white/50">
+          <motion.p variants={stage} className="pt-2 text-[13px] text-white/65">
             Nothing left. Type the next thing above.
           </motion.p>
         )}
@@ -112,7 +112,7 @@ const Tasks: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks, accent }
 
       {/* Done things fold away; a word brings them back or clears them. */}
       {done.length > 0 && (
-        <div className="mt-1 flex items-center gap-3 text-[11px] text-white/50">
+        <div className="mt-1 flex items-center gap-3 text-[11px] text-white/65">
           <button type="button" onClick={() => setShowDone((s) => !s)} className="transition-colors hover:text-white">
             {done.length} done{showDone ? ' · hide' : ''}
           </button>

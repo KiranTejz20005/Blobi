@@ -1,6 +1,7 @@
 import React from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { pop } from '../../lib/motion'
 
 /** Filled, not stroked: at this size a stroked play triangle reads as a wire. */
 const glyph = { fill: 'currentColor', strokeWidth: 0 } as const
@@ -28,7 +29,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({ label, solid, onClick, ch
     transition={spring}
     className={`grid place-items-center rounded-full transition-colors ${
       solid ? 'w-10 h-10 bg-white text-black hover:bg-white/90' : 'w-9 h-9 text-white/60 hover:text-white'
-    } focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40`}
+    } focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2`}
   >
     {children}
   </motion.button>
@@ -53,7 +54,22 @@ export const MediaControls: React.FC<MediaControlsProps> = ({
     </ControlButton>
 
     <ControlButton label={isPlaying ? 'Pause' : 'Play'} solid onClick={onPlayPause}>
-      {isPlaying ? <Pause size={19} {...glyph} /> : <Play size={19} {...glyph} />}
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={isPlaying ? 'pause' : 'play'}
+          initial={{ opacity: 0, scale: 0.72 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.72 }}
+          transition={pop}
+          className="grid place-items-center"
+        >
+          {isPlaying ? (
+            <Pause size={19} {...glyph} />
+          ) : (
+            <Play size={19} {...glyph} className="translate-x-[1px]" />
+          )}
+        </motion.span>
+      </AnimatePresence>
     </ControlButton>
 
     <ControlButton label="Next track" onClick={onNext}>

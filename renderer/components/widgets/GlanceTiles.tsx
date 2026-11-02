@@ -65,8 +65,8 @@ const CornerButton: React.FC<{ label: string; onPress: () => void; active?: bool
       onPress()
     }}
     aria-pressed={active}
-    className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full transition-colors ${
-      active ? 'bg-white text-black' : 'bg-white/[0.1] text-white/70 hover:bg-white/[0.18] hover:text-white'
+    className={`grid h-[24px] w-[24px] shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 ${
+      active ? 'bg-white text-black' : 'bg-white/[0.1] text-white/75 hover:bg-white/[0.18] hover:text-white'
     }`}
   >
     {children}
@@ -97,7 +97,7 @@ const LyricsMedia: React.FC<{ media: NowPlaying; tint: string; onClose: () => vo
               void window.bridge?.invoke('media:focus', media.sourceAppId)
             }}
             whileTap={{ scale: 0.94 }}
-            className="relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded-[9px] bg-white/[0.06]"
+            className="relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded-[9px] bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2"
           >
             {media.thumbnailUrl && <img src={media.thumbnailUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
             <span className="absolute inset-0 rounded-[9px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" />
@@ -168,7 +168,7 @@ export const MediaTile: React.FC<{ media: NowPlaying; tint: string; lyrics?: boo
           void window.bridge?.invoke('media:focus', media.sourceAppId)
         }}
         whileTap={{ scale: 0.95 }}
-        className="group relative aspect-square h-full shrink-0 overflow-hidden rounded-[12px] bg-white/[0.06]"
+        className="group relative aspect-square h-full shrink-0 overflow-hidden rounded-[12px] bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2"
         animate={{ scale: media.isPlaying ? 1 : 0.94, opacity: media.isPlaying ? 1 : 0.7 }}
         transition={spring}
       >
@@ -176,7 +176,7 @@ export const MediaTile: React.FC<{ media: NowPlaying; tint: string; lyrics?: boo
           <img src={media.thumbnailUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
         <div className="absolute inset-0 rounded-[12px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" />
-        <div className="absolute inset-0 grid place-items-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="absolute inset-0 grid place-items-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <Maximize2 size={16} strokeWidth={2} className="text-white" />
         </div>
       </motion.button>
@@ -275,7 +275,7 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
               {adding ? 'New task' : 'Tasks'}
             </span>
             {!adding && open.length > 0 && (
-              <span className="text-[12px] font-semibold tabular-nums text-white/50">{open.length}</span>
+              <span className="text-[12px] font-semibold tabular-nums text-white/65">{open.length}</span>
             )}
           </span>
           {!adding && (
@@ -287,9 +287,9 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
                 event.stopPropagation()
                 setAdding(true)
               }}
-              className="-mr-1 grid h-[20px] w-[20px] place-items-center rounded-full text-white/50 transition-colors hover:bg-white/[0.1] hover:text-white"
+              className="-mr-1 grid h-[22px] w-[22px] place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.1] hover:text-white focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
             >
-              <Plus size={12} strokeWidth={2.4} />
+              <Plus size={13} strokeWidth={2.4} />
             </motion.button>
           )}
         </div>
@@ -305,7 +305,7 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
             <span className="grid h-[26px] w-[26px] place-items-center rounded-full" style={{ background: accent }}>
               {tasks.tasks.length === 0 ? <Plus size={14} strokeWidth={3} className="text-black" /> : <Check size={14} strokeWidth={3} className="text-black" />}
             </span>
-            <span className="text-[12.5px] font-medium text-white/80">{tasks.tasks.length === 0 ? 'No tasks yet' : 'All done'}</span>
+            <span className="text-[12.5px] font-medium text-white/85">{tasks.tasks.length === 0 ? 'No tasks yet' : 'All done'}</span>
           </motion.div>
         ) : (
           <div className="-mr-1 flex min-h-0 flex-1 flex-col overflow-y-auto pr-1 [scrollbar-width:none]">
@@ -325,7 +325,7 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
                       event.stopPropagation()
                       tick(task.id)
                     }}
-                    className="group/row flex min-h-[24px] min-w-0 shrink-0 items-start gap-2 py-[4px] text-left"
+                    className="group/row flex min-h-[26px] min-w-0 shrink-0 items-start gap-2 rounded-[6px] py-[4px] text-left focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
                   >
                     <span
                       className={`mt-[-1px] grid h-[15px] w-[15px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-150 ${
@@ -342,7 +342,7 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
                     {/* Long tasks wrap as a paragraph; ticked, the text is struck through on every line. */}
                     <span
                       className={`min-w-0 break-words text-[12.5px] leading-snug transition-colors duration-200 ${
-                        done ? 'text-white/50 line-through decoration-white/45' : 'text-white/85'
+                        done ? 'text-white/55 line-through decoration-white/45' : 'text-white/90'
                       }`}
                     >
                       {task.label}
@@ -352,7 +352,7 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
               })}
             </AnimatePresence>
             {open.length > SHOWN && (
-              <span className="mt-0.5 pl-[23px] text-[11px] font-medium text-white/50">{open.length - SHOWN} more</span>
+              <span className="mt-0.5 pl-[23px] text-[11px] font-medium text-white/65">{open.length - SHOWN} more</span>
             )}
           </div>
         )}
