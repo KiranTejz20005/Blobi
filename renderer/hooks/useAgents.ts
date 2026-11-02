@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** A question Claude asks, with the answers it offers. Mirrors Question in main/ipc/agents.ts. */
 export interface AgentQuestion {
@@ -22,6 +22,30 @@ export interface AgentSession {
   updated: number
   pending: { id: string; tool: string; summary: string; questions?: AgentQuestion[] } | null
   git: { branch: string; changed: number; files: string[] } | null
+}
+
+/** How long the finish moment lasts: the circle's "done" beat before it lets go. */
+export const FINISH_MS = 3200
+
+/** The session that just finished (working or waiting, then done), for a few seconds; else null. */
+export function useFinishedAgent(sessions: AgentSession[]) {
+  const [finished, setFinished] = useState<AgentSession | null>(null)
+  const before = useRef(new Map<string, AgentSession['state']>())
+
+  useEffect(() => {
+    let just: AgentSession | null = null
+    for (const s of sessions) {
+      const was = before.current.get(s.id)
+      if (s.state === 'done' && (was === 'working' || was === 'waiting')) just = s
+      before.current.set(s.id, s.state)
+    }
+    if (!just) return
+    setFinished(just)
+    const timer = setTimeout(() => setFinished(null), FINISH_MS)
+    return () => clearTimeout(timer)
+  }, [sessions])
+
+  return finished
 }
 
 /** Claude Code sessions as they run, pushed from main as hook events arrive. */

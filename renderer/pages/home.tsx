@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
-import { useAgents } from '../hooks/useAgents'
+import { useAgents, useFinishedAgent } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
 import { NotchChassis, CHROME_X, CHROME_Y, PAD } from '../components/notch/NotchChassis'
 import { AmbientVideo } from '../components/notch/AmbientVideo'
@@ -548,6 +548,8 @@ export default function HomePage() {
   const editing = editingHome && view === 'glance'
   // Sessions show nowhere unless the user turned them on in Settings.
   const shownAgents = settings.showAgents === true ? agentSessions : []
+  const finishedAgent = useFinishedAgent(shownAgents)
+  const agentCircle = agentsActive(shownAgents) || finishedAgent !== null
   /** The notch splits: it keeps one thing, and a second running thing gets a circle beside it. */
   const live = splitLive({ nowPlaying, timer, agents: shownAgents, activity })
   // Circles beside the notch: the second running thing, and the agents. Each sits on the side with
@@ -605,10 +607,10 @@ export default function HomePage() {
         avatar={showCompanion ? settings.avatar : null}
       />
     ),
-    agentsActive(shownAgents) && <SatelliteView key="agents" kind="agents" side={agentSide} timer={timer} minutes={settings.focusMinutes ?? 25} agents={shownAgents} onDecide={decideAgent} onAsk={askAgain} />,
+    agentCircle && <SatelliteView key="agents" kind="agents" side={agentSide} timer={timer} minutes={settings.focusMinutes ?? 25} agents={shownAgents} justFinished={finishedAgent} onDecide={decideAgent} onAsk={askAgain} />,
   ]
   const circlesOn = (side: 'left' | 'right') => {
-    const on = [live.side && roomSide === side && circles[0], agentsActive(shownAgents) && agentSide === side && circles[1]].filter(Boolean)
+    const on = [live.side && roomSide === side && circles[0], agentCircle && agentSide === side && circles[1]].filter(Boolean)
     return on.length ? on : null
   }
   const wouldFit = (id: WidgetId) => baseCards + homeCardCount([...homeShown, id]) <= MAX_CARDS

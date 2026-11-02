@@ -302,8 +302,11 @@ interface CollapsedStatusProps {
 /** How wide the closed notch grows while it shows agents. */
 export const AGENTS_WIDTH = 300
 
-/** Whether there is an agent worth the bar's attention: one working or waiting on you. */
-export const agentsActive = (agents: AgentSession[] = []) => agents.some((a) => a.state === 'working' || a.state === 'waiting')
+/** A session that is running: working or waiting on you. Done and idle ones are not counted. */
+export const agentRunning = (a: AgentSession) => a.state === 'working' || a.state === 'waiting'
+
+/** Whether there is an agent worth the bar's attention. */
+export const agentsActive = (agents: AgentSession[] = []) => agents.some(agentRunning)
 
 /** The tool with a session window (Claude), else the first with any reading:
  *  its session and its longer window, for the two rings. */
@@ -609,7 +612,7 @@ const megabytes = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)
 const Spinner: React.FC<{ color: string }> = ({ color }) => (
   <motion.svg viewBox="0 0 20 20" width={18} height={18} aria-hidden animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}>
     <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={2.4} />
-    <circle cx="10" cy="10" r="7.5" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="14 40" />
+    <circle cx="10" cy="10" r="7.5" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="14 33.12" />
   </motion.svg>
 )
 

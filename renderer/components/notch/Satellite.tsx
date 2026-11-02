@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, Download, Hammer, Hourglass } from 'lucide-react'
 import { ASKING, CLAUDE, ClaudeGlyph } from '../ui/ClaudeGlyph'
 import { Ring } from '../ui/widgetParts'
@@ -10,7 +10,7 @@ import { useNowSeconds } from '../../hooks/useNow'
 import type { Avatar } from '../widgets/SettingsPanel'
 import type { Timer } from '../../hooks/useTimer'
 import type { AgentSession } from '../../hooks/useAgents'
-import type { Activity, LiveKind } from './CollapsedStatus'
+import { agentRunning, type Activity, type LiveKind } from './CollapsedStatus'
 
 /** The circle is as tall as the closed notch. */
 export const SATELLITE_SIZE = 30
@@ -18,8 +18,12 @@ export const SATELLITE_SIZE = 30
 const BLUE = '#0A84FF'
 const RED = '#FF453A'
 const GREEN = '#34C759'
+/** Each coding tool has its own colour: Claude orange, Antigravity blue, Codex green, Cursor violet. */
+const SOURCE_COLOR: Record<AgentSession['source'], string> = { claude: CLAUDE, antigravity: '#4C9AFF', codex: '#30D5A0', cursor: '#BF5AF2' }
+const SOURCE_NAME: Record<AgentSession['source'], string> = { claude: 'Claude', antigravity: 'Antigravity', codex: 'Codex', cursor: 'Cursor' }
+const STATE_NAME: Record<AgentSession['state'], string> = { idle: 'Idle', working: 'Working', waiting: 'Needs you', done: 'Done' }
 /** How far the pointer may drift from the circle and its card before the card lets go. */
-const LEAVE = 24
+const LEAVE = 40
 
 const clock = (ms: number) => {
   const total = Math.ceil(ms / 1000)
@@ -31,7 +35,7 @@ const megabytes = (bytes: number) => `${Math.max(0.1, bytes / 1e6).toFixed(1)} M
 const Turning: React.FC<{ color: string; size?: number }> = ({ color, size = 22 }) => (
   <motion.svg viewBox="0 0 22 22" width={size} height={size} aria-hidden animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
     <circle cx="11" cy="11" r="9" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={2.6} />
-    <circle cx="11" cy="11" r="9" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" strokeDasharray="16 41" />
+    <circle cx="11" cy="11" r="9" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" strokeDasharray="16 40.55" />
   </motion.svg>
 )
 
@@ -50,6 +54,9 @@ interface SatelliteProps {
   minutes: number
   activity?: Activity
   agents?: AgentSession[]
+  /** The session that just finished, for its moment. */
+  justFinished?: AgentSession | null
+  finished?: AgentSession | null
   /** Allow or deny an agent's pending request. */
   onDecide?: (requestId: string, allow: boolean) => void
   /** Bring the question back up in the notch. */
@@ -80,10 +87,19 @@ const Action: React.FC<{ label: string; tone?: 'main' | 'quiet'; color?: string;
  * time and its controls, a recording's length, an agent's request and Allow or Deny. The
  * whole notch stays shut; it is the circle's card, not the notch's.
  */
-export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, minutes, activity, agents = [], onDecide, onAsk, avatar }) => {
+export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, minutes, activity, agents: all = [], justFinished: justFinishedProp = null, finished: finishedProp = null, onDecide, onAsk, avatar }) => {
+  const justFinished = finishedProp ?? justFinishedProp
+  // Only the sessions that are running, as many as there are.
+  const agents = all.filter(agentRunning)
+  const calm = useReducedMotion()
   const [peek, setPeek] = useState(false)
   const circle = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // Notify chassis immediately so the main-process hit test includes the popup card bounds
+    window.dispatchEvent(new CustomEvent('notch:report-bounds'))
+  }, [peek])
 
   // The card lets go when the pointer has really left the circle and the card. DOM leave
   // events cannot be trusted here: the window stops taking the mouse past their edge.
@@ -99,7 +115,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
       if (near) {
         clearTimeout(away)
         away = undefined
-      } else if (!away) away = setTimeout(() => setPeek(false), 160)
+      } else if (!away) away = setTimeout(() => setPeek(false), 500)
     })
     return () => {
       off?.()
@@ -239,9 +255,43 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
   } else {
     const needs = waiting.length > 0
     const color = needs ? ASKING : CLAUDE
-    label = needs ? 'An agent needs you' : 'An agent is working'
-    face = (
+    // The last running session just finished: its moment, in its own colour, before the circle lets go.
+    const doneOnly = agents.length === 0 && !!justFinished
+    const doneTint = SOURCE_COLOR[justFinished?.source ?? 'claude']
+    label = doneOnly ? `${SOURCE_NAME[justFinished!.source]} finished` : needs ? 'An agent needs you' : 'An agent is working'
+    face = doneOnly ? (
       <span className="relative grid h-[22px] w-[22px] place-items-center">
+        {/* Two rings leave the circle once, then it rests. */}
+        {!calm &&
+          [0, 1].map((i) => (
+            <motion.span
+              key={i}
+              className="absolute inset-0 rounded-full"
+              style={{ boxShadow: `inset 0 0 0 1.5px ${doneTint}` }}
+              initial={{ scale: 0.9, opacity: 0.8 }}
+              animate={{ scale: 2.2, opacity: 0 }}
+              transition={{ duration: 1, delay: 0.2 + i * 0.22, ease: 'easeOut' }}
+            />
+          ))}
+        <Ring size={24} stroke={2.6} share={1} color={doneTint}>
+          <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', bounce: 0.45, duration: 0.5, delay: 0.08 }} className="grid place-items-center">
+            <Check size={12} strokeWidth={3.4} style={{ color: doneTint }} />
+          </motion.span>
+        </Ring>
+      </span>
+    ) : (
+      <span className="relative grid h-[22px] w-[22px] place-items-center">
+        {/* Another session finished while some still run: one ring leaves the burst in its colour. */}
+        {justFinished && !calm && (
+          <motion.span
+            key={justFinished.id}
+            className="absolute inset-0 rounded-full"
+            style={{ boxShadow: `inset 0 0 0 1.5px ${doneTint}` }}
+            initial={{ scale: 0.9, opacity: 0.9 }}
+            animate={{ scale: 2.1, opacity: 0 }}
+            transition={{ duration: 0.9, ease: 'easeOut' }}
+          />
+        )}
         {/* Asking, a ring leaves the burst on every beat: it wants an answer. */}
         {needs && (
           <motion.span
@@ -252,35 +302,100 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
             transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut' }}
           />
         )}
-        <ClaudeGlyph size={20} state={needs ? 'asking' : 'working'} />
+        <ClaudeGlyph size={22} state={needs ? 'asking' : 'working'} color={needs ? ASKING : SOURCE_COLOR[lead?.source ?? 'claude']} />
+        {/* More than one running: a count springs in on the corner, in the lead's colour. */}
+        <AnimatePresence>
+          {agents.length > 1 && (
+            <motion.span
+              key="count"
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0, opacity: 0 }}
+              transition={{ type: 'spring', bounce: 0.3, duration: 0.35 }}
+              className="absolute -bottom-1.5 -right-2 grid h-[13px] min-w-[13px] place-items-center rounded-full px-[3px] text-[8.5px] font-bold leading-none text-black"
+              style={{ background: needs ? ASKING : SOURCE_COLOR[lead?.source ?? 'claude'] }}
+            >
+              {agents.length}
+            </motion.span>
+          )}
+        </AnimatePresence>
       </span>
     )
-    const request = lead?.pending
+    const working = agents.filter((a) => a.state === 'working').length
+    if (doneOnly && justFinished) {
+      details = (
+        <>
+          <span className="text-[11px] font-semibold leading-none" style={{ color: GREEN }}>Done</span>
+          <span className="mt-1.5 block truncate text-[14px] font-semibold leading-tight text-white">{justFinished.title || justFinished.name}</span>
+          <span className="mt-1 block truncate text-[11px] leading-tight text-white/50">
+            <span className="font-semibold" style={{ color: doneTint }}>{SOURCE_NAME[justFinished.source]}</span>
+            {justFinished.name && justFinished.title ? ` · ${justFinished.name}` : ''}
+          </span>
+        </>
+      )
+    } else
     details = (
       <>
         <span className="text-[11px] font-semibold leading-none" style={{ color }}>
-          {needs ? (waiting.length > 1 ? `${waiting.length} need you` : request?.questions ? 'Has a question' : 'Needs you') : agents.length > 1 ? `${agents.length} sessions working` : 'Working'}
+          {needs ? (waiting.length > 1 ? `${waiting.length} need you` : 'Needs you') : agents.length > 1 ? `${agents.length} sessions · ${working} working` : 'Working'}
         </span>
-        <span className="mt-1.5 block truncate text-[14px] font-semibold leading-tight text-white">{lead?.title || lead?.name}</span>
-        {request ? (
-          <>
-            <span className="mt-1 line-clamp-2 break-words text-[11.5px] leading-snug text-white/60">
-              {request.questions ? request.summary : `${request.tool}${request.summary ? ` · ${request.summary}` : ''}`}
-            </span>
-            <div className="mt-3 flex gap-1.5">
-              {request.questions ? (
-                <Action label="Answer" tone="main" color={ASKING} onPress={() => onAsk?.()} />
-              ) : (
-                <>
-                  <Action label="Allow" tone="main" color={GREEN} onPress={() => onDecide?.(request.id, true)} />
-                  <Action label="Deny" onPress={() => onDecide?.(request.id, false)} />
-                </>
-              )}
-            </div>
-          </>
-        ) : (
-          lead?.detail && <span className="mt-1 line-clamp-2 break-words text-[11.5px] leading-snug text-white/55">{lead.detail}</span>
-        )}
+        <div className="mt-2 flex max-h-[260px] flex-col gap-2 overflow-y-auto [scrollbar-width:none]">
+          <AnimatePresence initial mode="popLayout">
+          {agents.map((a, i) => {
+            const tint = SOURCE_COLOR[a.source]
+            const request = a.pending
+            return (
+              <motion.div
+                key={a.id}
+                layout="position"
+                // Critically damped: rows settle, never bounce. They arrive in turn, from the circle's side.
+                initial={calm ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.94, filter: 'blur(4px)' }}
+                animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+                exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.94, filter: 'blur(4px)', transition: { duration: 0.16 } }}
+                transition={{ type: 'spring', bounce: 0, duration: 0.4, delay: Math.min(i, 5) * 0.045 }}
+                className="shrink-0 rounded-[14px] px-2.5 py-2"
+                style={{ background: `color-mix(in srgb, ${tint} 12%, rgba(255,255,255,0.045))`, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.07), 0 0 0 0.5px color-mix(in srgb, ${tint} 28%, transparent)` }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="grid h-[18px] w-[18px] shrink-0 place-items-center">
+                    {a.state === 'working' || a.state === 'waiting' ? (
+                      <ClaudeGlyph size={16} state={a.state === 'waiting' ? 'asking' : 'working'} color={a.state === 'waiting' ? ASKING : tint} />
+                    ) : (
+                      <Check size={14} strokeWidth={3} style={{ color: GREEN }} />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] font-semibold leading-tight text-white">{a.title || a.name}</span>
+                    <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-white/50">
+                      <span className="font-semibold" style={{ color: tint }}>{SOURCE_NAME[a.source]}</span> · {STATE_NAME[a.state]}
+                      {a.name && a.title ? ` · ${a.name}` : ''}
+                    </span>
+                  </span>
+                </div>
+                {request ? (
+                  <>
+                    <span className="mt-1.5 line-clamp-2 break-words text-[11px] leading-snug text-white/60">
+                      {request.questions ? request.summary : `${request.tool}${request.summary ? ` · ${request.summary}` : ''}`}
+                    </span>
+                    <div className="mt-2 flex gap-1.5">
+                      {request.questions ? (
+                        <Action label="Answer" tone="main" color={ASKING} onPress={() => onAsk?.()} />
+                      ) : (
+                        <>
+                          <Action label="Allow" tone="main" color={GREEN} onPress={() => onDecide?.(request.id, true)} />
+                          <Action label="Deny" onPress={() => onDecide?.(request.id, false)} />
+                        </>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  a.detail && <span className="mt-1.5 line-clamp-2 break-words text-[11px] leading-snug text-white/50">{a.detail}</span>
+                )}
+              </motion.div>
+            )
+          })}
+          </AnimatePresence>
+        </div>
       </>
     )
   }
@@ -293,14 +408,20 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
     <div className="relative">
       <motion.div
         ref={circle}
-        role="status"
+        data-notch-part
+        role="button"
+        tabIndex={0}
         aria-label={label}
         initial={hidden}
         animate={{ opacity: 1, scale: 1, x: 0 }}
         exit={{ ...hidden, transition: { duration: 0.18 } }}
         transition={pop}
         onMouseEnter={() => setPeek(true)}
-        className="pointer-events-auto grid cursor-default place-items-center rounded-full border border-white/[0.07] bg-[#0b0b0d]"
+        onClick={(event) => {
+          event.stopPropagation()
+          setPeek((prev) => !prev)
+        }}
+        className="pointer-events-auto grid cursor-pointer place-items-center rounded-full border border-white/25 bg-[#16161a] hover:bg-[#22222a] hover:border-white/50 transition-all shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
         style={{ width: SATELLITE_SIZE, height: SATELLITE_SIZE }}
       >
         {/* Swaps in place when what is running changes, rather than the circle being replaced. */}
@@ -317,12 +438,13 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
             data-notch-part
             role="dialog"
             aria-label={label}
-            initial={{ opacity: 0, scale: 0.85, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
-            transition={pop}
+            // The card materializes out of the circle: scale and blur resolve together, from its corner.
+            initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.82, y: -8, filter: 'blur(10px)' }}
+            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+            exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: -4, filter: 'blur(6px)', transition: { duration: 0.14 } }}
+            transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }}
             style={{ transformOrigin: side === 'right' ? 'top left' : 'top right' }}
-            className={`squircle pointer-events-auto absolute top-full z-30 mt-2 w-[224px] rounded-[20px] border border-white/[0.08] bg-[#0b0b0d] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] ${side === 'right' ? 'left-0' : 'right-0'}`}
+            className={`squircle pointer-events-auto absolute top-full z-30 mt-2 ${kind === 'agents' ? 'w-[280px]' : 'w-[230px]'} rounded-[20px] border border-white/15 bg-[#141418]/95 backdrop-blur-xl p-3.5 shadow-[0_18px_45px_rgba(0,0,0,0.7)] ${side === 'right' ? 'left-0' : 'right-0'}`}
           >
             {details}
           </motion.div>
