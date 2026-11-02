@@ -130,7 +130,8 @@ export const NowPlayingBar: React.FC<{ media: NowPlaying | null }> = ({ media })
           <span className="block truncate text-[13px] font-semibold leading-tight text-white">{media.title}</span>
           <span className="block truncate text-[11.5px] leading-tight text-white/60">{media.artist}</span>
           <span aria-hidden className="mt-1 block h-[3px] overflow-hidden rounded-full bg-white/[0.12]">
-            <span className="block h-full rounded-full bg-white/70 transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
+            {/* scaleX, not width: it runs on the compositor and glides between ticks. */}
+            <motion.span className="block h-full w-full origin-left rounded-full bg-white/70" initial={false} animate={{ scaleX: progress }} transition={{ ease: 'linear', duration: 0.6 }} />
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">

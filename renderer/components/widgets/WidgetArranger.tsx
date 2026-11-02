@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { Reorder, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, Reorder, motion, useReducedMotion } from 'motion/react'
 import { GripVertical, Minus } from 'lucide-react'
 import { WIDGETS, type WidgetId } from '../../lib/widgets'
 
@@ -54,6 +54,8 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
       >
         {home.length === 0 && <p className="px-2 py-3.5 text-center text-[12px] text-white/50">Drag widgets here to put them on Home.</p>}
         <Reorder.Group as="div" axis="y" values={home} onReorder={onHome} className="flex flex-col gap-1.5">
+          {/* Presence is what lets a row that leaves play its exit; without it rows just vanish. */}
+          <AnimatePresence initial={false}>
           {home.map((id) => (
             <Reorder.Item
               key={id}
@@ -79,12 +81,14 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
               </button>
             </Reorder.Item>
           ))}
+          </AnimatePresence>
         </Reorder.Group>
         {home.length > 0 && all.some((id) => !home.includes(id) && full(id)) && <p className="px-2 pb-1 pt-2 text-[11px] text-white/50">Home holds four cards. Remove one to add another.</p>}
       </div>
 
       <h3 className="mb-1.5 px-1 text-[11.5px] font-medium text-white/50">All widgets</h3>
       <Reorder.Group as="div" axis="y" values={pool} onReorder={(next) => onAll([...next, ...all.filter((id) => home.includes(id))])} className="mb-3 flex flex-col gap-1.5">
+        <AnimatePresence initial={false}>
         {pool.map((id) => {
           const off = unavailable(id)
           return (
@@ -94,6 +98,9 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
               value={id}
               drag={off ? false : 'y'}
               className={`${rowClass} ${off ? 'opacity-50' : 'cursor-grab active:cursor-grabbing'}`}
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: off ? 0.5 : 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
               whileDrag={lift}
               transition={calm ? { duration: 0 } : SPRING}
               onDrag={(event) => setHot(inside(event as PointerEvent))}
@@ -121,6 +128,7 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
             </Reorder.Item>
           )
         })}
+        </AnimatePresence>
       </Reorder.Group>
     </>
   )

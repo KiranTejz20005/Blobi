@@ -450,8 +450,10 @@ const clock = (ms: number) => {
  * then what is left to do.
  */
 const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avatar, right, screenMs, limits, privacy, battery }) => {
-  const focusing = timer.isRunning
-  const isPlaying = !focusing && Boolean(nowPlaying?.isPlaying)
+  // Music keeps the bar; a focus session beside it moves to the circle next to the notch.
+  const playing = Boolean(nowPlaying?.isPlaying)
+  const focusing = timer.isRunning && !playing
+  const isPlaying = playing
   const idle = !focusing && !isPlaying
 
   return (
@@ -559,43 +561,25 @@ const MomentView: React.FC<{ moment: Moment }> = ({ moment }) => {
   )
 }
 
+/** What can be running, most urgent first. */
+export type LiveKind = 'recording' | 'build' | 'download' | 'focus' | 'agents'
+
 /**
- * Agents, the Island's way: the session that needs you most on the left, with a pulse while
- * it works, and how many there are on the right. Orange and "Needs you" when one is waiting.
+ * The notch splits like the Island does: it keeps one thing, and a second running thing gets
+ * its own circle beside it. Music is the notch's to keep while it plays (art and bars); with
+ * none, the most urgent running thing takes the notch and the next one takes the circle.
  */
-const AgentsView: React.FC<{ agents: AgentSession[] }> = ({ agents }) => {
-  const waiting = agents.filter((a) => a.state === 'waiting')
-  const lead = waiting[0] ?? agents.find((a) => a.state === 'working') ?? agents[0]
-  const colour = waiting.length ? WARNING : '#0A84FF'
-  const right = waiting.length ? (waiting.length > 1 ? `${waiting.length} need you` : 'Needs you') : `${agents.length} ${agents.length === 1 ? 'session' : 'sessions'}`
-  return (
-    <motion.div
-      role="status"
-      aria-label={`${lead.title || lead.name}, ${right}`}
-      className="flex min-w-0 flex-1 items-center justify-between gap-3"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.12 } }}
-    >
-      <Slot side="left" delay={0.04} className="gap-2">
-        <span className="relative grid h-[8px] w-[8px] shrink-0 place-items-center">
-          <motion.span
-            className="absolute inset-0 rounded-full"
-            style={{ background: colour }}
-            animate={{ scale: [1, 2.4], opacity: [0.55, 0] }}
-            transition={{ duration: waiting.length ? 1 : 1.6, repeat: Infinity, ease: 'easeOut' }}
-          />
-          <span className="h-[8px] w-[8px] rounded-full" style={{ background: colour }} />
-        </span>
-        <Word>{lead.title || lead.name}</Word>
-      </Slot>
-      <Slot side="right" delay={0.1} className="shrink-0">
-        <span className="whitespace-nowrap text-[12px] font-semibold leading-none" style={{ color: waiting.length ? WARNING : 'rgba(255,255,255,0.75)' }}>
-          {right}
-        </span>
-      </Slot>
-    </motion.div>
-  )
+export const splitLive = (p: { nowPlaying: NowPlaying | null; timer: Timer; agents?: AgentSession[]; activity?: Activity }) => {
+  const live: LiveKind[] = []
+  if (p.activity?.recording) live.push('recording')
+  if (p.activity?.build) live.push('build')
+  if (p.activity?.download) live.push('download')
+  if (p.timer.isRunning) live.push('focus')
+  const split: { main: LiveKind | null; side: LiveKind | null } = p.nowPlaying?.isPlaying
+    ? { main: null, side: live[0] ?? null }
+    : { main: live[0] ?? null, side: live[1] ?? null }
+  // A finished session wants an answer (again, or done): it holds the circle until it gets one.
+  return p.timer.finished && !p.timer.isRunning ? { ...split, side: 'focus' as LiveKind } : split
 }
 
 /** Things that stay on the bar for as long as they last, unlike a moment. */
@@ -747,7 +731,9 @@ const NotificationView: React.FC<{ moment: Moment }> = ({ moment }) => (
  * What the notch says when it is closed: the usual status, or for a moment,
  * something that just happened.
  */
-export const CollapsedStatus: React.FC<CollapsedStatusProps> = (props) => (
+export const CollapsedStatus: React.FC<CollapsedStatusProps> = (props) => {
+  const { main } = splitLive(props)
+  return (
   <AnimatePresence mode="wait" initial={false}>
     {props.moment ? (
       props.moment.kind === 'notification' ? (
@@ -755,10 +741,8 @@ export const CollapsedStatus: React.FC<CollapsedStatusProps> = (props) => (
       ) : (
         <MomentView key={`${props.moment.kind}:${props.moment.name}`} moment={props.moment} />
       )
-    ) : agentsActive(props.agents) ? (
-      <AgentsView key="agents" agents={props.agents!} />
-    ) : activityActive(props.activity) ? (
-      <ActivityView key={`activity:${props.activity!.recording ? 'rec' : props.activity!.build ? 'build' : 'dl'}`} activity={props.activity!} />
+    ) : main === 'recording' || main === 'build' || main === 'download' ? (
+      <ActivityView key={`activity:${main}`} activity={props.activity!} />
     ) : (
       <motion.div
         key="status"
@@ -771,4 +755,5 @@ export const CollapsedStatus: React.FC<CollapsedStatusProps> = (props) => (
       </motion.div>
     )}
   </AnimatePresence>
-)
+  )
+}

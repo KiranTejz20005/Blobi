@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { body } from '../../lib/motion'
 import { AloneContext, TILE } from '../ui/tile'
 import { CHROME_X, CHROME_Y } from '../notch/NotchChassis'
 import { GAP, UNIT, WIDGETS, isSmallWidget, span, widgetSize, type WidgetId } from '../../lib/widgets'
@@ -27,6 +28,7 @@ export const widgetsSize = (ids: WidgetId[]) => {
 /** The Widgets tab: a home screen's worth of small, medium and bar widgets on one grid.
  *  Every widget sits in its own cell, so none can run into another. */
 export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ ids, data }) => {
+  const calm = useReducedMotion()
   const [atEnd, setAtEnd] = useState(false)
   const columns = columnsFor(ids)
   const rows = Math.min(MAX_ROWS, Math.max(2, Math.ceil((area(ids) * 1.1) / columns)))
@@ -44,18 +46,31 @@ export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ i
         const { scrollTop, clientHeight, scrollHeight } = event.currentTarget
         setAtEnd(scrollTop + clientHeight >= scrollHeight - 1)
       }}
-      className={`grid h-full justify-center overflow-y-auto [scrollbar-width:none] ${scrolls && !atEnd ? '[mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]' : ''}`}
+      className={`relative grid h-full justify-center overflow-y-auto [scrollbar-width:none] ${scrolls && !atEnd ? '[mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]' : ''}`}
       style={{ gridTemplateColumns: `repeat(${columns}, ${UNIT}px)`, gridAutoRows: UNIT, gridAutoFlow: 'row dense', gap: GAP }}
     >
-      {ids.map((id) => {
-        const { w, h } = widgetSize(id)
-        return (
-          // min-w-0 and overflow hidden: whatever a widget holds stays inside its own cell.
-          <div key={id} className="min-h-0 min-w-0 overflow-hidden" style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }}>
-            <Widget id={id} data={data} />
-          </div>
-        )
-      })}
+      <AnimatePresence initial={false} mode="popLayout">
+        {ids.map((id) => {
+          const { w, h } = widgetSize(id)
+          return (
+            // min-w-0 and overflow hidden: whatever a widget holds stays inside its own cell.
+            // The cell glides to its new place when widgets are added, removed or reordered;
+            // position only, so a widget's contents are never stretched on the way.
+            <motion.div
+              key={id}
+              layout="position"
+              initial={calm ? false : { opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={calm ? { duration: 0 } : body}
+              className="min-h-0 min-w-0 overflow-hidden"
+              style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }}
+            >
+              <Widget id={id} data={data} />
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
     </div>
   )
 }
@@ -136,7 +151,13 @@ export const SmartStack: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ id
               // Each dot's target fills its share of the strip, 20px while there is room.
               className="flex min-h-0 flex-[0_1_20px] items-center justify-center"
             >
-              <span className={`h-[5px] w-[5px] rounded-full transition-colors ${i === current ? 'bg-white' : 'bg-white/35'}`} />
+              {/* The page you are on stretches into a pill, as a page control does. */}
+              <motion.span
+                className="w-[5px] rounded-full"
+                initial={false}
+                animate={{ height: i === current ? 14 : 5, backgroundColor: i === current ? 'rgba(255,255,255,1)' : 'rgba(255,255,255,0.35)' }}
+                transition={body}
+              />
             </button>
           ))}
         </div>
