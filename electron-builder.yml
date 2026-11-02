@@ -1,6 +1,10 @@
 appId: com.devezio.desknotch
 productName: NotchForYou
 copyright: Copyright © 2026 Devezio.tech
+compression: maximum
+electronLanguages:
+  - en-US
+afterPack: scripts/after-pack.cjs
 directories:
   output: dist
   buildResources: resources
@@ -9,6 +13,7 @@ files:
     filter:
       - package.json
       - app
+      - "!app/**/*.map"
 # Updates: `latest.yml` is published beside the installer and the installed
 # app reads it (main/updater.ts). Keep appId unchanged, or an update installs
 # as a second app.

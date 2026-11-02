@@ -19,28 +19,28 @@
   },
   "dependencies": {
     "@coooookies/windows-smtc-monitor": "^1.0.12",
-    "bot-avatars": "^0.1.1",
-    "clsx": "^2.1.1",
     "electron-serve": "^3.0.0",
-    "electron-updater": "^6.8.9",
-    "geist": "^1.7.2",
-    "lucide-react": "^1.48.0",
-    "motion": "^13.4.0",
-    "tailwind-merge": "^3.7.0",
-    "thinking-orbs": "^0.3.2"
+    "electron-updater": "^6.8.9"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.14",
+    "bot-avatars": "^0.1.1",
+    "clsx": "^2.1.1",
     "electron": "^43.3.0",
     "electron-builder": "^26.15.3",
+    "geist": "^1.7.2",
+    "lucide-react": "^1.48.0",
+    "motion": "^13.4.0",
     "next": "^16.3.0",
     "nextron": "^10.3.0",
     "postcss": "^8.5.26",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
+    "thinking-orbs": "^0.3.2",
     "typescript": "^7.0.2"
   }
 }
