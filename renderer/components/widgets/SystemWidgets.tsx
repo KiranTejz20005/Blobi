@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, Trash2, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { Tile } from '../ui/tile'
 import { Round, Title, stop } from '../ui/widgetParts'
+import { glide } from '../../lib/motion'
 import { span } from '../../lib/widgets'
 import { formatScreenTime, useScreenReport } from '../../hooks/useScreenTime'
 import { Bar } from './ReferenceWidgets'
@@ -237,7 +238,7 @@ export const ScreenWeekWidget: React.FC = () => {
                     <span className="shrink-0 text-[10.5px] leading-none tabular-nums text-white/55">{formatScreenTime(app.ms)}</span>
                   </div>
                   <div className="mt-1 h-[3px] rounded-full bg-white/10">
-                    <motion.div className="h-full rounded-full bg-ios-purple" initial={{ width: 0 }} animate={{ width: `${(app.ms / top) * 100}%` }} transition={spring} />
+                    <motion.div className="h-full w-full origin-left rounded-full bg-ios-purple" initial={{ scaleX: 0 }} animate={{ scaleX: app.ms / top }} transition={glide} />
                   </div>
                 </div>
               ))}

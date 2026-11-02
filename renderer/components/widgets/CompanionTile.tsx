@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react'
 import { Companion, companionColor } from '../ui/Companion'
-import { BellRing, ChevronRight, Moon, RotateCcw, Sun, X } from 'lucide-react'
+import { BellRing, ChevronLeft, ChevronRight, Moon, RotateCcw, Sun, X } from 'lucide-react'
 import { Tile, TileLabel } from '../ui/tile'
 import { Burst } from '../ui/widgetParts'
 import { ThinkingOrb } from 'thinking-orbs'
@@ -14,6 +14,7 @@ import { inputTime, nextAt, untilLabel, whenLabel, type ReminderStore } from '..
 import type { Timer } from '../../hooks/useTimer'
 import type { Avatar } from './SettingsPanel'
 import { LENGTHS, formatLength, lengthSeconds } from '../../lib/focus'
+import { body } from '../../lib/motion'
 
 export const COMPANION_WIDTH = 236
 /** Wide: focus's length panel. */
@@ -48,6 +49,25 @@ const clock = (ms: number) => {
 
 
 const halt = (event: React.SyntheticEvent) => event.stopPropagation()
+
+/**
+ * A panel that opens beside the card. Its width springs in step with the card's own (the
+ * same spring), so the card's other contents are never squeezed and then released, and what
+ * is inside is laid out once at its final size and only uncovered. It brings its own gap.
+ */
+const SidePanel: React.FC<{ width: number; children: React.ReactNode }> = ({ width, children }) => (
+  <motion.div
+    className="h-full shrink-0 overflow-hidden"
+    initial={{ width: 0, opacity: 0 }}
+    animate={{ width, opacity: 1 }}
+    exit={{ width: 0, opacity: 0 }}
+    transition={{ ...body, opacity: { duration: 0.15 } }}
+  >
+    <div className="ml-3 h-full" style={{ width: width - 12 }}>
+      {children}
+    </div>
+  </motion.div>
+)
 
 type Point = { x: number; y: number }
 /** Where a mode wants the companion to look. Set by the mode, read by the gaze. */
@@ -148,13 +168,7 @@ const ReminderForm: React.FC<{ reminders: ReminderStore; accent: string }> = ({ 
     setTime(inputTime(10 * 60_000))
   }
   return (
-    <motion.div
-      initial={{ opacity: 0, x: 8 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.2, delay: 0.08 }}
-      className="flex h-full w-[200px] shrink-0 flex-col border-l border-white/[0.08] pl-3"
-      onClick={halt}
-    >
+    <div className="flex h-full w-[200px] shrink-0 flex-col border-l border-white/[0.08] pl-3" onClick={halt}>
       <TileLabel>New reminder</TileLabel>
       <div className="mt-1.5 flex gap-1.5">
         <input
@@ -194,7 +208,7 @@ const ReminderForm: React.FC<{ reminders: ReminderStore; accent: string }> = ({ 
           </button>
         ))}
       </div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -418,19 +432,27 @@ export const FocusRing: React.FC<{ timer: Timer; accent: string; shown: boolean;
     const at = (fill: number) => ringFrame(fill)
     return (size: number, t: number, opts: Parameters<ReturnType<typeof ringFrame>>[2]) => at(live.current)(size, t, opts)
   }, [])
-  if (!shown || !(active || timer.finished)) return null
+  const visible = shown && (active || timer.finished)
 
+  // It leaves the way it arrived, rather than vanishing the instant a session is reset.
   return (
-    <motion.div
-      aria-hidden
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="pointer-events-none absolute inset-0 z-0 grid place-items-center"
-    >
-      <div style={{ transform: `scale(${size / ORB})` }}>
-        <ThinkingOrb state="breathing" size={ORB} theme="dark" frame={frame} color={accent} paused={!timer.isRunning} />
-      </div>
-    </motion.div>
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          key="ring"
+          aria-hidden
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.18 } }}
+          transition={body}
+          className="pointer-events-none absolute inset-0 z-0 grid place-items-center"
+        >
+          <div style={{ transform: `scale(${size / ORB})` }}>
+            <ThinkingOrb state="breathing" size={ORB} theme="dark" frame={frame} color={accent} paused={!timer.isRunning} />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -481,7 +503,7 @@ const FocusMode: React.FC<{ timer: Timer; minutes: number; accent: string; open:
         )}
       </div>
 
-      <div className="mt-2 flex items-center gap-1.5">
+      <div className="mt-2 flex items-center">
         <button
           type="button"
           aria-label={isRunning ? 'Pause focus' : paused ? 'Resume focus' : 'Start focus'}
@@ -494,26 +516,34 @@ const FocusMode: React.FC<{ timer: Timer; minutes: number; accent: string; open:
               start(lengthSeconds(minutes))
             }
           }}
-          className="h-[22px] rounded-full px-3 text-[11px] font-semibold leading-none transition-colors"
+          className="h-[22px] min-w-[58px] rounded-full px-3 text-[11px] font-semibold leading-none transition-colors"
           style={isRunning ? { background: 'rgba(255,255,255,0.1)', color: 'white' } : { background: accent, color: 'black' }}
         >
           {isRunning ? 'Pause' : paused ? 'Resume' : finished ? 'Again' : 'Start'}
         </button>
         {/* The way out: back to an idle timer, whenever there is a session to drop. */}
-        {(active || finished) && (
-          <button
-            type="button"
-            aria-label="Reset focus"
-            title="Reset"
-            onClick={(event) => {
-              stop_(event)
-              reset()
-            }}
-            className="grid h-[22px] w-[22px] place-items-center rounded-full bg-white/[0.08] text-white/50 transition-colors hover:bg-white/[0.14] hover:text-white"
-          >
-            <RotateCcw size={11} strokeWidth={2.2} />
-          </button>
-        )}
+        <AnimatePresence initial={false}>
+          {(active || finished) && (
+            <motion.button
+              key="reset"
+              type="button"
+              aria-label="Reset focus"
+              title="Reset"
+              onClick={(event) => {
+                stop_(event)
+                reset()
+              }}
+              // Opens its own room as it arrives, so Pause does not jump to make way for it.
+              initial={{ opacity: 0, scale: 0.5, width: 0, marginLeft: 0 }}
+              animate={{ opacity: 1, scale: 1, width: 22, marginLeft: 6 }}
+              exit={{ opacity: 0, scale: 0.5, width: 0, marginLeft: 0 }}
+              transition={body}
+              className="grid h-[22px] shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.08] text-white/50 transition-colors hover:bg-white/[0.14] hover:text-white"
+            >
+              <RotateCcw size={11} strokeWidth={2.2} />
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )
@@ -694,7 +724,7 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
 
   return (
     <Tile
-      width={showLengths ? COMPANION_OPEN_WIDTH : mode === 'reminder' && open ? COMPANION_REMINDER_WIDTH : mode === 'time' && open ? COMPANION_TIME_WIDTH : COMPANION_WIDTH}
+      width={mode === 'reminder' && open ? COMPANION_REMINDER_WIDTH : mode === 'time' && open ? COMPANION_TIME_WIDTH : COMPANION_WIDTH}
       onClick={mode === 'reminder' || mode === 'time' ? onToggle : undefined}
       label={mode === 'time' ? (open ? 'Fold the day' : 'Show the day') : open ? 'Fold the reminders' : 'Show the reminders'}
       clip={false}
@@ -705,8 +735,17 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
           : `radial-gradient(70% 120% at 18% 50%, color-mix(in srgb, ${companionColor(avatar)} 26%, transparent), transparent 70%)`
       }
     >
-      <div className="flex h-full items-center gap-3" onMouseEnter={() => setEngaged(true)} onMouseLeave={() => setEngaged(false)}>
-        <div ref={box} className="relative grid h-full w-[96px] shrink-0 place-items-center">
+      <div className="relative h-full">
+      <motion.div
+        className="flex h-full items-center"
+        initial={false}
+        animate={{ opacity: showLengths ? 0 : 1, x: showLengths ? -14 : 0, scale: showLengths ? 0.97 : 1 }}
+        transition={body}
+        style={{ pointerEvents: showLengths ? 'none' : 'auto' }}
+        onMouseEnter={() => setEngaged(true)}
+        onMouseLeave={() => setEngaged(false)}
+      >
+        <div ref={box} className="relative mr-3 grid h-full w-[96px] shrink-0 place-items-center">
           {/* Never takes clicks: its canvas draws well past its box, over the
               task list, and the eyes follow a synthetic pointer anyway. */}
           <div className="pointer-events-none relative z-10 grid place-items-center">
@@ -755,11 +794,12 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
           <AnimatePresence mode="wait" initial={false}>
             {/* Every mode but tasks is a short block; centre it in the card. */}
             <motion.div
-              key={mode}
-              initial={{ opacity: 0, y: 5, filter: 'blur(3px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -5, filter: 'blur(3px)' }}
-              transition={{ duration: 0.2 }}
+              // Reminder and Clock change face when opened; Focus keeps its face.
+              key={mode === 'reminder' || mode === 'time' ? `${mode}:${open}` : mode}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14 }}
               className="h-full min-w-0"
             >
               {mode === 'focus' && <div className="flex h-full items-center"><FocusMode timer={timer} minutes={minutes} accent={accent} open={open} onOpen={onToggle} /></div>}
@@ -770,74 +810,103 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
           </AnimatePresence>
         </div>
 
-        {mode === 'reminder' && open && reminders && <ReminderForm reminders={reminders} accent={accent} />}
+        <AnimatePresence initial={false}>
+          {mode === 'reminder' && open && reminders && (
+            <SidePanel key="reminder-form" width={212}>
+              <ReminderForm reminders={reminders} accent={accent} />
+            </SidePanel>
+          )}
+        </AnimatePresence>
 
-        {/* Focus only: every length, and a custom one, beside the card. */}
-        {showLengths && (
-          <motion.div
-            initial={{ opacity: 0, x: 8 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.2, delay: 0.08 }}
-            className="flex h-full w-[200px] shrink-0 flex-col border-l border-white/[0.08] pl-3"
-            onClick={halt}
-          >
-            <TileLabel>Length</TileLabel>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {LENGTHS.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={m === minutes}
-                  onClick={() => onMinutes(m)}
-                  className="h-[20px] min-w-[30px] rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors"
-                  style={m === minutes ? { background: accent, color: 'black' } : { background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.55)' }}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-            {/* Any length: minutes : seconds, then Set (or Enter). 5 s to 3 h. */}
-            <div className="mt-auto flex items-center gap-1">
-              {(
-                [
-                  ['min', customMin, setCustomMin, 3],
-                  ['sec', customSec, setCustomSec, 2],
-                ] as const
-              ).map(([unit, value, setValue, digits], i) => (
-                <React.Fragment key={unit}>
-                  {i === 1 && <span className="text-[13px] font-semibold text-white/50">:</span>}
-                  <input
-                    value={value}
-                    inputMode="numeric"
-                    aria-label={unit === 'min' ? 'Minutes' : 'Seconds'}
-                    placeholder={unit}
-                    onChange={(event) => {
-                      const v = event.target.value.replace(/[^0-9]/g, '').slice(0, digits)
-                      setValue(unit === 'sec' && Number(v) > 59 ? '59' : v)
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') setCustom()
-                      if (event.key === 'Escape') {
-                        setCustomMin('')
-                        setCustomSec('')
-                      }
-                    }}
-                    className="h-[26px] w-[46px] rounded-[8px] bg-white/[0.06] text-center text-[13px] font-semibold tabular-nums text-white outline-none transition-colors placeholder:text-[11px] placeholder:font-medium placeholder:text-white/50 focus:bg-white/[0.1]"
-                  />
-                </React.Fragment>
-              ))}
+      </motion.div>
+
+        {/* Focus: every length, and a custom one. They take the card's face; the card, the notch
+            and the cards beside it keep their size. */}
+        <AnimatePresence>
+          {showLengths && (
+            <motion.div
+              key="lengths"
+              className="absolute inset-0 flex flex-col"
+              initial={{ opacity: 0, x: 16, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 16, scale: 0.97, transition: { duration: 0.14 } }}
+              transition={body}
+              onClick={halt}
+            >
               <button
                 type="button"
-                disabled={!customValid}
-                onClick={setCustom}
-                className="ml-auto h-[26px] rounded-full px-3 text-[11px] font-semibold transition-colors disabled:opacity-35"
-                style={customValid ? { background: accent, color: 'black' } : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
+                aria-label="Back to the timer"
+                onClick={() => onToggle()}
+                className="mb-2 flex items-center gap-0.5 self-start text-[11px] font-semibold leading-none text-white/55 transition-colors hover:text-white"
               >
-                Set
+                <ChevronLeft size={13} strokeWidth={2.4} />
+                Length
               </button>
-            </div>
-          </motion.div>
-        )}
+              <div className="grid grid-cols-5 gap-1">
+                {LENGTHS.map((m, i) => (
+                  <motion.button
+                    key={m}
+                    type="button"
+                    aria-pressed={m === minutes}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={{ ...body, delay: 0.04 + i * 0.015 }}
+                    // Picking a length is the whole task: it applies and the card returns to the timer.
+                    onClick={() => {
+                      onMinutes(m)
+                      onToggle()
+                    }}
+                    className="h-[22px] rounded-full text-[11px] font-semibold tabular-nums transition-colors"
+                    style={m === minutes ? { background: accent, color: 'black' } : { background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.6)' }}
+                  >
+                    {m}
+                  </motion.button>
+                ))}
+              </div>
+              {/* Any length: minutes : seconds, then Set (or Enter). 5 s to 3 h. */}
+              <div className="mt-auto flex items-center gap-1">
+                {(
+                  [
+                    ['min', customMin, setCustomMin, 3],
+                    ['sec', customSec, setCustomSec, 2],
+                  ] as const
+                ).map(([unit, value, setValue, digits], i) => (
+                  <React.Fragment key={unit}>
+                    {i === 1 && <span className="text-[13px] font-semibold text-white/50">:</span>}
+                    <input
+                      value={value}
+                      inputMode="numeric"
+                      aria-label={unit === 'min' ? 'Minutes' : 'Seconds'}
+                      placeholder={unit}
+                      onChange={(event) => {
+                        const v = event.target.value.replace(/[^0-9]/g, '').slice(0, digits)
+                        setValue(unit === 'sec' && Number(v) > 59 ? '59' : v)
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') setCustom()
+                        if (event.key === 'Escape') {
+                          setCustomMin('')
+                          setCustomSec('')
+                        }
+                      }}
+                      className="h-[26px] w-[48px] rounded-[8px] bg-white/[0.06] text-center text-[13px] font-semibold tabular-nums text-white outline-none transition-colors placeholder:text-[11px] placeholder:font-medium placeholder:text-white/50 focus:bg-white/[0.1]"
+                    />
+                  </React.Fragment>
+                ))}
+                <button
+                  type="button"
+                  disabled={!customValid}
+                  onClick={setCustom}
+                  className="ml-auto h-[26px] rounded-full px-3.5 text-[11px] font-semibold transition-colors disabled:opacity-35"
+                  style={customValid ? { background: accent, color: 'black' } : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.6)' }}
+                >
+                  Set
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </Tile>
   )

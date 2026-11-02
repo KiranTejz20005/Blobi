@@ -1126,7 +1126,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
                 </header>
               )
             })()}
-            {section === 'notch' && <HomePreview settings={settings} />}
+            {section === 'notch' && <HomePreview settings={settings} onReorder={(keys) => set('cardOrder', [...keys, ...(settings.cardOrder ?? []).filter((k) => !keys.includes(k))])} />}
             {section === 'companion' && <CompanionHero settings={settings} photo={photo} />}
             {SECTIONS.find((s) => s.id === section)?.parts.map((part) => (
               <React.Fragment key={part.id}>

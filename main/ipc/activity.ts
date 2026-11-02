@@ -34,6 +34,8 @@ interface Tick {
 }
 
 const PARTIAL = /\.(crdownload|part|opdownload|download)$/i
+/** Chrome's stand-in name ("Unconfirmed 70278.crdownload") until the real one is known. */
+const PLACEHOLDER = /^Unconfirmed \d+\./i
 
 let proc: ChildProcess | null = null
 let watcher: fs.FSWatcher | null = null
@@ -115,7 +117,7 @@ const startDownloads = () => {
   const dir = app.getPath('downloads')
   try {
     watcher = fs.watch(dir, (_type, file) => {
-      if (!file || !PARTIAL.test(file) || active.has(file)) return
+      if (!file || !PARTIAL.test(file) || PLACEHOLDER.test(file) || active.has(file)) return
       active.set(file, { name: file.replace(PARTIAL, ''), bytes: -1 })
       poll ??= setInterval(() => checkDownloads(dir), 700)
       checkDownloads(dir)

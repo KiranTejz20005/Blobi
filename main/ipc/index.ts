@@ -20,6 +20,7 @@ import { registerNetworkIpc } from './network'
 import { registerVolumeIpc } from './volume'
 import { registerClipboardIpc } from './clipboard'
 import { registerActivityIpc } from './activity'
+import { registerLyricsIpc } from './lyrics'
 
 export function registerIpc() {
   registerStoreIpc()
@@ -44,5 +45,6 @@ export function registerIpc() {
   registerVolumeIpc()
   registerClipboardIpc()
   registerActivityIpc()
+  registerLyricsIpc()
 }
 

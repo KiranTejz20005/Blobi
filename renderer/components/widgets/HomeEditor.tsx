@@ -1,6 +1,6 @@
-import React, { useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, motionValue, useMotionValue, useReducedMotion, type MotionValue } from 'motion/react'
-import { GripVertical, Minus } from 'lucide-react'
+import { Minus } from 'lucide-react'
 import { TILE } from '../ui/tile'
 import { WIDGETS, type WidgetId } from '../../lib/widgets'
 
@@ -13,10 +13,16 @@ const DRAG_SLOP = 3
 
 const labelOf = (id: string) => WIDGETS.find((w) => w.id === id)?.label ?? id
 
-/** A press that starts in a field or slider belongs to the field, not to the drag. */
-const isField = (target: EventTarget | null) => target instanceof HTMLElement && !!target.closest('input, textarea, select, [contenteditable], [role="slider"], [data-no-drag]')
+/** Only the grip picks a card up: a press anywhere else on it is the card's own (a button, a field, a slider). */
+const onGrip = (target: EventTarget | null) => target instanceof Element && !!target.closest('[data-grip]')
 
 const GAP = 10
+
+/** Past an edge, the card follows less and less: real things slow before they stop. */
+const rubberband = (overshoot: number, dimension = 120, constant = 0.55) => (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot))
+
+/** Where a release at this speed would come to rest, as a scroll view would carry it. */
+const project = (velocity: number, rate = 0.99) => ((velocity / 1000) * rate) / (1 - rate)
 
 /** Where each card would sit, in px from the row's left edge, for this order. */
 const lefts = (keys: string[], widths: Map<string, number>) => {
@@ -63,7 +69,16 @@ export const CardRow: React.FC<{
   // A running animation keeps writing to its value, so it must be stopped before the value is set by hand.
   const runs = useRef(new Map<string, { stop: () => void }>())
   const dragged = useRef(false)
-  const settle = useRef<{ key: string; visual: number } | null>(null)
+  const settle = useRef<{ key: string; visual: number; velocity: number } | null>(null)
+  /** Recent pointer samples, for the speed the card is let go at. */
+  const trail = useRef<{ t: number; x: number }[]>([])
+  /** Where each card sat after the last change, so the next one can glide from there. */
+  const sat = useRef(new Map<string, number>())
+  /** Cards present from the first paint do not animate in; later ones do. */
+  const settled = useRef(false)
+  useEffect(() => {
+    settled.current = true
+  }, [])
   const [lifted, setLifted] = useState<string | null>(null)
   const spring = calm ? { duration: 0 } : SPRING
 
@@ -72,28 +87,49 @@ export const CardRow: React.FC<{
     if (!value) xs.current.set(key, (value = motionValue(0)))
     return value
   }
-  const slide = (key: string, to: number) => {
+  const slide = (key: string, to: number, velocity = 0) => {
     runs.current.get(key)?.stop()
-    runs.current.set(key, animate(x(key), to, spring))
+    runs.current.set(key, animate(x(key), to, calm ? spring : { ...SPRING, velocity }))
+  }
+  /** The pointer's speed over its last moments, in px/s. */
+  const speed = () => {
+    const samples = trail.current
+    const last = samples[samples.length - 1]
+    const first = samples.find((sample) => last && last.t - sample.t <= 90)
+    return last && first && last.t > first.t ? ((last.x - first.x) / (last.t - first.t)) * 1000 : 0
   }
   const halt = (key: string) => runs.current.get(key)?.stop()
   const widths = () => new Map(ids.map((id) => [id, els.current.get(id)?.offsetWidth ?? 0]))
 
   // After a drop that changed the order, every card's slot is where it was drawn:
   // clear the offsets, and let the dropped card glide from where it was let go.
+  // Any other change of order or membership (a card added or taken off, the arrow keys)
+  // glides every card from where it sat to where it now is, instead of jumping.
   useLayoutEffect(() => {
     const drop = settle.current
-    if (!drop) return
     settle.current = null
     for (const [key, value] of xs.current) {
+      if (drop) {
+        halt(key)
+        if (key === drop.key) {
+          value.set(drop.visual - (els.current.get(key)?.offsetLeft ?? 0))
+          slide(key, 0, drop.velocity)
+        } else value.set(0)
+        continue
+      }
+      const was = sat.current.get(key)
+      const now = els.current.get(key)?.offsetLeft
+      if (was === undefined || now === undefined || Math.abs(was - now) < 1) continue
       halt(key)
-      if (key === drop.key) {
-        value.set(drop.visual - (els.current.get(key)?.offsetLeft ?? 0))
-        slide(key, 0)
-      } else value.set(0)
+      value.set(was - now)
+      slide(key, 0)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join('|')])
+  // After every commit, where each card sits: the starting point of the next glide.
+  useLayoutEffect(() => {
+    for (const [key, el] of els.current) sat.current.set(key, el.offsetLeft)
+  })
 
   const move = (key: string, to: number) => {
     const next = ids.filter((id) => id !== key)
@@ -101,11 +137,30 @@ export const CardRow: React.FC<{
     if (next.join('|') !== ids.join('|')) onReorder(next)
   }
 
+  /** The order a card dropped with its left edge here would make. A neighbour gives way as
+   *  soon as the card has covered a third of it, so the two never sit on each other for long. */
+  const orderFor = (key: string, left: number, w: Map<string, number>) => {
+    const natural = lefts(ids, w)
+    const dragIndex = ids.indexOf(key)
+    const own = w.get(key) ?? 0
+    // Cards ahead of the dragged one stay ahead until it has crossed back over them; cards
+    // behind it move ahead once it has covered a third of them.
+    const ahead = ids.filter((id, i) => {
+      if (id === key) return false
+      const start = natural.get(id) ?? 0
+      const width = w.get(id) ?? 0
+      return i < dragIndex ? left > start + width * 0.67 : left + own > start + width * 0.33
+    })
+    return [...ahead, key, ...ids.filter((id) => id !== key && !ahead.includes(id))]
+  }
+
   const track = (clientX: number) => {
     const h = held.current
     if (!h) return
-    const dx = clientX - h.pointer
-    if (!h.moved && Math.abs(dx) < 4) return
+    const raw = clientX - h.pointer
+    if (!h.moved && Math.abs(raw) < 4) return
+    trail.current.push({ t: performance.now(), x: clientX })
+    if (trail.current.length > 12) trail.current.shift()
     if (!h.moved) {
       h.moved = true
       aims.current.clear()
@@ -113,24 +168,16 @@ export const CardRow: React.FC<{
       setLifted(h.key)
     }
     halt(h.key)
-    x(h.key).set(dx)
     const w = widths()
-    // A neighbour gives way as soon as the card has covered a third of it, so the two
-    // never sit on top of each other for long.
-    const natural = lefts(ids, w)
-    const dragIndex = ids.indexOf(h.key)
+    // The row's ends resist: the card follows less the further past them it is dragged.
     const own = w.get(h.key) ?? 0
-    const left = h.left + dx
-    // Cards ahead of the dragged one stay ahead until it has crossed back over them; cards
-    // behind it move ahead once it has covered a third of them.
-    const ahead = ids.filter((id, i) => {
-      if (id === h.key) return false
-      const start = natural.get(id) ?? 0
-      const width = w.get(id) ?? 0
-      return i < dragIndex ? left > start + width * 0.67 : left + own > start + width * 0.33
-    })
+    const lastId = ids[ids.length - 1]
+    const reach = Math.max(0, (lefts(ids, w).get(lastId) ?? 0) + (w.get(lastId) ?? 0) - own)
+    const free = h.left + raw
+    const left = free < 0 ? -rubberband(-free) : free > reach ? reach + rubberband(free - reach) : free
+    x(h.key).set(left - h.left)
+    h.order = orderFor(h.key, left, w)
     const others = ids.filter((id) => id !== h.key)
-    h.order = [...ahead, h.key, ...others.filter((id) => !ahead.includes(id))]
     const from = lefts(ids, w)
     const to = lefts(h.order, w)
     for (const id of others) {
@@ -149,16 +196,21 @@ export const CardRow: React.FC<{
     if (!h.moved) return
     // The click that follows a drag is swallowed; clear the flag once it has passed.
     setTimeout(() => (dragged.current = false), 0)
-    if (h.order.join('|') === ids.join('|')) {
+    const velocity = speed()
+    trail.current = []
+    // A flick carries on: land where the card would have come to rest, not where it was let go.
+    const visual = h.left + x(h.key).get()
+    const order = Math.abs(velocity) > 300 ? orderFor(h.key, visual + project(velocity), widths()) : h.order
+    if (order.join('|') === ids.join('|')) {
       for (const id of ids) {
         aims.current.set(id, 0)
-        slide(id, 0)
+        slide(id, 0, id === h.key ? velocity : 0)
       }
       return
     }
     aims.current.clear()
-    settle.current = { key: h.key, visual: h.left + x(h.key).get() }
-    onReorder(h.order)
+    settle.current = { key: h.key, visual, velocity }
+    onReorder(order)
   }
 
   return (
@@ -174,7 +226,7 @@ export const CardRow: React.FC<{
             }}
             data-home-id={id}
             onPointerDown={(event) => {
-              if (event.button !== 0 || isField(event.target)) return
+              if (event.button !== 0 || !onGrip(event.target)) return
               // No capture yet: a press that never moves is a click, and a button inside gets it.
               held.current = { key: id, pointer: event.clientX, left: event.currentTarget.offsetLeft, order: ids, moved: false }
             }}
@@ -191,10 +243,18 @@ export const CardRow: React.FC<{
                 event.preventDefault()
               }
             }}
-            animate={{ scale: dragging ? 1.04 : 1, rotate: editing && !calm ? [0, i % 2 ? -0.5 : 0.5, 0] : 0 }}
-            transition={{ ...spring, rotate: editing ? { duration: 0.28, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.15 } }}
-            style={{ x: x(id), zIndex: dragging ? 20 : 0, borderRadius: 22, boxShadow: dragging ? '0 18px 40px rgba(0,0,0,0.5)' : '0 0 0 rgba(0,0,0,0)' }}
-            className={`group/card relative shrink-0 touch-none will-change-transform ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            // Joins the way a card does on a home screen: from a little smaller, settling into its place.
+            initial={settled.current && !calm ? { opacity: 0, scale: 0.88 } : false}
+            animate={{
+              opacity: 1,
+              scale: dragging ? 1.05 : 1,
+              rotate: editing && !calm && !dragging ? [0, i % 2 ? -0.5 : 0.5, 0] : 0,
+              boxShadow: dragging ? '0 18px 40px rgba(0,0,0,0.5)' : '0 0 0 rgba(0,0,0,0)',
+            }}
+            // Each card jiggles on its own beat, so the row does not move as one.
+            transition={{ ...spring, rotate: editing ? { duration: 0.28, repeat: Infinity, ease: 'easeInOut', delay: (i % 3) * 0.06 } : { duration: 0.15 } }}
+            style={{ x: x(id), zIndex: dragging ? 20 : 0, borderRadius: 22 }}
+            className={`group/card relative shrink-0 touch-none will-change-transform ${dragging ? 'cursor-grabbing' : ''}`}
           >
             <div className={editing ? 'pointer-events-none' : undefined}>{render(id)}</div>
             <button
@@ -207,9 +267,11 @@ export const CardRow: React.FC<{
                 }
               }}
               tabIndex={ids.length > 1 ? 0 : -1}
-              className="absolute left-1.5 top-1.5 z-20 grid h-[18px] w-[18px] place-items-center rounded-full bg-black/45 text-white/40 opacity-60 backdrop-blur-md transition-[opacity,color] duration-150 hover:text-white focus-visible:opacity-100 focus-visible:text-white group-hover/card:opacity-100 group-hover/card:text-white/80"
+              data-grip
+              title="Drag to rearrange"
+              className="group/grip absolute left-1/2 top-0 z-20 grid h-[14px] w-[56px] -translate-x-1/2 cursor-grab touch-none place-items-center outline-none active:cursor-grabbing"
             >
-              <GripVertical size={11} strokeWidth={2.4} aria-hidden />
+              <span className="h-[4px] w-[26px] rounded-full bg-white/25 transition-[background-color,width] duration-150 group-hover/card:bg-white/40 group-hover/grip:w-[32px] group-hover/grip:bg-white/75 group-focus-visible/grip:bg-white" />
             </button>
             {editing && removable(id) && (
               <button
@@ -296,16 +358,26 @@ export const HomeDock: React.FC<DockProps> = ({ options, full, stage, onAdd }) =
 
   return (
     <>
-      <div
+      <motion.div
         className="absolute inset-x-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none]"
         style={{ top: TILE + 10, height: DOCK_HEIGHT - 10 }}
         role="list"
         aria-label="Widgets you can add to Home"
+        initial={calm ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={calm ? { duration: 0 } : SPRING}
       >
         {options.length === 0 && <span className="px-1 text-[12px] text-white/50">Every widget is on Home.</span>}
+        <AnimatePresence initial={false} mode="popLayout">
         {options.map((id) => (
-          <div
+          <motion.div
             key={id}
+            layout="position"
+            initial={calm ? false : { opacity: 0, scale: 0.85 }}
+            animate={{ opacity: dragging === id ? 0.3 : full(id) ? 0.4 : 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            whileTap={full(id) ? undefined : { scale: 0.95 }}
+            transition={calm ? { duration: 0 } : SPRING}
             role="listitem"
             tabIndex={0}
             aria-disabled={full(id)}
@@ -324,23 +396,24 @@ export const HomeDock: React.FC<DockProps> = ({ options, full, stage, onAdd }) =
             onPointerMove={track}
             onPointerUp={release}
             onPointerCancel={release}
-            className={`shrink-0 touch-none select-none whitespace-nowrap rounded-full bg-[#2c2c2e] px-3 py-1.5 text-[12px] font-medium text-white/90 transition-[background-color,opacity,transform] duration-150
-              ${full(id) ? 'cursor-not-allowed opacity-40' : 'cursor-grab hover:bg-[#3a3a3c] active:scale-95'} ${dragging === id ? 'opacity-30' : ''}`}
+            className={`shrink-0 touch-none select-none whitespace-nowrap rounded-full bg-[#2c2c2e] px-3 py-1.5 text-[12px] font-medium text-white/90 transition-colors duration-150
+              ${full(id) ? 'cursor-not-allowed' : 'cursor-grab hover:bg-[#3a3a3c]'}`}
           >
             {labelOf(id)}
-          </div>
+          </motion.div>
         ))}
-      </div>
+        </AnimatePresence>
+      </motion.div>
 
       {/* The line that says where it will land. */}
       <AnimatePresence>
         {slot && (
           <motion.div
             key="slot"
-            className="pointer-events-none absolute top-1 w-[3px] rounded-full bg-white"
+            className="pointer-events-none absolute left-0 top-1 w-[3px] rounded-full bg-white"
             style={{ height: TILE - 8 }}
-            initial={{ opacity: 0, scaleY: 0.6, left: slot.edge }}
-            animate={{ opacity: 1, scaleY: 1, left: slot.edge }}
+            initial={{ opacity: 0, scaleY: 0.6, x: slot.edge }}
+            animate={{ opacity: 1, scaleY: 1, x: slot.edge }}
             exit={{ opacity: 0 }}
             transition={calm ? { duration: 0 } : SPRING}
           />

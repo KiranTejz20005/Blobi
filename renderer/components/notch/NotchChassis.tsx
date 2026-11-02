@@ -64,6 +64,10 @@ interface NotchChassisProps {
   belowSide?: 'left' | 'right' | 'bottom'
   /** How wide the closed notch is; it widens for a moment, as the Island does. */
   closedWidth?: number
+  /** Circles beside the closed notch, one per running thing; each is gone once the notch opens.
+   *  Each keeps to its own hover: the notch does not open for them. */
+  satellitesLeft?: React.ReactNode
+  satellitesRight?: React.ReactNode
   /** How tall the closed notch is; it grows for a moment to hold a two-line banner. */
   closedHeight?: number
   /** Holds the notch open regardless of hover — for a running timer, say. */
@@ -145,6 +149,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   belowSide = 'bottom',
   closedWidth = 240,
   closedHeight = BAR_CLOSED,
+  satellitesLeft,
+  satellitesRight,
   keepOpen = false,
   onOpenChange,
   closeKey = 0,
@@ -225,6 +231,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       belowBottomRef.current,
       belowLeftRef.current,
       belowRightRef.current,
+      satellitesLeft && !isOpen ? satelliteLeftRef.current : null,
+      satellitesRight && !isOpen ? satelliteRightRef.current : null,
       ...Array.from(document.querySelectorAll<HTMLElement>('[data-notch-part]')),
     ].filter((el): el is HTMLElement => Boolean(el))
   const distance = (x: number, y: number) =>
@@ -294,6 +302,9 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   const belowLeftRef = useRef<HTMLDivElement>(null)
   const belowRightRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  const satelliteLeftRef = useRef<HTMLDivElement>(null)
+  const satelliteRightRef = useRef<HTMLDivElement>(null)
+  const hasSatellites = Boolean(satellitesLeft || satellitesRight)
 
   useEffect(() => {
     const report = () => {
@@ -317,14 +328,15 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     const late = setTimeout(report, 500)
     // Popovers open and close without resizing anything; a slow re-check while
     // open keeps them clickable.
-    const tick = isOpen ? setInterval(report, 250) : undefined
+    // The cards that open under a circle appear without resizing anything either.
+    const tick = isOpen || hasSatellites ? setInterval(report, 250) : undefined
 
     return () => {
       observer.disconnect()
       clearTimeout(late)
       clearInterval(tick)
     }
-  }, [isOpen, expandedWidth, expandedHeight, dockSide, belowSide])
+  }, [isOpen, expandedWidth, expandedHeight, dockSide, belowSide, hasSatellites, closedWidth])
 
   useEffect(() => {
     window.bridge?.send('notch:pinned', isPinned)
@@ -356,7 +368,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   return (
     <motion.div
       ref={shellRef}
-      onMouseEnter={onEnter}
+      // Entering a circle beside the notch is not entering the notch: the circle has its own card.
+      onMouseEnter={(event) => !(event.target as HTMLElement).closest?.("[data-satellite]") && onEnter()}
       // A drag opens it like a hover, without locking it. Leaving is left to the
       // pointer watch below, which follows a drag too: dragleave fires on every
       // child the drag crosses, so closing on it made the notch flicker.
@@ -373,11 +386,26 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     >
 
 
+      {/* Beside the closed notch: a second running thing, in a circle of its own. The slot is
+          click-through; only the circle in it takes the pointer, and hovering it opens the notch. */}
+      {(['left', 'right'] as const).map((side) => (
+        <div
+          key={side}
+          ref={side === 'left' ? satelliteLeftRef : satelliteRightRef}
+          data-satellite
+          className={`pointer-events-none absolute top-0 flex items-center gap-2 ${side === 'left' ? 'right-full flex-row-reverse pr-3' : 'left-full pl-3'}`}
+          style={{ height: BAR_CLOSED }}
+        >
+          <AnimatePresence>{!isOpen && !sliver && (side === 'left' ? satellitesLeft : satellitesRight)}</AnimatePresence>
+        </div>
+      ))}
+
       {!sliver && <Ear side="left" notchStyle={notchStyle} />}
       {!sliver && <Ear side="right" notchStyle={notchStyle} />}
 
       <motion.main
         ref={mainRef}
+        onMouseEnter={onEnter}
         initial={false}
         animate={{
           borderBottomLeftRadius: isOpen ? radius.open : radius.closed,

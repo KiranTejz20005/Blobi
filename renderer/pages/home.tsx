@@ -6,7 +6,8 @@ import { useAgents } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
 import { NotchChassis, CHROME_X, CHROME_Y, PAD } from '../components/notch/NotchChassis'
 import { AmbientVideo } from '../components/notch/AmbientVideo'
-import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, NO_ACTIVITY, agentsActive, activityActive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
+import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, NO_ACTIVITY, splitLive, agentsActive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
+import { SatelliteView } from '../components/notch/Satellite'
 import type { ActivityEvent } from '../lib/activity'
 import { ViewRail, RailButton, type ViewDefinition } from '../components/notch/ViewSwitcher'
 import { SettingsPanel, BOTS, DEFAULT_SETTINGS, DOCK_SCALE, SETTINGS_PANE, type Settings } from '../components/widgets/SettingsPanel'
@@ -17,11 +18,12 @@ import { FileStrip, SHELF_HEIGHT, shelfWidth } from '../components/widgets/FileS
 import { CaptureView, CAPTURE_HEIGHT, CAPTURE_WIDTH } from '../components/widgets/CaptureView'
 import { DoneView, DONE_HEIGHT, DONE_WIDTH } from '../components/widgets/DoneView'
 import { ReminderView, REMINDER_HEIGHT, REMINDER_WIDTH } from '../components/widgets/ReminderView'
+import { AgentAskView, AGENT_ASK_WIDTH, agentAskHeight } from '../components/widgets/AgentAskView'
 import { useReminders, type Reminder } from '../hooks/useReminders'
 import type { FileItem } from '../hooks/useFiles'
 import { companionColor } from '../components/ui/Companion'
-import { CompanionTile, COMPANION_MODES, COMPANION_WIDTH, COMPANION_OPEN_WIDTH, COMPANION_REMINDER_WIDTH, COMPANION_TIME_WIDTH, type CompanionMode } from '../components/widgets/CompanionTile'
-import { MediaTile, TimeTile, TaskTile, MEDIA_WIDTH, TIME_WIDTH, TASK_WIDTH } from '../components/widgets/GlanceTiles'
+import { CompanionTile, COMPANION_MODES, COMPANION_WIDTH, COMPANION_REMINDER_WIDTH, COMPANION_TIME_WIDTH, type CompanionMode } from '../components/widgets/CompanionTile'
+import { MediaTile, TimeTile, TaskTile, MEDIA_WIDTH, MEDIA_LYRICS_WIDTH, TIME_WIDTH, TASK_WIDTH } from '../components/widgets/GlanceTiles'
 import { FocusTile, FOCUS_WIDTH } from '../components/widgets/FocusTile'
 import { StatusTile, STATUS_WIDTH, statusShown, type StatusPage } from '../components/widgets/StatusTile'
 import { AiOrbs, providerWidth, visibleLimits } from '../components/widgets/AiOrbs'
@@ -84,6 +86,10 @@ function useArrivals(names: string[], announce: (name: string) => void) {
 type Card = { key: string; width: number; node: React.ReactNode; keys?: string[] }
 
 export default function HomePage() {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   const nowPlaying = useNowPlaying()
   const albumTint = useDominantColor(nowPlaying?.thumbnailUrl)
   const timer = useTimer()
@@ -93,7 +99,7 @@ export default function HomePage() {
   const stopwatch = useStopwatch()
   const [view, setView] = useState('glance')
   const [editingHome, setEditingHome] = useState(false)
-  const { sessions: agentSessions } = useAgents()
+  const { sessions: agentSessions, decide: decideAgent } = useAgents()
   const stageRef = useRef<HTMLDivElement>(null)
   // A file dragged over the notch from outside: open Files, where the shelf is
   // waiting to take it.
@@ -153,6 +159,8 @@ export default function HomePage() {
     }
   }, [])
   const [hubOpen, setHubOpen] = useState(false)
+  /** The player shows the song's lyrics beside it; off whenever the notch folds, so nothing is looked up unasked. */
+  const [lyricsOpen, setLyricsOpen] = useState(false)
   /** Which face the Right now card shows; on Usage it stays even with nothing happening. */
   const [statusPage, setStatusPage] = useState<StatusPage>('now')
 
@@ -194,6 +202,7 @@ export default function HomePage() {
     notchOpen.current = open
     // Folded away: the moment is over; the notch is itself again next time.
     if (!open) {
+      setLyricsOpen(false)
       if (beforePeek.current !== null) setView(beforePeek.current)
       beforePeek.current = null
       setCapture(null)
@@ -480,6 +489,8 @@ export default function HomePage() {
   // A reminder comes due: the notch opens on it, whatever it was showing,
   // and holds for a minute (hovering keeps it longer). Each reminder rings
   // once per time it is set for, so a snoozed one rings again.
+  /** True while the notch is open because an agent asked, so answering it folds the notch away again. */
+  const beforeAsk = useRef(false)
   const [ringing, setRinging] = useState<Reminder | null>(null)
   const rung = useRef(new Set<string>())
   useEffect(() => {
@@ -537,6 +548,69 @@ export default function HomePage() {
   const editing = editingHome && view === 'glance'
   // Sessions show nowhere unless the user turned them on in Settings.
   const shownAgents = settings.showAgents === true ? agentSessions : []
+  /** The notch splits: it keeps one thing, and a second running thing gets a circle beside it. */
+  const live = splitLive({ nowPlaying, timer, agents: shownAgents, activity })
+  // Circles beside the notch: the second running thing, and the agents. Each sits on the side with
+  // room: with the notch in the middle, the agents go left and the rest right; at an edge, both go inward.
+  const roomSide: 'left' | 'right' = (settings.notchAlign ?? 'center') === 'right' ? 'left' : 'right'
+  const agentSide: 'left' | 'right' = (settings.notchAlign ?? 'center') === 'center' ? 'left' : roomSide
+  // An agent needs an answer (a permission, or a question): the notch opens on it, whatever it was
+  // showing, and stays until it is answered or put off. If the notch is already open and in use,
+  // it is left alone: the circle asks instead. Each request pops once; Later and the circle's
+  // Answer button are the ways back to one.
+  const asking = shownAgents.find((a) => a.pending) ?? null
+  // Answering clears the request at once, but the notch is still on its view for a beat
+  // ("Sent to Claude", then it folds): the view keeps the last request until it has gone.
+  const lastAsking = useRef(asking)
+  if (asking) lastAsking.current = asking
+  const askShown = asking ?? lastAsking.current
+  const askedKey = asking?.pending?.id ?? null
+  const askedBefore = useRef(new Set<string>())
+  useEffect(() => {
+    if (!askedKey) {
+      // Answered (here, or in the terminal): fold away if that is what was open, once
+      // "Sent to Claude" has been read. A new request in the meantime cancels the fold.
+      if (!beforeAsk.current) return
+      const fold = setTimeout(() => {
+        beforeAsk.current = false
+        setHoldOpen(false)
+        setCloseKey((k) => k + 1)
+      }, 900)
+      return () => clearTimeout(fold)
+    }
+    if (askedBefore.current.has(askedKey) || notchOpen.current) return undefined
+    askedBefore.current.add(askedKey)
+    beforeAsk.current = true
+    peek('agent', 10 * 60_000)
+    return undefined
+  }, [askedKey])
+  const laterAsk = () => {
+    beforeAsk.current = false
+    setHoldOpen(false)
+    setCloseKey((k) => k + 1)
+  }
+  const askAgain = () => {
+    beforeAsk.current = true
+    peek('agent', 10 * 60_000)
+  }
+  const circles = [
+    live.side && (
+      <SatelliteView
+        key={`live:${live.side}`}
+        kind={live.side}
+        side={roomSide}
+        timer={timer}
+        minutes={settings.focusMinutes ?? 25}
+        activity={activity}
+        avatar={showCompanion ? settings.avatar : null}
+      />
+    ),
+    agentsActive(shownAgents) && <SatelliteView key="agents" kind="agents" side={agentSide} timer={timer} minutes={settings.focusMinutes ?? 25} agents={shownAgents} onDecide={decideAgent} onAsk={askAgain} />,
+  ]
+  const circlesOn = (side: 'left' | 'right') => {
+    const on = [live.side && roomSide === side && circles[0], agentsActive(shownAgents) && agentSide === side && circles[1]].filter(Boolean)
+    return on.length ? on : null
+  }
   const wouldFit = (id: WidgetId) => baseCards + homeCardCount([...homeShown, id]) <= MAX_CARDS
   const homeOptions = WIDGETS.map((w) => w.id as WidgetId).filter((id) => !(settings.homeWidgets ?? []).includes(id) && (id !== 'screen' || screenTime.installed))
   const setHome = (ids: WidgetId[]) => setSettings((s) => ({ ...s, homeWidgets: ids }))
@@ -563,10 +637,8 @@ export default function HomePage() {
   // Every card, in order, with its width — the notch is exactly as wide as
   // they need. Past MAX_CARDS the AI cards, which come last, are the ones left off.
   const companionWidth =
-    // Wide while tasks mode shows its whole list, or focus its lengths (idle only).
-    hubOpen && companionMode === 'focus' && !timer.isRunning && !(timer.remainingMs > 0 && !timer.finished)
-      ? COMPANION_OPEN_WIDTH
-      : hubOpen && companionMode === 'reminder'
+    // Wide while reminders show their list, or the clock its day. Focus's lengths take the card's face and keep its width.
+    hubOpen && companionMode === 'reminder'
         ? COMPANION_REMINDER_WIDTH
         : hubOpen && companionMode === 'time'
           ? COMPANION_TIME_WIDTH
@@ -595,7 +667,7 @@ export default function HomePage() {
         />
       ),
     },
-    media && { key: 'media', width: MEDIA_WIDTH, node: <MediaTile media={media} tint={albumTint} /> },
+    media && { key: 'media', width: lyricsOpen ? MEDIA_LYRICS_WIDTH : MEDIA_WIDTH, node: <MediaTile media={media} tint={albumTint} lyrics={lyricsOpen} onLyrics={setLyricsOpen} /> },
     showTime && { key: 'time', width: TIME_WIDTH, node: <TimeTile /> },
     showTaskCard && { key: 'tasks', width: TASK_WIDTH, node: <TaskTile tasks={tasks} accent={accent} /> },
     settings.showFocus && {
@@ -663,7 +735,19 @@ export default function HomePage() {
             ? { width: DONE_WIDTH, height: CHROME_Y + DONE_HEIGHT }
           : view === 'reminder'
             ? { width: REMINDER_WIDTH, height: CHROME_Y + REMINDER_HEIGHT }
-          : SIZES[view]
+          : view === 'agent' && askShown
+            ? { width: AGENT_ASK_WIDTH, height: CHROME_Y + agentAskHeight(askShown) }
+          : (SIZES[view] ?? { width: Math.max(320, glanceWidth), height: GLANCE_HEIGHT })
+
+  if (!mounted) {
+    return (
+      <React.Fragment>
+        <Head>
+          <title>NotchForYou</title>
+        </Head>
+      </React.Fragment>
+    )
+  }
 
   return (
     <React.Fragment>
@@ -687,7 +771,9 @@ export default function HomePage() {
             expandedHeight={size.height}
             dockSide={dockSideNow}
             keepOpen={holdOpen}
-            closedWidth={moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : agentsActive(shownAgents) || activityActive(activity) ? AGENTS_WIDTH : 240}
+            closedWidth={moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
+            satellitesLeft={circlesOn('left')}
+            satellitesRight={circlesOn('right')}
             closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : undefined}
             belowSide={appsSide}
             below={
@@ -704,7 +790,7 @@ export default function HomePage() {
             closeKey={closeKey}
             tucked={tucked}
             dockScale={DOCK_SCALE[settings.dockSize ?? 'default'] ?? 1}
-            rail={view === 'capture' || view === 'done' || view === 'reminder' ? undefined : 
+            rail={view === 'capture' || view === 'done' || view === 'reminder' || view === 'agent' ? undefined : 
               <>
                 <ViewRail views={shownViews} active={view} onChange={setView} />
                 {view === 'glance' && (
@@ -762,6 +848,14 @@ export default function HomePage() {
                         reminders.remove(ringing.id)
                         endRing()
                       }}
+                    />
+                  ) : view === 'agent' && askShown ? (
+                    <AgentAskView
+                      key={askShown.pending?.id}
+                      session={askShown}
+                      others={shownAgents.filter((a) => a.pending && a.id !== askShown.id).length}
+                      onDecide={(id, allow, answers) => decideAgent(id, allow, answers)}
+                      onLater={laterAsk}
                     />
                   ) : view === 'done' ? (
                     <DoneView
