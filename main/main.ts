@@ -12,7 +12,7 @@ import { stopNetworkIpc } from './ipc/network'
 import { stopVolumeIpc } from './ipc/volume'
 import { stopActivityIpc } from './ipc/activity'
 import { startScreenshotWatch, stopScreenshotWatch } from './ipc/screenshots'
-import { setupNotchWindows } from './display'
+import { notchWindows, setupNotchWindows } from './display'
 import { applyContentProtection } from './ipc/system'
 import { startUpdater } from './updater'
 import { checkAndApplyFullscreenState, isTucked, stopFullscreenWatch } from './fullscreen'
@@ -26,6 +26,11 @@ const STRIP_HEIGHT = 640
 
 if (isProd) {
   serve({ directory: 'app' })
+}
+
+const gotTheLock = app.requestSingleInstanceLock()
+if (!gotTheLock) {
+  app.quit()
 }
 
 // The notch, and the rail beside it while open: every rectangle that takes
@@ -128,6 +133,16 @@ const createNotchWindow = (bounds: Rect) => {
 }
 
 app.whenReady().then(() => {
+  if (!gotTheLock) return
+
+  app.on('second-instance', () => {
+    for (const [, window] of notchWindows()) {
+      if (!window.isDestroyed()) {
+        window.show()
+      }
+    }
+  })
+
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.devezio.desknotch')
   }
