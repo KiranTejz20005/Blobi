@@ -319,6 +319,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     }
 
     report()
+    window.addEventListener('notch:report-bounds', report)
 
     // The shell springs between sizes, so its bounds are only final once the
     // animation settles; an observer catches every frame of that.
@@ -332,6 +333,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     const tick = isOpen || hasSatellites ? setInterval(report, 250) : undefined
 
     return () => {
+      window.removeEventListener('notch:report-bounds', report)
       observer.disconnect()
       clearTimeout(late)
       clearInterval(tick)

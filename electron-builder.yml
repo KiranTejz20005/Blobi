@@ -33,6 +33,7 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  differentialPackage: false
   # Shown before installing; the user must accept it to continue.
   license: resources/license.txt
 # The Store package. Identity values from Partner Center →

@@ -19,8 +19,8 @@ export interface FileAgent {
   mtime: number
 }
 
-/** Files older than this are not a session worth showing. */
-const RECENT_MS = 30 * 60 * 1000
+/** A session quiet for longer than this is over, not running. */
+const RECENT_MS = 90 * 1000
 
 const mtimeOf = (file: string) => {
   try {
@@ -153,8 +153,9 @@ export const scanFileAgents = (): FileAgent[] => {
   const all = [...codexSessions(), ...antigravitySessions()]
   // Codex without a sessions folder (the desktop app): its log database changing is the only sign.
   if (!all.some((a) => a.source === 'codex')) {
-    const mtime = Math.max(mtimeOf(join(homedir(), '.codex', 'logs_2.sqlite-wal')), mtimeOf(join(homedir(), '.codex', 'logs_2.sqlite')))
-    if (Date.now() - mtime < RECENT_MS) all.push({ id: 'codex:app', source: 'codex', name: 'Codex', cwd: '', title: '', mtime })
+    const mtime = Math.max(...['sqlite/codex.db-wal', 'sqlite/codex.db', 'logs_2.sqlite-wal'].map((f) => mtimeOf(join(homedir(), '.codex', f))))
+    // A closed Codex writes nothing; an open one writes while it works.
+    if (Date.now() - mtime < 25_000) all.push({ id: 'codex:app', source: 'codex', name: 'Codex', cwd: '', title: '', mtime })
   }
   return all
 }

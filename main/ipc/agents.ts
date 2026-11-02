@@ -16,6 +16,7 @@ const HOOK_URL = `http://127.0.0.1:${AGENTS_PORT}/hook`
 /** Answer the terminal's own prompt after this long, so Claude Code is never left waiting on a closed notch. */
 const HOLD_MS = 9 * 60 * 1000
 const STALE_MS = 6 * 60 * 60 * 1000
+const QUIET_MS = 10 * 60 * 1000
 
 type State = 'idle' | 'working' | 'waiting' | 'done'
 
@@ -118,6 +119,8 @@ const refreshGit = (session: Session) => {
 const snapshot = () =>
   [...sessions.values()]
     .filter((s) => Date.now() - s.updated < STALE_MS)
+    // A session that stopped reporting mid-work (its terminal was closed) is not running.
+    .map((s) => (s.state === 'working' && !s.pending && s.source !== 'codex' && s.source !== 'antigravity' && Date.now() - s.updated > QUIET_MS ? { ...s, state: 'idle' as State } : s))
     .sort((a, b) => Number(!!b.pending) - Number(!!a.pending) || b.updated - a.updated)
 
 const broadcast = () => {
