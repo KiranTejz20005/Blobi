@@ -22,6 +22,7 @@ import { registerSettingsWindowIpc } from './settingsWindow'
 import { registerCompanionIpc } from './companionWindow'
 import { desktopLicenseService } from './license'
 import { startNamedPipeServer, stopNamedPipeServer } from './services/namedPipeServer'
+import { startPhoneRemoteServer, stopPhoneRemoteServer } from './services/phoneRemoteServer'
 import { applyAgentEvent, applyCursorEvent, resolvePendingAgent, getAgentSessionsSnapshot } from './ipc/agents'
 
 const isProd = process.env.NODE_ENV === 'production'
@@ -193,6 +194,7 @@ app.whenReady().then(() => {
   startUpdater()
   startSmtc()
   startScreenshotWatch()
+  void startPhoneRemoteServer()
   startNamedPipeServer({
     applyAgentEvent,
     applyCursorEvent,
@@ -222,6 +224,7 @@ app.on('window-all-closed', () => {
   stopFullscreenWatch()
   stopShortcut()
   stopNamedPipeServer()
+  stopPhoneRemoteServer()
   stopTextScale()
   app.quit()
 })
