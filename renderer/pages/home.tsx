@@ -22,7 +22,6 @@ import { DoneView, DONE_HEIGHT, DONE_WIDTH } from '../components/widgets/DoneVie
 import { ReminderView, REMINDER_HEIGHT, REMINDER_WIDTH } from '../components/widgets/ReminderView'
 import { AgentAskView, AGENT_ASK_WIDTH, agentAskHeight } from '../components/widgets/AgentAskView'
 import { AgentChatView, AGENT_CHAT_WIDTH, AGENT_CHAT_HEIGHT } from '../components/widgets/AgentChatView'
-import { DiffCardView } from '../components/widgets/DiffCardView'
 import { FlowCapsule } from '../components/notch/FlowCapsule'
 import { useFlowDictation } from '../hooks/useFlowDictation'
 import { ClaudeGlyph, ASKING } from '../components/ui/ClaudeGlyph'
@@ -91,6 +90,14 @@ function useArrivals(names: string[], announce: (name: string) => void) {
   }, [key])
 }
 
+const formatTransferBytes = (bytes?: number | null): string => {
+  if (!bytes || bytes <= 0) return '0 B'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+}
+
 /** One card in the Home row; a pair of bars carries both of its keys. */
 type Card = { key: string; width: number; node: React.ReactNode; keys?: string[] }
 
@@ -108,7 +115,7 @@ export default function HomePage() {
   const stopwatch = useStopwatch()
   const [view, setView] = useState('glance')
   const [activeChatSession, setActiveChatSession] = useState<AgentSession | null>(null)
-  const [activeDiffSession, setActiveDiffSession] = useState<AgentSession | null>(null)
+  const [chatInitialTab, setChatInitialTab] = useState<'chat' | 'diff'>('chat')
   const [editingHome, setEditingHome] = useState(false)
   const { sessions: agentSessions, decide: decideAgent } = useAgents()
   const stageRef = useRef<HTMLDivElement>(null)
@@ -383,6 +390,30 @@ export default function HomePage() {
     [],
   )
 
+  // AirDrop: When a file is received from or sent to a connected mobile device
+  useEffect(() => {
+    return window.bridge?.on<{
+      id?: string
+      name?: string
+      size?: number
+      filePath?: string
+      sender?: string
+    }>('phone:file-received', (item) => {
+      if (!item || !item.name) return
+      const isSent = item.sender === 'laptop'
+      show(
+        {
+          kind: 'file-received',
+          name: item.name,
+          detail: formatTransferBytes(item.size),
+          body: item.filePath,
+          app: isSent ? 'sent' : 'received',
+        },
+        5500,
+      )
+    })
+  }, [])
+
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const settingsLoaded = useRef(false)
   // With nothing chosen, the AI readings stand in rather than an empty notch —
@@ -643,11 +674,13 @@ export default function HomePage() {
         onAsk={askAgain}
         onOpenChat={(session) => {
           setActiveChatSession(session)
+          setChatInitialTab('chat')
           setView('agent-chat')
         }}
         onOpenDiff={(session) => {
-          setActiveDiffSession(session)
-          setView('agent-diff')
+          setActiveChatSession(session)
+          setChatInitialTab('diff')
+          setView('agent-chat')
         }}
       />
     ),
@@ -818,10 +851,10 @@ export default function HomePage() {
             expandedHeight={size.height}
             dockSide={dockSideNow}
             keepOpen={holdOpen || view === 'agent-chat' || view === 'agent-diff'}
-            closedWidth={flow.active ? 380 : moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
+            closedWidth={flow.active ? 380 : moment?.kind === 'file-received' ? 370 : moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
             satellitesLeft={circlesOn('left')}
             satellitesRight={circlesOn('right')}
-            closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : undefined}
+            closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : moment?.kind === 'file-received' ? 52 : undefined}
             belowSide={appsSide}
             below={
               (settings.deskApps ?? 'most') !== 'off' && (settings.appsOn ?? ['files']).includes(view) ? (
@@ -855,24 +888,6 @@ export default function HomePage() {
                     }}
                   >
                     <ClaudeGlyph size={16} state={shownAgents.some((a) => a.state === 'waiting') ? 'asking' : 'working'} color={shownAgents.some((a) => a.state === 'waiting') ? ASKING : undefined} />
-                  </RailButton>
-                )}
-                {shownAgents.some((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) && (
-                  <RailButton
-                    label="Code diff"
-                    active={view === 'agent-diff'}
-                    layoutId="rail-agent-diff"
-                    onClick={() => {
-                      if (view === 'agent-diff') {
-                        setView('glance')
-                      } else {
-                        const target = shownAgents.find((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) ?? shownAgents[0] ?? null
-                        setActiveDiffSession(target)
-                        setView('agent-diff')
-                      }
-                    }}
-                  >
-                    <span className="font-mono text-[11px] font-bold text-emerald-400">±</span>
                   </RailButton>
                 )}
                 <RailButton
@@ -942,21 +957,14 @@ export default function HomePage() {
                         endRing()
                       }}
                     />
-                  )  : view === 'agent-chat' ? (
+                  ) : view === 'agent-chat' || view === 'agent-diff' ? (
                     <AgentChatView
                       session={activeChatSession || shownAgents[0] || null}
                       sessions={shownAgents}
+                      initialTab={view === 'agent-diff' ? 'diff' : chatInitialTab}
                       onSelectSession={(s) => setActiveChatSession(s)}
                       onBack={() => setView('glance')}
                       onDecide={(id, allow, answers) => decideAgent(id, allow, answers)}
-                    />
-                  ) : view === 'agent-diff' ? (
-                    <DiffCardView
-                      diffs={(() => {
-                        const s = activeDiffSession || shownAgents.find((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) || shownAgents[0]
-                        return s?.diffs?.length ? s.diffs : s?.latestDiff ? [s.latestDiff] : []
-                      })()}
-                      onBack={() => setView('glance')}
                       onOpenFile={(path, line) => {
                         void window.bridge?.invoke('agents:open-diff-file', path, line)
                       }}

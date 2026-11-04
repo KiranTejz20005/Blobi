@@ -62,7 +62,7 @@ export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ i
               initial={calm ? false : { opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              transition={calm ? { duration: 0 } : body}
+              transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : body}
               className="min-h-0 min-w-0 overflow-hidden"
               style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }}
             >

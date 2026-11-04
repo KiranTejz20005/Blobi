@@ -80,7 +80,7 @@ export const CardRow: React.FC<{
     settled.current = true
   }, [])
   const [lifted, setLifted] = useState<string | null>(null)
-  const spring = calm ? { duration: 0 } : SPRING
+  const spring = calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING
 
   const x = (key: string) => {
     let value = xs.current.get(key)
@@ -365,7 +365,7 @@ export const HomeDock: React.FC<DockProps> = ({ options, full, stage, onAdd }) =
         aria-label="Widgets you can add to Home"
         initial={calm ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={calm ? { duration: 0 } : SPRING}
+        transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
       >
         {options.length === 0 && <span className="px-1 text-[12px] text-white/50">Every widget is on Home.</span>}
         <AnimatePresence initial={false} mode="popLayout">
@@ -377,7 +377,7 @@ export const HomeDock: React.FC<DockProps> = ({ options, full, stage, onAdd }) =
             animate={{ opacity: dragging === id ? 0.3 : full(id) ? 0.4 : 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.85 }}
             whileTap={full(id) ? undefined : { scale: 0.95 }}
-            transition={calm ? { duration: 0 } : SPRING}
+            transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
             role="listitem"
             tabIndex={0}
             aria-disabled={full(id)}
@@ -415,7 +415,7 @@ export const HomeDock: React.FC<DockProps> = ({ options, full, stage, onAdd }) =
             initial={{ opacity: 0, scaleY: 0.6, x: slot.edge }}
             animate={{ opacity: 1, scaleY: 1, x: slot.edge }}
             exit={{ opacity: 0 }}
-            transition={calm ? { duration: 0 } : SPRING}
+            transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
           />
         )}
       </AnimatePresence>
@@ -429,7 +429,7 @@ export const HomeDock: React.FC<DockProps> = ({ options, full, stage, onAdd }) =
               initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1.06, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              transition={calm ? { duration: 0 } : SPRING}
+              transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
             >
               {labelOf(dragging)}
             </motion.div>

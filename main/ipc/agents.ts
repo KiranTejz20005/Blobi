@@ -12,6 +12,9 @@ import { basename, dirname, join } from 'node:path'
 import { scanFileAgents, getAgentTranscript, getAgentDiffs } from './agentFiles'
 import { buildFileDiff } from '../../shared/diffEngine'
 import type { FileDiff } from '../../shared/types/diff'
+import { configurePhoneHandlers, broadcastAgentsToPhones } from '../services/phoneRemoteServer'
+import { buildAnswerReply } from '../../shared/agentBridge'
+import { findActiveClaudeSession, sendToClaudeSocket, getClaudeTranscript } from './claudeIpc'
 
 export const AGENTS_PORT = 47821
 const HOOK_URL = `http://127.0.0.1:${AGENTS_PORT}/hook`
@@ -77,7 +80,7 @@ export const addSessionDiff = (sessionId: string, diff: FileDiff) => {
   sessionDiffs.set(sessionId, list)
 }
 
-interface AgentChatMessage {
+export interface AgentChatMessage {
   id: string
   role: 'user' | 'assistant' | 'tool'
   text: string
@@ -104,7 +107,14 @@ export interface AgentResponder {
   onClose?: (cb: () => void) => void
 }
 
-const held = new Map<string, { responder: AgentResponder; timer: NodeJS.Timeout }>()
+interface HeldRequest {
+  responder: AgentResponder
+  timer: NodeJS.Timeout
+  hookEventName?: string
+  sessionId?: string
+}
+
+const held = new Map<string, HeldRequest>()
 /** What each held request asked to run, so an answer can be handed back as part of it. */
 const heldInput = new Map<string, Record<string, unknown>>()
 
@@ -132,6 +142,14 @@ const questionsOf = (input: Record<string, unknown> | undefined): Question[] | u
 
 const summarise = (tool: string, input: Record<string, unknown> | undefined) => {
   const i = input ?? {}
+  if (tool === 'AskUserQuestion') {
+    const rawQ = i.questions
+    if (Array.isArray(rawQ) && rawQ.length > 0) {
+      const q0 = rawQ[0]
+      const text = typeof q0 === 'string' ? q0 : (q0 && typeof q0 === 'object' && typeof (q0 as any).question === 'string' ? (q0 as any).question : '')
+      if (text) return `Question: ${clip(text, 120)}`
+    }
+  }
   const pick = i.command ?? i.file_path ?? i.path ?? i.url ?? i.pattern ?? i.description ?? i.prompt
   return clip(pick ?? JSON.stringify(i), 160) || tool
 }
@@ -192,6 +210,9 @@ const broadcast = () => {
       cb(list)
     } catch {}
   }
+  try {
+    broadcastAgentsToPhones()
+  } catch {}
 }
 
 const settle = (requestId: string, body: object) => {
@@ -236,9 +257,48 @@ const apply = (event: Record<string, any>, responder: AgentResponder) => {
       session.pending = null
       addSessionMessage(id, 'user', String(event.prompt ?? ''))
       break
-    case 'PreToolUse':
+    case 'PreToolUse': {
+      const toolName = String(event.tool_name ?? '')
+      if (toolName === 'AskUserQuestion') {
+        const requestId = `${id}:${Date.now()}`
+        session.state = 'waiting'
+        const questions = questionsOf(event.tool_input)
+        session.pending = { id: requestId, tool: toolName, summary: questions?.[0]?.question ?? summarise(toolName, event.tool_input), questions }
+        session.detail = questions?.[0]?.question ? clip(questions[0].question, 60) : 'Has a question'
+        heldInput.set(requestId, (event.tool_input as Record<string, unknown> | undefined) ?? {})
+        held.set(requestId, {
+          responder,
+          hookEventName: 'PreToolUse',
+          sessionId: id,
+          timer: setTimeout(() => settle(requestId, {}), HOLD_MS),
+        })
+        responder.onClose?.(() => {
+          if (!held.has(requestId)) return
+          clearTimeout(held.get(requestId)!.timer)
+          held.delete(requestId)
+          heldInput.delete(requestId)
+          if (session.pending?.id === requestId) session.pending = null
+          broadcast()
+        })
+        const firstQ = questions?.[0]?.question
+        addSessionMessage(id, 'tool', firstQ ? `AskUserQuestion: ${firstQ}` : `AskUserQuestion: ${summarise(toolName, event.tool_input)}`)
+        broadcast()
+        return
+      }
+
+      // Normal tool execution:
+      session.state = 'working'
+      session.pending = null
+      session.detail = `${toolName || 'Working'} · ${summarise(toolName, event.tool_input)}`
+      const diff = buildFileDiff(toolName, event.tool_input as Record<string, unknown>, id)
+      if (diff) {
+        addSessionDiff(id, diff)
+        session.latestDiff = diff
+      }
+      addSessionMessage(id, 'tool', diff ? `Edited ${diff.fileName} (+${diff.added} -${diff.removed})` : `${toolName || 'Tool'}: ${summarise(toolName, event.tool_input)}`)
+      break
+    }
     case 'PostToolUse': {
-      // A tool running means any earlier request was answered in the terminal.
       session.state = 'working'
       session.pending = null
       const toolName = String(event.tool_name ?? '')
@@ -247,9 +307,6 @@ const apply = (event: Record<string, any>, responder: AgentResponder) => {
       if (diff) {
         addSessionDiff(id, diff)
         session.latestDiff = diff
-      }
-      if (name === 'PreToolUse') {
-        addSessionMessage(id, 'tool', diff ? `Edited ${diff.fileName} (+${diff.added} -${diff.removed})` : `${toolName || 'Tool'}: ${summarise(toolName, event.tool_input)}`)
       }
       break
     }
@@ -271,9 +328,14 @@ const apply = (event: Record<string, any>, responder: AgentResponder) => {
       session.state = 'waiting'
       const questions = tool === 'AskUserQuestion' ? questionsOf(event.tool_input) : undefined
       session.pending = { id: requestId, tool, summary: questions?.[0]?.question ?? summarise(tool, event.tool_input), questions }
-      session.detail = questions ? 'Has a question' : `Wants to use ${tool}`
+      session.detail = questions?.[0]?.question ? clip(questions[0].question, 60) : `Wants to use ${tool}`
       heldInput.set(requestId, (event.tool_input as Record<string, unknown> | undefined) ?? {})
-      held.set(requestId, { responder, timer: setTimeout(() => settle(requestId, {}), HOLD_MS) })
+      held.set(requestId, {
+        responder,
+        hookEventName: 'PermissionRequest',
+        sessionId: id,
+        timer: setTimeout(() => settle(requestId, {}), HOLD_MS),
+      })
       // If Claude Code gives up first (its own timeout, or the user answered in the terminal), forget it.
       responder.onClose?.(() => {
         if (!held.has(requestId)) return
@@ -455,8 +517,25 @@ const connect = () => {
   const hooks = (settings.hooks ??= {})
   for (const event of HOOKED) {
     const groups: any[] = (hooks[event] ??= [])
-    if (groups.some((group) => (group.hooks ?? []).some(ours))) continue
-    groups.push({ hooks: [{ type: 'command', command, timeout: event === 'PermissionRequest' ? 600 : 10 }] })
+    if (event === 'PreToolUse') {
+      // Ensure AskUserQuestion matcher is present with 600s timeout so questions are held
+      const qGroup = groups.find((group) => group.matcher === 'AskUserQuestion' && (group.hooks ?? []).some(ours))
+      if (!qGroup) {
+        groups.unshift({ matcher: 'AskUserQuestion', hooks: [{ type: 'command', command, timeout: 600 }] })
+      } else {
+        for (const h of qGroup.hooks ?? []) if (ours(h)) h.timeout = 600
+      }
+
+      const genericGroup = groups.find((group) => !group.matcher && (group.hooks ?? []).some(ours))
+      if (!genericGroup) {
+        groups.push({ hooks: [{ type: 'command', command, timeout: 600 }] })
+      } else {
+        for (const h of genericGroup.hooks ?? []) if (ours(h)) h.timeout = 600
+      }
+    } else {
+      if (groups.some((group) => (group.hooks ?? []).some(ours))) continue
+      groups.push({ hooks: [{ type: 'command', command, timeout: event === 'PermissionRequest' ? 600 : 10 }] })
+    }
   }
   write(settings)
 }
@@ -509,84 +588,28 @@ export function registerAgentsIpc() {
   server.on('error', () => {})
   server.listen(AGENTS_PORT, '127.0.0.1')
 
+  // Auto-connect hooks so AskUserQuestion matcher (130s) and permissions are ready
+  connect()
+
+  // Ensure phone remote handlers are wired
+  configurePhoneHandlers({
+    getAgentSessionsSnapshot: () => snapshot(),
+    getTranscript: (id) => getSessionTranscript(id),
+    resolvePendingAgent: (sessionId, decision, answers) => resolvePendingAgent(sessionId, decision, answers as any),
+    sendAgentMessage: (sessionId, text) => sendAgentMessage(sessionId, text),
+  })
+
   syncFileAgents()
   setInterval(syncFileAgents, 2000).unref()
 
   ipcMain.handle('agents:transcript', async (_event, sessionId: unknown) => {
     if (typeof sessionId !== 'string') return []
-    let fileMsgs: AgentChatMessage[] = []
-    if (sessionId.startsWith('antigravity:') || sessionId.startsWith('codex:')) {
-      fileMsgs = getAgentTranscript(sessionId)
-    }
-    const tracked = sessionMessages.get(sessionId) ?? []
-    if (fileMsgs.length && tracked.length) {
-      const lastFileTime = fileMsgs[fileMsgs.length - 1]?.timestamp ?? 0
-      const recentTracked = tracked.filter((t) => t.timestamp >= lastFileTime)
-      return [...fileMsgs, ...recentTracked]
-    }
-    if (fileMsgs.length) return fileMsgs
-    if (tracked.length) return tracked
-
-    const session = sessions.get(sessionId)
-    if (session) {
-      const fallback: AgentChatMessage[] = []
-      if (session.title) fallback.push({ id: `${sessionId}-0`, role: 'user', text: session.title, timestamp: session.updated })
-      if (session.detail) fallback.push({ id: `${sessionId}-1`, role: 'assistant', text: session.detail, timestamp: session.updated })
-      return fallback
-    }
-    return []
+    return getSessionTranscript(sessionId)
   })
 
   ipcMain.handle('agents:send', async (_event, sessionId: unknown, text: unknown) => {
-    if (typeof sessionId !== 'string' || typeof text !== 'string' || !text.trim()) return false
-    const clean = text.trim()
-    addSessionMessage(sessionId, 'user', clean)
-
-    // 1. If Antigravity session: dispatch message directly to Antigravity CLI/Agent!
-    if (sessionId.startsWith('antigravity:')) {
-      const conversationId = sessionId.replace('antigravity:', '')
-      const exePath = join(homedir(), '.gemini', 'bin', 'agy.exe')
-      const batPath = join(homedir(), '.gemini', 'antigravity', 'bin', 'agentapi.bat')
-      if (existsSync(exePath)) {
-        execFile(exePath, ['agentapi', 'send-message', conversationId, clean], { windowsHide: true }, (err, stdout, stderr) => {
-          if (err) console.error('Failed to send message via agy.exe:', err, stderr)
-        })
-      } else if (existsSync(batPath)) {
-        execFile(batPath, ['send-message', conversationId, clean], { shell: true, windowsHide: true }, (err, stdout, stderr) => {
-          if (err) console.error('Failed to send message via agentapi.bat:', err, stderr)
-        })
-      }
-    }
-
-    // 2. If Claude Code session with held request (question or permission): answer and unblock
-    for (const [reqId, entry] of held.entries()) {
-      if (reqId.startsWith(`${sessionId}:`)) {
-        clearTimeout(entry.timer)
-        held.delete(reqId)
-        const input = heldInput.get(reqId)
-        heldInput.delete(reqId)
-        entry.responder.reply({
-          hookSpecificOutput: {
-            hookEventName: 'PermissionRequest',
-            decision: { behavior: 'allow', updatedInput: { ...(input ?? {}), prompt: clean, answer: clean } },
-          },
-        })
-        const session = sessions.get(sessionId)
-        if (session) {
-          session.pending = null
-          session.state = 'working'
-        }
-        break
-      }
-    }
-
-    const session = sessions.get(sessionId)
-    if (session) {
-      session.updated = Date.now()
-      session.detail = `Prompt: ${clip(clean, 80)}`
-    }
-    broadcast()
-    return true
+    if (typeof sessionId !== 'string' || typeof text !== 'string') return false
+    return sendAgentMessage(sessionId, text)
   })
   ipcMain.handle('agents:get', () => ({ sessions: snapshot(), connected: connected() }))
   ipcMain.handle('agents:connect', () => {
@@ -599,26 +622,25 @@ export function registerAgentsIpc() {
   })
   ipcMain.handle('agents:decide', (_event, requestId: unknown, allow: unknown, answers?: unknown) => {
     if (typeof requestId !== 'string') return
-    // An answered question: the answers go back as part of the tool's own input, keyed by the
-    // question they answer. If this Claude Code does not read them it asks again in the terminal.
     const given =
       answers && typeof answers === 'object'
-        ? Object.fromEntries(Object.entries(answers as Record<string, unknown>).filter(([, v]) => typeof v === 'string'))
-        : null
+        ? (answers as Record<string, string | string[]>)
+        : {}
     const input = heldInput.get(requestId)
     heldInput.delete(requestId)
-    settle(
-      requestId,
-      allow
-        ? {
-            hookSpecificOutput: {
-              hookEventName: 'PermissionRequest',
-              decision: given && Object.keys(given).length ? { behavior: 'allow', updatedInput: { ...(input ?? {}), answers: given } } : { behavior: 'allow' },
-            },
-          }
-        : { hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: { behavior: 'deny', message: 'Denied from NotchForYou' } } },
-    )
-    for (const s of sessions.values()) if (s.pending?.id === requestId) (s.pending = null), (s.state = 'working')
+    const entry = held.get(requestId)
+    const eventName = entry?.hookEventName || 'PermissionRequest'
+
+    settle(requestId, buildAnswerReply(eventName, Boolean(allow), input, given))
+
+    for (const s of sessions.values()) {
+      if (s.pending?.id === requestId) {
+        s.pending = null
+        s.state = allow ? 'working' : 'idle'
+        s.updated = Date.now()
+        break
+      }
+    }
     broadcast()
   })
 
@@ -661,26 +683,33 @@ export const resolvePendingAgent = (
   responseInput?: Record<string, unknown>,
 ): boolean => {
   for (const [reqId, entry] of held.entries()) {
-    if (reqId.startsWith(`${sessionId}:`) || reqId === sessionId) {
+    if (reqId.startsWith(`${sessionId}:`) || reqId === sessionId || entry.sessionId === sessionId) {
       clearTimeout(entry.timer)
       held.delete(reqId)
       const input = heldInput.get(reqId)
       heldInput.delete(reqId)
-      entry.responder.reply({
-        hookSpecificOutput: {
-          hookEventName: 'PermissionRequest',
-          decision: {
-            behavior: decision,
-            updatedInput: responseInput ?? input ?? {},
-          },
-        },
-      })
+
+      const eventName = entry.hookEventName || 'PermissionRequest'
+      const allow = decision === 'allow'
+      const rawAnswers = (responseInput?.answers as Record<string, string | string[]>) || (responseInput as Record<string, string | string[]>) || {}
+
+      entry.responder.reply(buildAnswerReply(eventName, allow, input, rawAnswers))
+
       const session = sessions.get(sessionId)
       if (session) {
         session.pending = null
-        session.state = decision === 'allow' ? 'working' : 'idle'
+        session.state = allow ? 'working' : 'idle'
+        session.updated = Date.now()
       }
       broadcast()
+
+      // Forward choice to active Claude Code session socket
+      const activeClaude = findActiveClaudeSession(sessionId, session?.cwd)
+      if (activeClaude) {
+        const choiceText = Object.values(rawAnswers).flat().join(', ') || (allow ? 'Approved' : 'Denied')
+        void sendToClaudeSocket(activeClaude, choiceText)
+      }
+
       return true
     }
   }
@@ -688,4 +717,172 @@ export const resolvePendingAgent = (
 }
 
 export const getAgentSessionsSnapshot = () => snapshot()
+
+export const getSessionTranscript = (sessionId: string): AgentChatMessage[] => {
+  let fileMsgs: AgentChatMessage[] = []
+  if (sessionId.startsWith('antigravity:') || sessionId.startsWith('codex:')) {
+    fileMsgs = getAgentTranscript(sessionId)
+  } else {
+    fileMsgs = getClaudeTranscript(sessionId)
+  }
+  const tracked = sessionMessages.get(sessionId) ?? []
+  if (fileMsgs.length && tracked.length) {
+    const lastFileTime = fileMsgs[fileMsgs.length - 1]?.timestamp ?? 0
+    const recentTracked = tracked.filter((t) => t.timestamp >= lastFileTime)
+    return [...fileMsgs, ...recentTracked]
+  }
+  if (fileMsgs.length) return fileMsgs
+  if (tracked.length) return tracked
+
+  const session = sessions.get(sessionId)
+  if (session) {
+    const fallback: AgentChatMessage[] = []
+    if (session.title) fallback.push({ id: `${sessionId}-0`, role: 'user', text: session.title, timestamp: session.updated })
+    if (session.detail) fallback.push({ id: `${sessionId}-1`, role: 'assistant', text: session.detail, timestamp: session.updated })
+    return fallback
+  }
+  return []
+}
+
+export const sendAgentMessage = async (sessionId: string, text: string): Promise<boolean> => {
+  if (!sessionId || !text || !text.trim()) return false
+  const clean = text.trim()
+  addSessionMessage(sessionId, 'user', clean)
+
+  // 1. Antigravity session: dispatch message directly to Antigravity CLI/Agent
+  if (sessionId.startsWith('antigravity:')) {
+    const conversationId = sessionId.replace('antigravity:', '')
+    const exePath = join(homedir(), '.gemini', 'bin', 'agy.exe')
+    const batPath = join(homedir(), '.gemini', 'antigravity', 'bin', 'agentapi.bat')
+    const session = sessions.get(sessionId)
+    if (session) {
+      session.state = 'working'
+      session.detail = clip(clean, 80)
+      session.updated = Date.now()
+      broadcast()
+    }
+    if (existsSync(exePath)) {
+      execFile(exePath, ['--conversation', conversationId, '--print', clean], { windowsHide: true }, (_e, out) => {
+        if (out && out.trim()) {
+          addSessionMessage(sessionId, 'assistant', out.trim())
+        }
+        if (session) {
+          session.state = 'done'
+          session.updated = Date.now()
+          broadcast()
+        }
+      })
+      return true
+    } else if (existsSync(batPath)) {
+      execFile(batPath, ['send-message', conversationId, clean], { shell: true, windowsHide: true }, (_err, stdout) => {
+        if (stdout && stdout.trim()) {
+          addSessionMessage(sessionId, 'assistant', stdout.trim())
+        }
+        if (session) {
+          session.state = 'done'
+          session.updated = Date.now()
+          broadcast()
+        }
+      })
+      return true
+    }
+  }
+
+  // 2. Check if there is an active held request for this session (either PreToolUse AskUserQuestion or PermissionRequest)
+  for (const [reqId, entry] of held.entries()) {
+    if (reqId.startsWith(`${sessionId}:`) || reqId === sessionId || entry.sessionId === sessionId) {
+      clearTimeout(entry.timer)
+      held.delete(reqId)
+      const input = heldInput.get(reqId)
+      heldInput.delete(reqId)
+
+      const rawQuestions = (input?.questions as any[]) || sessions.get(sessionId)?.pending?.questions || []
+      const answers: Record<string, string> = {}
+      if (Array.isArray(rawQuestions) && rawQuestions.length > 0) {
+        for (const q of rawQuestions) {
+          const qText = typeof q === 'string' ? q : (q?.question || '')
+          if (qText) answers[qText] = clean
+        }
+      }
+      if (Object.keys(answers).length === 0) {
+        answers['response'] = clean
+      }
+
+      const eventName = entry.hookEventName || 'PreToolUse'
+      entry.responder.reply(buildAnswerReply(eventName, true, input, answers, clean))
+
+      const session = sessions.get(sessionId)
+      if (session) {
+        session.pending = null
+        session.state = 'working'
+        session.detail = `Answered: ${clip(clean, 60)}`
+        session.updated = Date.now()
+      }
+      broadcast()
+
+      // Also deliver message into active Claude Code named pipe
+      const activeClaude = findActiveClaudeSession(sessionId, session?.cwd)
+      if (activeClaude) {
+        void sendToClaudeSocket(activeClaude, clean)
+      }
+
+      return true
+    }
+  }
+
+  // 3. If no request was held and it's a Claude Code session:
+  const session = sessions.get(sessionId)
+  const isClaude = session?.source === 'claude' || !sessionId.includes(':')
+  if (isClaude) {
+    if (session) {
+      session.state = 'working'
+      session.detail = clip(clean, 80)
+      session.updated = Date.now()
+      broadcast()
+    }
+
+    // Direct IPC socket connection to running Claude Code instance in VS Code
+    const activeClaude = findActiveClaudeSession(sessionId, session?.cwd)
+    if (activeClaude) {
+      const delivered = await sendToClaudeSocket(activeClaude, clean)
+      if (delivered) {
+        return true
+      }
+    }
+
+    // Fallback: Resume session via CLI print mode
+    const rawClaudeSessionId = sessionId.replace(/^claude:/, '')
+    const cwd = session?.cwd || process.cwd()
+    const claudeExe = join(homedir(), '.local', 'bin', 'claude.exe')
+    const exe = existsSync(claudeExe) ? claudeExe : 'claude'
+
+    execFile(exe, ['--resume', rawClaudeSessionId, '-p', clean], { cwd, windowsHide: true }, (err, stdout, stderr) => {
+      if (err) {
+        const errMsg = stderr ? stderr.trim() : err.message
+        if (errMsg) {
+          addSessionMessage(sessionId, 'assistant', `Error: ${errMsg}`)
+        }
+      } else if (stdout && stdout.trim()) {
+        const out = stdout.trim()
+        addSessionMessage(sessionId, 'assistant', out)
+      }
+      const s = sessions.get(sessionId)
+      if (s) {
+        s.state = 'done'
+        s.updated = Date.now()
+        s.detail = 'Done'
+        broadcast()
+      }
+    })
+    return true
+  }
+
+  const s = sessions.get(sessionId)
+  if (s) {
+    s.updated = Date.now()
+    s.detail = `Prompt: ${clip(clean, 80)}`
+    broadcast()
+  }
+  return true
+}
 

@@ -66,7 +66,7 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94 }}
               whileDrag={lift}
-              transition={calm ? { duration: 0 } : SPRING}
+              transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
             >
               <Handle />
               <span className="min-w-0 flex-1 truncate">{labelOf(id)}</span>
@@ -102,7 +102,7 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
               animate={{ opacity: off ? 0.5 : 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94 }}
               whileDrag={lift}
-              transition={calm ? { duration: 0 } : SPRING}
+              transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
               onDrag={(event) => setHot(inside(event as PointerEvent))}
               onDragEnd={(event) => {
                 if (inside(event as PointerEvent)) add(id)

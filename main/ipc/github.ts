@@ -1,6 +1,8 @@
 import { ipcMain, shell } from 'electron'
+import { execFile } from 'node:child_process'
+import path from 'node:path'
 import { readStore, writeStore } from '../store'
-import type { GitHubPulse, GitHubActivity, CIState, GitHubPR, GitHubActivityDay } from '../../shared/types/github'
+import type { GitHubPulse, GitHubActivity, CIState, GitHubPR, GitHubActivityDay, GitRepoStatus } from '../../shared/types/github'
 
 const GRAPHQL_ENDPOINT = 'https://api.github.com/graphql'
 
@@ -267,5 +269,92 @@ export function registerGitHubIpc() {
       return true
     }
     return false
+  })
+
+  ipcMain.handle('github:get-local-repo', async (): Promise<GitRepoStatus> => {
+    const cwd = process.cwd()
+    const repoName = path.basename(cwd)
+    try {
+      const statusRaw = await new Promise<string>((resolve) => {
+        execFile('git', ['status', '--porcelain=v1', '-b'], { cwd, timeout: 4000, windowsHide: true }, (err, stdout) => {
+          resolve(err ? '' : stdout)
+        })
+      })
+
+      if (!statusRaw) {
+        return {
+          repoName,
+          branch: 'main',
+          clean: true,
+          modifiedCount: 0,
+          stagedCount: 0,
+          untrackedCount: 0,
+          ahead: 0,
+          behind: 0,
+        }
+      }
+
+      const lines = statusRaw.split(/\r?\n/).filter(Boolean)
+      const headLine = lines.shift() ?? ''
+      const branchMatch = /^## ([^\.\s]+)/.exec(headLine)
+      const branch = branchMatch ? branchMatch[1] : 'main'
+
+      const aheadMatch = /ahead (\d+)/.exec(headLine)
+      const ahead = aheadMatch ? parseInt(aheadMatch[1], 10) : 0
+
+      const behindMatch = /behind (\d+)/.exec(headLine)
+      const behind = behindMatch ? parseInt(behindMatch[1], 10) : 0
+
+      let modifiedCount = 0
+      let stagedCount = 0
+      let untrackedCount = 0
+
+      for (const line of lines) {
+        const x = line[0]
+        const y = line[1]
+        if (x === '?' && y === '?') untrackedCount++
+        else {
+          if (x !== ' ' && x !== '?') stagedCount++
+          if (y !== ' ' && y !== '?') modifiedCount++
+        }
+      }
+
+      const clean = lines.length === 0
+
+      const commitRaw = await new Promise<string>((resolve) => {
+        execFile('git', ['log', '-1', '--format=%h|%s|%cr'], { cwd, timeout: 4000, windowsHide: true }, (err, stdout) => {
+          resolve(err ? '' : stdout.trim())
+        })
+      })
+
+      let lastCommit: GitRepoStatus['lastCommit']
+      if (commitRaw) {
+        const [hash, message, relativeTime] = commitRaw.split('|')
+        lastCommit = { hash: hash || '', message: message || '', relativeTime: relativeTime || '' }
+      }
+
+      return {
+        repoName,
+        branch,
+        clean,
+        modifiedCount,
+        stagedCount,
+        untrackedCount,
+        ahead,
+        behind,
+        lastCommit,
+      }
+    } catch {
+      return {
+        repoName,
+        branch: 'main',
+        clean: true,
+        modifiedCount: 0,
+        stagedCount: 0,
+        untrackedCount: 0,
+        ahead: 0,
+        behind: 0,
+      }
+    }
   })
 }

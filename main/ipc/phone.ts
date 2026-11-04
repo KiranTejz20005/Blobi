@@ -1,9 +1,12 @@
-import { ipcMain } from 'electron'
+import { ipcMain, shell, dialog } from 'electron'
 import {
   startPhoneRemoteServer,
   stopPhoneRemoteServer,
   regeneratePhoneToken,
   getPhoneRemoteInfo,
+  getTransfers,
+  registerOutboundFile,
+  getDropDirectory,
 } from '../services/phoneRemoteServer'
 
 export function registerPhoneIpc() {
@@ -22,5 +25,43 @@ export function registerPhoneIpc() {
       stopPhoneRemoteServer()
       return getPhoneRemoteInfo()
     }
+  })
+
+  ipcMain.handle('phone:get-transfers', async () => {
+    return getTransfers()
+  })
+
+  ipcMain.handle('phone:send-file', async (_event, filePaths?: string[]) => {
+    let paths = filePaths
+    if (!paths || paths.length === 0) {
+      const result = await dialog.showOpenDialog({
+        title: 'AirDrop: Send File to Mobile Phone',
+        properties: ['openFile', 'multiSelections'],
+      })
+      if (result.canceled || !result.filePaths.length) return []
+      paths = result.filePaths
+    }
+    const sent = []
+    for (const p of paths) {
+      const item = registerOutboundFile(p)
+      if (item) sent.push(item)
+    }
+    return sent
+  })
+
+  ipcMain.handle('phone:open-file', async (_event, filePath: string) => {
+    if (!filePath) return false
+    return shell.openPath(filePath)
+  })
+
+  ipcMain.handle('phone:show-in-folder', async (_event, filePath: string) => {
+    if (!filePath) return false
+    shell.showItemInFolder(filePath)
+    return true
+  })
+
+  ipcMain.handle('phone:open-drops-folder', async () => {
+    const dir = getDropDirectory()
+    return shell.openPath(dir)
   })
 }

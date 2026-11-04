@@ -1,6 +1,6 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BatteryLow, Bluetooth, Camera, Check, Download, Hammer, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
+import { BatteryLow, Bluetooth, Camera, Check, Download, Folder, Hammer, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
 import { Ring as Gauge, Rolling } from '../ui/widgetParts'
 import { fromEdge, glide, pop } from '../../lib/motion'
 import { time12 } from '../../lib/time'
@@ -45,7 +45,7 @@ const Pulse: React.FC = () => (
  * something on the left, its status on the right.
  */
 export type Moment = {
-  kind: 'headphones' | 'wifi' | 'bluetooth' | 'mic' | 'camera' | 'battery' | 'charging' | 'focus' | 'focus-off' | 'volume' | 'brightness' | 'download-done' | 'notification' | 'full' | 'update'
+  kind: 'headphones' | 'wifi' | 'bluetooth' | 'mic' | 'camera' | 'battery' | 'charging' | 'focus' | 'focus-off' | 'volume' | 'brightness' | 'download-done' | 'notification' | 'full' | 'update' | 'file-received'
   name: string
   /** A word for the right edge, where the kind has no gauge. */
   detail?: string
@@ -228,7 +228,8 @@ const layout = (moment: Moment): { left: React.ReactNode; right: React.ReactNode
         right: <DrawnCheck color={GOOD} />,
       }
     case 'notification':
-      // Drawn by NotificationView, not this two-slot layout.
+    case 'file-received':
+      // Drawn by NotificationView or AirDropReceivedView, not this two-slot layout.
       return { left: null, right: null }
     case 'full':
       return {
@@ -551,21 +552,41 @@ const MomentView: React.FC<{ moment: Moment }> = ({ moment }) => {
 /** What can be running, most urgent first. */
 export type LiveKind = 'recording' | 'build' | 'download' | 'focus' | 'agents'
 
+export const formatBuildName = (raw?: string | null): string => {
+  if (!raw) return 'Project Build'
+  const trimmed = raw.trim()
+  if (/^node(\s*build)?$/i.test(trimmed)) return 'Next.js App'
+  if (/cargo/i.test(trimmed)) return 'Cargo Project'
+  if (/dotnet|msbuild|solution/i.test(trimmed)) return 'Solution Build'
+  if (/vite/i.test(trimmed)) return 'Vite App'
+  if (/webpack/i.test(trimmed)) return 'Web Bundle'
+  if (/electron/i.test(trimmed)) return 'Desktop Package'
+  return trimmed
+}
+
 /**
  * The notch splits like the Island does: it keeps one thing, and a second running thing gets
- * its own circle beside it. Music is the notch's to keep while it plays (art and bars); with
- * none, the most urgent running thing takes the notch and the next one takes the circle.
+ * its own circle beside it. Coding agents reside in their dedicated satellite circle;
+ * the main notch displays system activities (recording, build, download, focus).
  */
 export const splitLive = (p: { nowPlaying: NowPlaying | null; timer: Timer; agents?: AgentSession[]; activity?: Activity }) => {
   const live: LiveKind[] = []
+
+  // 1. Hardware recording
   if (p.activity?.recording) live.push('recording')
+
+  // 2. Real builds & downloads
   if (p.activity?.build) live.push('build')
   if (p.activity?.download) live.push('download')
+
+  // 3. Focus timer
   const timerActive = p.timer.isRunning || (!p.timer.isRunning && p.timer.remainingMs > 0 && !p.timer.finished)
   if (timerActive) live.push('focus')
+
   const split: { main: LiveKind | null; side: LiveKind | null } = p.nowPlaying?.isPlaying
     ? { main: null, side: live[0] ?? null }
     : { main: live[0] ?? null, side: live[1] ?? null }
+
   // A finished session wants an answer (again, or done): it holds the circle until it gets one.
   return p.timer.finished && !p.timer.isRunning ? { ...split, side: 'focus' as LiveKind } : split
 }
@@ -640,7 +661,8 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
       </span>
     )
   } else if (build) {
-    spoken = `${build.name}, building, ${elapsed(build.since, now)}`
+    const buildName = formatBuildName(build.name)
+    spoken = `${buildName}, building, ${elapsed(build.since, now)}`
     left = (
       <span className="flex items-center gap-2">
         <motion.span
@@ -650,7 +672,7 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
         >
           <Hammer size={14} strokeWidth={2.4} />
         </motion.span>
-        <Word>{build.name}</Word>
+        <Word>{buildName}</Word>
       </span>
     )
     right = (
@@ -741,8 +763,131 @@ const NotificationView: React.FC<{ moment: Moment }> = ({ moment }) => (
 )
 
 /**
+ * Authentic Apple Dynamic Island AirDrop Transfer Presentation:
+ * Concentric animated radar waves, file metadata, and direct action pills (Open / Folder).
+ */
+const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
+  const isSent = moment.app === 'sent'
+  const accentColor = isSent ? '#34C759' : '#0A84FF'
+  const title = isSent ? 'AirDrop Sent' : 'AirDrop Received'
+  const badgeText = isSent ? 'PHONE' : 'FROM PHONE'
+
+  return (
+    <motion.div
+      role="alert"
+      aria-label={`${title}: ${moment.name}, ${moment.detail || ''}`}
+      className="flex min-w-0 flex-1 items-center justify-between gap-3 px-1"
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.16 } }}
+      transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div className="relative grid h-[32px] w-[32px] shrink-0 place-items-center">
+          {/* Animated concentric radar rings */}
+          <motion.span
+            className="absolute inset-0 rounded-full border"
+            style={{ borderColor: `${accentColor}70` }}
+            animate={{ scale: [0.85, 1.45], opacity: [0.8, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
+          />
+          <motion.span
+            className="absolute inset-0 rounded-full border"
+            style={{ borderColor: `${accentColor}40` }}
+            animate={{ scale: [0.85, 1.3], opacity: [0.7, 0] }}
+            transition={{ duration: 1.8, delay: 0.6, repeat: Infinity, ease: 'easeOut' }}
+          />
+          {/* Central glyph badge */}
+          <div
+            className="grid h-[28px] w-[28px] place-items-center rounded-full text-white shadow-md"
+            style={{
+              background: isSent
+                ? 'linear-gradient(135deg, #34C759 0%, #30D5A0 100%)'
+                : 'linear-gradient(135deg, #007AFF 0%, #5AC8FA 100%)',
+              boxShadow: `0 0 12px ${accentColor}80`,
+            }}
+          >
+            {isSent ? (
+              <Check size={14} strokeWidth={3} />
+            ) : (
+              <motion.div
+                animate={{ y: [0, 2, 0] }}
+                transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <Download size={14} strokeWidth={2.6} />
+              </motion.div>
+            )}
+          </div>
+        </div>
+
+        {/* Text descriptions */}
+        <div className="flex min-w-0 flex-col justify-center">
+          <div className="flex items-center gap-1.5 leading-none">
+            <span className="text-[12px] font-semibold text-white tracking-tight">{title}</span>
+            <span
+              className="rounded-full px-1.5 py-0.5 text-[8.5px] font-bold tracking-wide"
+              style={{
+                background: `${accentColor}25`,
+                color: isSent ? '#30D5A0' : '#5AC8FA',
+              }}
+            >
+              {badgeText}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-white/70 leading-none">
+            <span className="truncate max-w-[150px] font-medium text-white/90">{moment.name}</span>
+            {moment.detail && <span className="shrink-0 text-white/45">• {moment.detail}</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* Action pill buttons */}
+      <div className="flex shrink-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        {moment.body && !isSent && (
+          <>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => {
+                if (moment.body) {
+                  window.bridge?.invoke('phone:open-file', moment.body)
+                }
+              }}
+              className="flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 px-3 py-1 text-[11px] font-semibold text-white shadow-xs transition-colors"
+            >
+              Open
+            </motion.button>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.94 }}
+              title="Show in Folder"
+              onClick={() => {
+                if (moment.body) {
+                  window.bridge?.invoke('phone:show-in-folder', moment.body)
+                }
+              }}
+              className="grid h-[24px] w-[24px] place-items-center rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"
+            >
+              <Folder size={12} strokeWidth={2.4} />
+            </motion.button>
+          </>
+        )}
+        {isSent && (
+          <span className="text-[11px] font-semibold text-[#34C759] px-2 py-0.5">
+            Done
+          </span>
+        )}
+      </div>
+    </motion.div>
+  )
+}
+
+/**
  * What the notch says when it is closed: the usual status, or for a moment,
- * something that just happened.
+ * something that just happened. Coding agents have their own separate satellite island;
+ * the main notch stays focused on moments, system activities, and the bar.
  */
 export const CollapsedStatus: React.FC<CollapsedStatusProps> = (props) => {
   const { main } = splitLive(props)
@@ -751,6 +896,8 @@ export const CollapsedStatus: React.FC<CollapsedStatusProps> = (props) => {
     {props.moment ? (
       props.moment.kind === 'notification' ? (
         <NotificationView key={`notification:${props.moment.app}:${props.moment.name}:${props.moment.body}`} moment={props.moment} />
+      ) : props.moment.kind === 'file-received' ? (
+        <AirDropReceivedView key={`file:${props.moment.name}`} moment={props.moment} />
       ) : (
         <MomentView key={`${props.moment.kind}:${props.moment.name}`} moment={props.moment} />
       )

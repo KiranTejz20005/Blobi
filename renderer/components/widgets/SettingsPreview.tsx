@@ -63,7 +63,7 @@ export const HomePreview: React.FC<{ settings: Settings; onReorder: (keys: strin
     nextKeys.splice(to, 0, key)
     onReorder(nextKeys)
   }
-  const motionSpring = calm ? { duration: 0 } : spring
+  const motionSpring = calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : spring
 
   return (
     <div className="mb-4">

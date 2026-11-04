@@ -210,3 +210,48 @@ nextjs-portal,
   position: relative;
   z-index: 1;
 }
+
+
+/* ---------------------------------------------------------------------------
+   Apple AirDrop & Continuity Animations
+   --------------------------------------------------------------------------- */
+@keyframes airdrop-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes airdrop-beam {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes airdrop-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-airdrop-pulse {
+  animation: airdrop-pulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-airdrop-shimmer {
+  background-size: 200% 100%;
+  animation: airdrop-shimmer 2s linear infinite;
+}

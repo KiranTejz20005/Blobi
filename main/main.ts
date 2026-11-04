@@ -23,7 +23,15 @@ import { registerCompanionIpc } from './companionWindow'
 import { desktopLicenseService } from './license'
 import { startNamedPipeServer, stopNamedPipeServer } from './services/namedPipeServer'
 import { startPhoneRemoteServer, stopPhoneRemoteServer, broadcastAgentsToPhones } from './services/phoneRemoteServer'
-import { applyAgentEvent, applyCursorEvent, resolvePendingAgent, getAgentSessionsSnapshot, onAgentBroadcast } from './ipc/agents'
+import {
+  applyAgentEvent,
+  applyCursorEvent,
+  resolvePendingAgent,
+  getAgentSessionsSnapshot,
+  onAgentBroadcast,
+  sendAgentMessage,
+  getSessionTranscript,
+} from './ipc/agents'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -197,6 +205,8 @@ app.whenReady().then(() => {
   void startPhoneRemoteServer({
     resolvePendingAgent,
     getAgentSessionsSnapshot,
+    sendAgentMessage,
+    getTranscript: getSessionTranscript,
   })
   onAgentBroadcast(() => {
     broadcastAgentsToPhones()

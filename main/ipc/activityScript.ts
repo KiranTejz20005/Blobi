@@ -1,22 +1,37 @@
-/** The PowerShell loop behind activity.ts: one line of JSON every 1.5 s. */
-export const ACTIVITY_SCRIPT = String.raw`[Console]::OutputEncoding = [Text.Encoding]::UTF8
+/**
+ * A persistent PowerShell script that polls screen recording, IDE builds, downloads,
+ * screen brightness and Windows toast notifications in a single process.
+ * Emits newline-delimited JSON every 1.5 seconds.
+ */
+export const ACTIVITY_SCRIPT = `
+$ProgressPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'SilentlyContinue'
+$recorders = @('ScreenToGif', 'obs64', 'obs32', 'ShareX', 'CamtasiaStudio', 'CamRecorder', 'Bandicam', 'Action', 'Captura', 'FlashBack', 'GeForceExperience', 'RadeonSoftware')
+$builders = @('msbuild', 'devenv', 'cargo', 'rustc', 'cmake', 'ninja', 'gradlew', 'gradle', 'javac')
+
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
-$null = [Windows.UI.Notifications.Management.UserNotificationListener,Windows.UI.Notifications,ContentType=WindowsRuntime]
-$null = [Windows.UI.Notifications.UserNotification,Windows.UI.Notifications,ContentType=WindowsRuntime]
-$asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq ('IAsyncOperation' + [char]96 + '1') })[0]
-function Await($op, $type) {
-  $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op))
-  if (-not $t.Wait(4000)) { return $null }
-  return $t.Result
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*' })[0]
+function Await($WinRtTask, $ResultType) {
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  $netTask.Wait(-1) | Out-Null
+  $netTask.Result
 }
-$listener = [Windows.UI.Notifications.Management.UserNotificationListener]::Current
-$access = Await ($listener.RequestAccessAsync()) ([Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus])
-$allowed = ($access -eq 'Allowed')
-$listType = [System.Collections.Generic.IReadOnlyList[Windows.UI.Notifications.UserNotification]]
+
 $seen = @{}
 $primed = $false
-$recorders = 'obs64','obs32','obs','ScreenToGif','Bandicam','CamtasiaRecorder','Loom'
-$builders = 'msbuild','cargo','rustc','ninja','cmake','gradle','dotnet'
+$listener = $null
+$allowed = $false
+try {
+  $listener = [Windows.UI.Notifications.Management.UserNotificationListener]::Current
+  $accessType = [Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus]
+  $listType = [System.Collections.Generic.IReadOnlyList[Windows.UI.Notifications.UserNotification]]
+  $status = Await ($listener.RequestAccessAsync()) $accessType
+  $allowed = ($status -eq [Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus]::Allowed)
+} catch {
+  $allowed = $false
+}
+
 [Console]::Out.WriteLine('ready'); [Console]::Out.Flush()
 while ($true) {
   $o = [ordered]@{}
@@ -24,10 +39,30 @@ while ($true) {
   $rec = Get-Process -Name $recorders -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -or $_.ProcessName -eq 'ScreenToGif' } | Select-Object -First 1
   $o.recording = if ($rec) { $rec.ProcessName } else { $null }
   $build = Get-Process -Name $builders -ErrorAction SilentlyContinue | Select-Object -First 1
-  if (-not $build) {
-    $node = Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match '\b(next|vite|webpack|tsc|electron-builder)\b.*\bbuild\b|\bbuild\b.*\b(next|vite|webpack|tsc)\b|run build' } | Select-Object -First 1
-    if ($node) { $o.build = 'node build' } else { $o.build = $null }
-  } else { $o.build = $build.ProcessName }
+  if ($build) {
+    $pname = $build.ProcessName.ToLower()
+    if ($pname -match 'cargo|rustc') { $o.build = 'Cargo Project' }
+    elseif ($pname -match 'msbuild|dotnet') { $o.build = 'Solution Build' }
+    elseif ($pname -match 'cmake|ninja') { $o.build = 'CMake Build' }
+    elseif ($pname -match 'gradle') { $o.build = 'Gradle Build' }
+    else { $o.build = $build.ProcessName }
+  } else {
+    $node = Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue | Where-Object {
+      $cmd = $_.CommandLine
+      if (-not $cmd) { return $false }
+      if ($cmd -match '(?i)(\\bdev\\b|\\.next[\\\\/]dev|nextron|patch-nextron|kill-port|simulate-agent|turbopack|clean:port)') { return $false }
+      return ($cmd -match '(?i)\\b(next\\s+build|vite\\s+build|webpack\\s+build|run\\s+build|tsc\\s+--build|electron-builder\\s+(build|--))\\b')
+    } | Select-Object -First 1
+    if ($node) {
+      $cmd = $node.CommandLine
+      if ($cmd -match '(?i)next\\s+build') { $o.build = 'Next.js App' }
+      elseif ($cmd -match '(?i)vite\\s+build') { $o.build = 'Vite App' }
+      elseif ($cmd -match '(?i)electron-builder') { $o.build = 'Desktop Package' }
+      else { $o.build = 'Project Build' }
+    } else {
+      $o.build = $null
+    }
+  }
   $fresh = @()
   if ($allowed) {
     try {

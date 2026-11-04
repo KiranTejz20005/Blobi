@@ -13,3 +13,14 @@ export interface PhoneDecisionPayload {
   decision: 'allow' | 'deny'
   responseInput?: Record<string, unknown>
 }
+
+export interface AirDropTransfer {
+  id: string
+  name: string
+  size: number
+  mimeType: string
+  sender: 'mobile' | 'laptop'
+  timestamp: number
+  filePath?: string
+  downloadUrl: string
+}

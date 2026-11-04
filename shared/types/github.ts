@@ -38,3 +38,19 @@ export interface GitHubActivity {
   totalContributions: number
   days: GitHubActivityDay[]
 }
+
+export interface GitRepoStatus {
+  repoName: string
+  branch: string
+  clean: boolean
+  modifiedCount: number
+  stagedCount: number
+  untrackedCount: number
+  ahead: number
+  behind: number
+  lastCommit?: {
+    hash: string
+    message: string
+    relativeTime: string
+  }
+}

@@ -75,7 +75,7 @@ export const LyricsPanel: React.FC<{ lyrics: Lyrics | null | undefined; position
 
   return (
     <div ref={box} className={`relative h-full overflow-hidden ${fade}`} aria-label="Lyrics" role="region">
-      <motion.div initial={false} animate={{ y: shift }} transition={calm ? { duration: 0 } : carry}>
+      <motion.div initial={false} animate={{ y: shift }} transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : carry}>
         {synced.map((line, i) => (
           <motion.p
             key={i}
@@ -85,7 +85,7 @@ export const LyricsPanel: React.FC<{ lyrics: Lyrics | null | undefined; position
             initial={false}
             // The line being sung is full size and full white; the rest step back.
             animate={{ opacity: emphasis(Math.abs(i - active)), scale: i === active ? 1 : 0.93 }}
-            transition={calm ? { duration: 0 } : carry}
+            transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : carry}
             style={{ transformOrigin: 'left center' }}
             className="py-[4px] text-[15px] font-semibold leading-[1.25] tracking-[-0.01em] text-white"
           >

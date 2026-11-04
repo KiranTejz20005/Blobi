@@ -10,7 +10,7 @@ import { useNowSeconds } from '../../hooks/useNow'
 import type { Avatar } from '../widgets/SettingsPanel'
 import type { Timer } from '../../hooks/useTimer'
 import type { AgentSession } from '../../hooks/useAgents'
-import { agentRunning, type Activity, type LiveKind } from './CollapsedStatus'
+import { agentRunning, formatBuildName, type Activity, type LiveKind } from './CollapsedStatus'
 
 /** The circle is as tall as the closed notch. */
 export const SATELLITE_SIZE = 30
@@ -225,7 +225,8 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
       </>
     )
   } else if (kind === 'build') {
-    label = `${activity?.build?.name ?? 'Build'}, building`
+    const buildName = formatBuildName(activity?.build?.name)
+    label = `${buildName}, building`
     face = (
       <span className="relative grid h-[22px] w-[22px] place-items-center">
         <span className="absolute inset-0">
@@ -237,7 +238,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
     details = (
       <>
         <span className="text-[11px] font-semibold leading-none" style={{ color: BLUE }}>Building</span>
-        <span className="mt-1.5 block truncate text-[15px] font-semibold leading-tight text-white">{activity?.build?.name}</span>
+        <span className="mt-1.5 block truncate text-[15px] font-semibold leading-tight text-white">{buildName}</span>
         <span className="mt-1 block text-[18px] font-semibold leading-none tabular-nums text-white/80">{activity?.build && <Elapsed since={activity.build.since} />}</span>
       </>
     )

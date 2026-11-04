@@ -2,6 +2,8 @@ import { BrightnessBar, ClaudeTasksWidget, CursorWidget, DownloadsWidget } from 
 import { ClipboardWidget, NetworkBar, ScreenWeekWidget, VolumeBar } from './SystemWidgets'
 import { AgentsWidget } from './AgentsWidget'
 import { GitHubPulseWidget } from './GitHubPulseWidget'
+import { GitHubGraphWidget } from './GitHubGraphWidget'
+import { GitRepoWidget } from './GitRepoWidget'
 import React, { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import {
@@ -608,8 +610,20 @@ export const Widget: React.FC<{ id: WidgetId; data: WidgetData }> = ({ id, data 
       return <AgentsWidget />
     case 'github':
       return (
-        <Tile width={span(4)} className="h-full w-full overflow-hidden p-0">
+        <Tile width={span(6)} className="h-full w-full overflow-hidden p-0">
           <GitHubPulseWidget />
+        </Tile>
+      )
+    case 'githubgraph':
+      return (
+        <Tile width={span(4)} className="h-full w-full overflow-hidden p-0">
+          <GitHubGraphWidget />
+        </Tile>
+      )
+    case 'gitrepo':
+      return (
+        <Tile width={span(4)} className="h-full w-full overflow-hidden p-0">
+          <GitRepoWidget />
         </Tile>
       )
   }

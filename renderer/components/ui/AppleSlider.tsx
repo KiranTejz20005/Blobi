@@ -100,7 +100,11 @@ export const AppleSlider: React.FC<AppleSliderProps> = ({
       <motion.div
         className="absolute inset-y-0 left-0 rounded-full bg-white shadow-sm"
         animate={{ width: `${pct}%` }}
-        transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 35 }}
+        transition={{
+          type: 'spring',
+          stiffness: dragging ? 1000 : 450,
+          damping: dragging ? 50 : 35,
+        }}
       />
 
       {/* Embedded icon (left-aligned) */}
