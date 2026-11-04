@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { scanFileAgents } from './agentFiles'
+import { scanFileAgents, getAgentTranscript } from './agentFiles'
 
 export const AGENTS_PORT = 47821
 const HOOK_URL = `http://127.0.0.1:${AGENTS_PORT}/hook`
@@ -64,6 +64,29 @@ interface Session {
 }
 
 const sessions = new Map<string, Session>()
+
+interface AgentChatMessage {
+  id: string
+  role: 'user' | 'assistant' | 'tool'
+  text: string
+  timestamp: number
+}
+
+const sessionMessages = new Map<string, AgentChatMessage[]>()
+
+const addSessionMessage = (sessionId: string, role: 'user' | 'assistant' | 'tool', text: string) => {
+  if (!text || !text.trim()) return
+  const list = sessionMessages.get(sessionId) ?? []
+  list.push({
+    id: `${sessionId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    role,
+    text: text.trim(),
+    timestamp: Date.now(),
+  })
+  if (list.length > 80) list.shift()
+  sessionMessages.set(sessionId, list)
+}
+
 const held = new Map<string, { res: ServerResponse; timer: NodeJS.Timeout }>()
 /** What each held request asked to run, so an answer can be handed back as part of it. */
 const heldInput = new Map<string, Record<string, unknown>>()
@@ -170,6 +193,7 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
       session.detail = clip(event.prompt)
       if (!session.title) session.title = clip(event.prompt, 60)
       session.pending = null
+      addSessionMessage(id, 'user', String(event.prompt ?? ''))
       break
     case 'PreToolUse':
     case 'PostToolUse':
@@ -177,6 +201,9 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
       session.state = 'working'
       session.pending = null
       session.detail = `${event.tool_name ?? 'Working'} · ${summarise(String(event.tool_name ?? ''), event.tool_input)}`
+      if (name === 'PreToolUse') {
+        addSessionMessage(id, 'tool', `${event.tool_name ?? 'Tool'}: ${summarise(String(event.tool_name ?? ''), event.tool_input)}`)
+      }
       break
     case 'Notification':
       session.state = 'waiting'
@@ -186,6 +213,9 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
       session.state = 'done'
       session.pending = null
       session.detail = clip(event.last_assistant_message) || 'Done'
+      if (event.last_assistant_message) {
+        addSessionMessage(id, 'assistant', String(event.last_assistant_message))
+      }
       break
     case 'PermissionRequest': {
       const tool = String(event.tool_name ?? 'Tool')
@@ -237,18 +267,24 @@ const applyCursor = (event: Record<string, any>, res: ServerResponse) => {
       session.state = 'working'
       session.detail = clip(event.prompt) || 'Working'
       if (!session.title) session.title = clip(event.prompt, 60)
+      addSessionMessage(id, 'user', String(event.prompt ?? ''))
       break
     case 'afterFileEdit':
       session.state = 'working'
       session.detail = `Edit · ${basename(String(event.file_path ?? ''))}`
+      addSessionMessage(id, 'tool', `Edit ${basename(String(event.file_path ?? ''))}`)
       break
     case 'afterShellExecution':
     case 'beforeShellExecution':
       session.state = 'working'
       session.detail = `Shell · ${clip(event.command, 120)}`
+      if (name === 'beforeShellExecution') {
+        addSessionMessage(id, 'tool', `Shell: ${clip(event.command, 120)}`)
+      }
       break
     case 'afterAgentResponse':
       session.detail = clip(event.text) || session.detail
+      addSessionMessage(id, 'assistant', String(event.text ?? ''))
       break
     case 'stop':
       session.state = 'done'
@@ -420,6 +456,85 @@ export function registerAgentsIpc() {
   syncFileAgents()
   setInterval(syncFileAgents, 2000).unref()
 
+  ipcMain.handle('agents:transcript', async (_event, sessionId: unknown) => {
+    if (typeof sessionId !== 'string') return []
+    let fileMsgs: AgentChatMessage[] = []
+    if (sessionId.startsWith('antigravity:') || sessionId.startsWith('codex:')) {
+      fileMsgs = getAgentTranscript(sessionId)
+    }
+    const tracked = sessionMessages.get(sessionId) ?? []
+    if (fileMsgs.length && tracked.length) {
+      const lastFileTime = fileMsgs[fileMsgs.length - 1]?.timestamp ?? 0
+      const recentTracked = tracked.filter((t) => t.timestamp >= lastFileTime)
+      return [...fileMsgs, ...recentTracked]
+    }
+    if (fileMsgs.length) return fileMsgs
+    if (tracked.length) return tracked
+
+    const session = sessions.get(sessionId)
+    if (session) {
+      const fallback: AgentChatMessage[] = []
+      if (session.title) fallback.push({ id: `${sessionId}-0`, role: 'user', text: session.title, timestamp: session.updated })
+      if (session.detail) fallback.push({ id: `${sessionId}-1`, role: 'assistant', text: session.detail, timestamp: session.updated })
+      return fallback
+    }
+    return []
+  })
+
+  ipcMain.handle('agents:send', async (_event, sessionId: unknown, text: unknown) => {
+    if (typeof sessionId !== 'string' || typeof text !== 'string' || !text.trim()) return false
+    const clean = text.trim()
+    addSessionMessage(sessionId, 'user', clean)
+
+    // 1. If Antigravity session: dispatch message directly to Antigravity CLI/Agent!
+    if (sessionId.startsWith('antigravity:')) {
+      const conversationId = sessionId.replace('antigravity:', '')
+      const exePath = join(homedir(), '.gemini', 'bin', 'agy.exe')
+      const batPath = join(homedir(), '.gemini', 'antigravity', 'bin', 'agentapi.bat')
+      if (existsSync(exePath)) {
+        execFile(exePath, ['agentapi', 'send-message', conversationId, clean], { windowsHide: true }, (err, stdout, stderr) => {
+          if (err) console.error('Failed to send message via agy.exe:', err, stderr)
+        })
+      } else if (existsSync(batPath)) {
+        execFile(batPath, ['send-message', conversationId, clean], { shell: true, windowsHide: true }, (err, stdout, stderr) => {
+          if (err) console.error('Failed to send message via agentapi.bat:', err, stderr)
+        })
+      }
+    }
+
+    // 2. If Claude Code session with held request (question or permission): answer and unblock
+    for (const [reqId, entry] of held.entries()) {
+      if (reqId.startsWith(`${sessionId}:`)) {
+        clearTimeout(entry.timer)
+        held.delete(reqId)
+        const input = heldInput.get(reqId)
+        heldInput.delete(reqId)
+        entry.res.writeHead(200, { 'Content-Type': 'application/json' })
+        entry.res.end(
+          JSON.stringify({
+            hookSpecificOutput: {
+              hookEventName: 'PermissionRequest',
+              decision: { behavior: 'allow', updatedInput: { ...(input ?? {}), prompt: clean, answer: clean } },
+            },
+          }),
+        )
+        const session = sessions.get(sessionId)
+        if (session) {
+          session.pending = null
+          session.state = 'working'
+        }
+        break
+      }
+    }
+
+    const session = sessions.get(sessionId)
+    if (session) {
+      session.updated = Date.now()
+      session.detail = `Prompt: ${clip(clean, 80)}`
+    }
+    broadcast()
+    return true
+  })
   ipcMain.handle('agents:get', () => ({ sessions: snapshot(), connected: connected() }))
   ipcMain.handle('agents:connect', () => {
     connect()

@@ -8,6 +8,14 @@ export interface AgentQuestion {
   multiSelect: boolean
 }
 
+/** A message or transcript line in an agent chat. */
+export interface AgentMessage {
+  id: string
+  role: 'user' | 'assistant' | 'tool'
+  text: string
+  timestamp: number
+}
+
 /** Mirrors Session in main/ipc/agents.ts. */
 export interface AgentSession {
   id: string
@@ -76,5 +84,7 @@ export function useAgents() {
     connect: () => window.bridge?.invoke<boolean>('agents:connect').then(setConnected),
     /** Allow or deny a request; for a question, answers maps each question to the option chosen. */
     decide: (requestId: string, allow: boolean, answers?: Record<string, string>) => void window.bridge?.invoke('agents:decide', requestId, allow, answers),
+    /** Fetch the chronological chat transcript for this session. */
+    getTranscript: (sessionId: string) => window.bridge?.invoke<AgentMessage[]>('agents:transcript', sessionId) ?? Promise.resolve([]),
   }
 }
