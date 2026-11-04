@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
+import { Mic } from 'lucide-react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
 import { useAgents, useFinishedAgent, type AgentSession } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
@@ -22,6 +23,8 @@ import { ReminderView, REMINDER_HEIGHT, REMINDER_WIDTH } from '../components/wid
 import { AgentAskView, AGENT_ASK_WIDTH, agentAskHeight } from '../components/widgets/AgentAskView'
 import { AgentChatView, AGENT_CHAT_WIDTH, AGENT_CHAT_HEIGHT } from '../components/widgets/AgentChatView'
 import { DiffCardView } from '../components/widgets/DiffCardView'
+import { FlowCapsule } from '../components/notch/FlowCapsule'
+import { useFlowDictation } from '../hooks/useFlowDictation'
 import { ClaudeGlyph, ASKING } from '../components/ui/ClaudeGlyph'
 import { useReminders, type Reminder } from '../hooks/useReminders'
 import type { FileItem } from '../hooks/useFiles'
@@ -389,6 +392,7 @@ export default function HomePage() {
   const nothingChosen = !settings.showAvatar && !settings.showMusic && !settings.showTasks && !settings.showFocus
   const collapsedWantsAi = settings.collapsedRight === 'ai'
   const aiLimits = useAiLimits(settings.showAiUsage || nothingChosen || view === 'settings' || collapsedWantsAi)
+  const flow = useFlowDictation()
   // Switching AI usage back on after declining is what asks again (ipc/limits.ts).
   useEffect(() => {
     if (settings.showAiUsage || collapsedWantsAi) void refreshAiLimits()
@@ -814,7 +818,7 @@ export default function HomePage() {
             expandedHeight={size.height}
             dockSide={dockSideNow}
             keepOpen={holdOpen || view === 'agent-chat' || view === 'agent-diff'}
-            closedWidth={moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
+            closedWidth={flow.active ? 380 : moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
             satellitesLeft={circlesOn('left')}
             satellitesRight={circlesOn('right')}
             closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : undefined}
@@ -871,6 +875,14 @@ export default function HomePage() {
                     <span className="font-mono text-[11px] font-bold text-emerald-400">±</span>
                   </RailButton>
                 )}
+                <RailButton
+                  label={flow.active ? 'Stop dictation' : 'Flow voice dictation (Ctrl+Shift+Space)'}
+                  active={flow.active}
+                  layoutId="rail-flow-voice"
+                  onClick={() => flow.toggle()}
+                >
+                  <Mic size={15} className={flow.active ? 'text-purple-400' : undefined} />
+                </RailButton>
                 {view === 'glance' && (
                   <RailButton label={editing ? 'Done editing Home' : 'Edit Home'} active={editing} layoutId="rail-edit" onClick={() => setEditingHome((e) => !e)}>
                     {editing ? <CheckIcon /> : <PencilIcon />}
@@ -1002,21 +1014,32 @@ export default function HomePage() {
           >
             {(isOpen) =>
               !isOpen && (
-                <CollapsedStatus
-                  nowPlaying={nowPlaying}
-                  tasks={tasks}
-                  timer={timer}
-                  avatar={showCompanion ? settings.avatar : null}
-                  photo={photo}
-                  right={collapsedRight}
-                  screenMs={screenTime.ms}
-                  limits={companionLimits}
-                  privacy={privacy}
-                  battery={battery}
-                  moment={moment}
-                  agents={shownAgents}
-                  activity={activity}
-                />
+                flow.active ? (
+                  <FlowCapsule
+                    phase={flow.phase}
+                    transcript={flow.transcript}
+                    audioLevel={flow.audioLevel}
+                    error={flow.error}
+                    onDone={() => void flow.stopAndPaste()}
+                    onCancel={flow.cancel}
+                  />
+                ) : (
+                  <CollapsedStatus
+                    nowPlaying={nowPlaying}
+                    tasks={tasks}
+                    timer={timer}
+                    avatar={showCompanion ? settings.avatar : null}
+                    photo={photo}
+                    right={collapsedRight}
+                    screenMs={screenTime.ms}
+                    limits={companionLimits}
+                    privacy={privacy}
+                    battery={battery}
+                    moment={moment}
+                    agents={shownAgents}
+                    activity={activity}
+                  />
+                )
               )
             }
           </NotchChassis>
