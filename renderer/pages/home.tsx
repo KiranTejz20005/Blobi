@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
+import { Mic } from 'lucide-react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
 import { useAgents, useFinishedAgent, type AgentSession } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
@@ -21,6 +22,9 @@ import { DoneView, DONE_HEIGHT, DONE_WIDTH } from '../components/widgets/DoneVie
 import { ReminderView, REMINDER_HEIGHT, REMINDER_WIDTH } from '../components/widgets/ReminderView'
 import { AgentAskView, AGENT_ASK_WIDTH, agentAskHeight } from '../components/widgets/AgentAskView'
 import { AgentChatView, AGENT_CHAT_WIDTH, AGENT_CHAT_HEIGHT } from '../components/widgets/AgentChatView'
+import { DiffCardView } from '../components/widgets/DiffCardView'
+import { FlowCapsule } from '../components/notch/FlowCapsule'
+import { useFlowDictation } from '../hooks/useFlowDictation'
 import { ClaudeGlyph, ASKING } from '../components/ui/ClaudeGlyph'
 import { useReminders, type Reminder } from '../hooks/useReminders'
 import type { FileItem } from '../hooks/useFiles'
@@ -63,6 +67,7 @@ const SIZES: Record<string, { width: number; height: number }> = {
   desk: { width: DESK_WIDTH, height: DESK_HEIGHT },
   settings: { width: CHROME_X + 620, height: CHROME_Y + SETTINGS_PANE },
   'agent-chat': { width: AGENT_CHAT_WIDTH, height: CHROME_Y + AGENT_CHAT_HEIGHT },
+  'agent-diff': { width: 620, height: 440 },
 }
 
 /** How far a left- or right-aligned notch sits from the screen's edge; its curved ears need the room. */
@@ -103,6 +108,7 @@ export default function HomePage() {
   const stopwatch = useStopwatch()
   const [view, setView] = useState('glance')
   const [activeChatSession, setActiveChatSession] = useState<AgentSession | null>(null)
+  const [activeDiffSession, setActiveDiffSession] = useState<AgentSession | null>(null)
   const [editingHome, setEditingHome] = useState(false)
   const { sessions: agentSessions, decide: decideAgent } = useAgents()
   const stageRef = useRef<HTMLDivElement>(null)
@@ -386,6 +392,7 @@ export default function HomePage() {
   const nothingChosen = !settings.showAvatar && !settings.showMusic && !settings.showTasks && !settings.showFocus
   const collapsedWantsAi = settings.collapsedRight === 'ai'
   const aiLimits = useAiLimits(settings.showAiUsage || nothingChosen || view === 'settings' || collapsedWantsAi)
+  const flow = useFlowDictation()
   // Switching AI usage back on after declining is what asks again (ipc/limits.ts).
   useEffect(() => {
     if (settings.showAiUsage || collapsedWantsAi) void refreshAiLimits()
@@ -638,6 +645,10 @@ export default function HomePage() {
           setActiveChatSession(session)
           setView('agent-chat')
         }}
+        onOpenDiff={(session) => {
+          setActiveDiffSession(session)
+          setView('agent-diff')
+        }}
       />
     ),
   ]
@@ -806,8 +817,8 @@ export default function HomePage() {
             expandedWidth={size.width}
             expandedHeight={size.height}
             dockSide={dockSideNow}
-            keepOpen={holdOpen || view === 'agent-chat'}
-            closedWidth={moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
+            keepOpen={holdOpen || view === 'agent-chat' || view === 'agent-diff'}
+            closedWidth={flow.active ? 380 : moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
             satellitesLeft={circlesOn('left')}
             satellitesRight={circlesOn('right')}
             closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : undefined}
@@ -846,6 +857,32 @@ export default function HomePage() {
                     <ClaudeGlyph size={16} state={shownAgents.some((a) => a.state === 'waiting') ? 'asking' : 'working'} color={shownAgents.some((a) => a.state === 'waiting') ? ASKING : undefined} />
                   </RailButton>
                 )}
+                {shownAgents.some((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) && (
+                  <RailButton
+                    label="Code diff"
+                    active={view === 'agent-diff'}
+                    layoutId="rail-agent-diff"
+                    onClick={() => {
+                      if (view === 'agent-diff') {
+                        setView('glance')
+                      } else {
+                        const target = shownAgents.find((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) ?? shownAgents[0] ?? null
+                        setActiveDiffSession(target)
+                        setView('agent-diff')
+                      }
+                    }}
+                  >
+                    <span className="font-mono text-[11px] font-bold text-emerald-400">±</span>
+                  </RailButton>
+                )}
+                <RailButton
+                  label={flow.active ? 'Stop dictation' : 'Flow voice dictation (Ctrl+Shift+Space)'}
+                  active={flow.active}
+                  layoutId="rail-flow-voice"
+                  onClick={() => flow.toggle()}
+                >
+                  <Mic size={15} className={flow.active ? 'text-purple-400' : undefined} />
+                </RailButton>
                 {view === 'glance' && (
                   <RailButton label={editing ? 'Done editing Home' : 'Edit Home'} active={editing} layoutId="rail-edit" onClick={() => setEditingHome((e) => !e)}>
                     {editing ? <CheckIcon /> : <PencilIcon />}
@@ -913,6 +950,14 @@ export default function HomePage() {
                       onBack={() => setView('glance')}
                       onDecide={(id, allow, answers) => decideAgent(id, allow, answers)}
                     />
+                  ) : view === 'agent-diff' ? (
+                    <DiffCardView
+                      diffs={(activeDiffSession || shownAgents.find((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) || shownAgents[0])?.diffs ?? []}
+                      onBack={() => setView('glance')}
+                      onOpenFile={(path, line) => {
+                        void window.bridge?.invoke('agents:open-diff-file', path, line)
+                      }}
+                    />
                   ) : view === 'agent' && askShown ? (
                     <AgentAskView
                       key={askShown.pending?.id}
@@ -969,21 +1014,32 @@ export default function HomePage() {
           >
             {(isOpen) =>
               !isOpen && (
-                <CollapsedStatus
-                  nowPlaying={nowPlaying}
-                  tasks={tasks}
-                  timer={timer}
-                  avatar={showCompanion ? settings.avatar : null}
-                  photo={photo}
-                  right={collapsedRight}
-                  screenMs={screenTime.ms}
-                  limits={companionLimits}
-                  privacy={privacy}
-                  battery={battery}
-                  moment={moment}
-                  agents={shownAgents}
-                  activity={activity}
-                />
+                flow.active ? (
+                  <FlowCapsule
+                    phase={flow.phase}
+                    transcript={flow.transcript}
+                    audioLevel={flow.audioLevel}
+                    error={flow.error}
+                    onDone={() => void flow.stopAndPaste()}
+                    onCancel={flow.cancel}
+                  />
+                ) : (
+                  <CollapsedStatus
+                    nowPlaying={nowPlaying}
+                    tasks={tasks}
+                    timer={timer}
+                    avatar={showCompanion ? settings.avatar : null}
+                    photo={photo}
+                    right={collapsedRight}
+                    screenMs={screenTime.ms}
+                    limits={companionLimits}
+                    privacy={privacy}
+                    battery={battery}
+                    moment={moment}
+                    agents={shownAgents}
+                    activity={activity}
+                  />
+                )
               )
             }
           </NotchChassis>

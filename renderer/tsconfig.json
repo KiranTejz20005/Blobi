@@ -17,7 +17,8 @@
     ".next/types/**/*.ts",
     "**/*.mts",
     "**/*.ts",
-    "**/*.tsx"
+    "**/*.tsx",
+    "../shared/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
