@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type BotAvatarType } from 'bot-avatars'
 import { Companion } from '../ui/Companion'
 import { PAL_TYPES, type PalType } from '../../lib/pals'
-import { Activity, Bot, ChevronDown, Crown, ImagePlus, Layers, ListTodo, Music, Smartphone, Sparkles, Terminal } from 'lucide-react'
+import { Activity, Bot, ChevronDown, ImagePlus, Layers, ListTodo, Music, Smartphone, Sparkles, Terminal } from 'lucide-react'
 import { CompanionIcon, HeartIcon, HomeIcon, HourglassIcon, LookIcon, SettingsIcon, WidgetsIcon } from '../ui/DockIcons'
 import { ScreenTimePanel } from './ScreenTimePanel'
 import { AccountPanel } from './AccountPanel'
@@ -406,7 +406,7 @@ type SectionId = 'account' | 'usage' | 'notch' | 'widgets' | 'companion' | 'phon
  *  System Settings. A block marked `more` stays folded until opened, so the page
  *  opens on what most people change. */
 const SECTIONS: { id: SectionId; label: string; blurb: string; tint: string; icon: React.ReactNode; parts: { id: PartId; title: string; more?: boolean }[] }[] = [
-  { id: 'account', label: 'Account & Pro', blurb: 'Manage your lifetime Pro license and devices.', tint: 'bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] text-white shadow-[0_2px_8px_rgba(10,132,255,0.3)]', icon: <Crown size={14} strokeWidth={2.4} />, parts: [{ id: 'account', title: '' }] },
+  { id: 'account', label: 'Account & Pro', blurb: 'Manage your lifetime Pro license and devices.', tint: 'bg-gradient-to-tr from-[#0A84FF] to-[#5E5CE6] text-white shadow-[0_2px_8px_rgba(10,132,255,0.3)]', icon: <Sparkles size={14} strokeWidth={2.4} />, parts: [{ id: 'account', title: '' }] },
   { id: 'notch', label: 'Home', blurb: 'What shows on Home and on the closed notch.', tint: 'bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] text-white shadow-[0_2px_8px_rgba(10,132,255,0.35)]', icon: <HomeIcon solid size={14} />, parts: [{ id: 'glance', title: 'Cards' }, { id: 'closed', title: 'Closed notch' }] },
   { id: 'widgets', label: 'Widgets', blurb: 'Pick what lives on Home, and in what order.', tint: 'bg-gradient-to-tr from-[#5E5CE6] to-[#7D7AFF] text-white shadow-[0_2px_8px_rgba(94,92,230,0.35)]', icon: <WidgetsIcon solid size={14} />, parts: [{ id: 'widgets', title: '' }] },
   { id: 'companion', label: 'Companion', blurb: 'The little friend that lives in your notch.', tint: 'bg-gradient-to-tr from-[#34C759] to-[#30D158] text-white shadow-[0_2px_8px_rgba(52,199,89,0.35)]', icon: <CompanionIcon solid size={14} />, parts: [{ id: 'companion', title: '' }] },
