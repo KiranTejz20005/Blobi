@@ -30,6 +30,7 @@ export const WIDGETS = [
   { id: 'countdown', label: 'Countdown', w: 2, h: 2 },
   { id: 'screen', label: 'Screen time', w: 2, h: 2 },
   { id: 'screenweek', label: 'Screen time · week', w: 4, h: 2 },
+  { id: 'github', label: 'GitHub Pulse', w: 4, h: 2 },
   { id: 'agents', label: 'Agents', w: 4, h: 2 },
   { id: 'clipboard', label: 'Clipboard', w: 4, h: 2 },
   { id: 'claudetasks', label: 'Claude tasks', w: 4, h: 2 },
