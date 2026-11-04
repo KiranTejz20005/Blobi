@@ -9,7 +9,9 @@ import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { scanFileAgents, getAgentTranscript } from './agentFiles'
+import { scanFileAgents, getAgentTranscript, getAgentDiffs } from './agentFiles'
+import { buildFileDiff } from '../../shared/diffEngine'
+import type { FileDiff } from '../../shared/types/diff'
 
 export const AGENTS_PORT = 47821
 const HOOK_URL = `http://127.0.0.1:${AGENTS_PORT}/hook`
@@ -61,9 +63,19 @@ interface Session {
   pending: Pending | null
   /** The repository the session is working in, when it is one. */
   git: GitState | null
+  diffs?: FileDiff[]
+  latestDiff?: FileDiff | null
 }
 
 const sessions = new Map<string, Session>()
+const sessionDiffs = new Map<string, FileDiff[]>()
+
+export const addSessionDiff = (sessionId: string, diff: FileDiff) => {
+  const list = sessionDiffs.get(sessionId) ?? []
+  list.unshift(diff)
+  if (list.length > 40) list.pop()
+  sessionDiffs.set(sessionId, list)
+}
 
 interface AgentChatMessage {
   id: string
@@ -143,7 +155,22 @@ const snapshot = () =>
   [...sessions.values()]
     .filter((s) => Date.now() - s.updated < STALE_MS)
     // A session that stopped reporting mid-work (its terminal was closed) is not running.
-    .map((s) => (s.state === 'working' && !s.pending && s.source !== 'codex' && s.source !== 'antigravity' && Date.now() - s.updated > QUIET_MS ? { ...s, state: 'idle' as State } : s))
+    .map((s) => {
+      let dList = sessionDiffs.get(s.id) ?? []
+      if (!dList.length && s.source === 'antigravity') {
+        dList = getAgentDiffs(s.id)
+        if (dList.length) sessionDiffs.set(s.id, dList)
+      }
+      const baseSession =
+        s.state === 'working' && !s.pending && s.source !== 'codex' && s.source !== 'antigravity' && Date.now() - s.updated > QUIET_MS
+          ? { ...s, state: 'idle' as State }
+          : s
+      return {
+        ...baseSession,
+        diffs: dList,
+        latestDiff: dList[0] ?? null,
+      }
+    })
     .sort((a, b) => Number(!!b.pending) - Number(!!a.pending) || b.updated - a.updated)
 
 const broadcast = () => {
@@ -567,5 +594,28 @@ export function registerAgentsIpc() {
     )
     for (const s of sessions.values()) if (s.pending?.id === requestId) (s.pending = null), (s.state = 'working')
     broadcast()
+  })
+  ipcMain.handle('agents:get-diffs', (_event, sessionId: unknown) => {
+    if (typeof sessionId !== 'string') return []
+    const fromMem = sessionDiffs.get(sessionId)
+    if (fromMem && fromMem.length) return fromMem
+    if (sessionId.startsWith('antigravity:')) {
+      const fileDiffs = getAgentDiffs(sessionId)
+      if (fileDiffs.length) sessionDiffs.set(sessionId, fileDiffs)
+      return fileDiffs
+    }
+    return []
+  })
+
+  ipcMain.handle('agents:open-diff-file', async (_event, filePath: unknown, line?: unknown) => {
+    if (typeof filePath !== 'string' || !filePath) return false
+    const lineNum = typeof line === 'number' ? line : undefined
+    const target = lineNum ? `${filePath}:${lineNum}` : filePath
+    execFile('code', ['-g', target], { windowsHide: true }, (err) => {
+      if (err) {
+        import('electron').then(({ shell }) => shell.openPath(filePath))
+      }
+    })
+    return true
   })
 }

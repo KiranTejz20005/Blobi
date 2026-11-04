@@ -6,6 +6,8 @@
 import { closeSync, openSync, readSync, readdirSync, statSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
+import { buildFileDiff } from '../../shared/diffEngine'
+import type { FileDiff } from '../../shared/types/diff'
 
 export type FileSource = 'codex' | 'antigravity'
 
@@ -240,6 +242,39 @@ export const getAgentTranscript = (sessionId: string): FileAgentMessage[] => {
       }
     }
     return msgs
+  }
+
+  return []
+}
+
+export const getAgentDiffs = (sessionId: string): FileDiff[] => {
+  if (sessionId.startsWith('antigravity:')) {
+    const conversationId = sessionId.replace('antigravity:', '')
+    const diffs: FileDiff[] = []
+    for (const product of ['antigravity-ide', 'antigravity']) {
+      const logsDir = join(homedir(), '.gemini', product, 'brain', conversationId, '.system_generated', 'logs')
+      const fullFile = join(logsDir, 'transcript_full.jsonl')
+      const file = existsSync(fullFile) ? fullFile : join(logsDir, 'transcript.jsonl')
+      if (!existsSync(file)) continue
+      try {
+        const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean)
+        for (const line of lines.slice(-120)) {
+          try {
+            const row = JSON.parse(line)
+            if (row.type === 'PLANNER_RESPONSE' && Array.isArray(row.tool_calls)) {
+              for (const tc of row.tool_calls) {
+                if (tc.name === 'edit_file' || tc.name === 'write_file' || tc.name === 'Edit' || tc.name === 'Write') {
+                  const d = buildFileDiff(tc.name, tc.args, sessionId)
+                  if (d) diffs.unshift(d)
+                }
+              }
+            }
+          } catch {}
+        }
+      } catch {}
+      if (diffs.length) return diffs.slice(0, 40)
+    }
+    return diffs
   }
 
   return []
