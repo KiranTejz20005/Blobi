@@ -62,6 +62,7 @@ interface SatelliteProps {
   /** Bring the question back up in the notch. */
   onAsk?: () => void
   onOpenChat?: (session: AgentSession) => void
+  onOpenDiff?: (session: AgentSession) => void
   avatar?: Avatar | null
 }
 
@@ -88,7 +89,7 @@ const Action: React.FC<{ label: string; tone?: 'main' | 'quiet'; color?: string;
  * time and its controls, a recording's length, an agent's request and Allow or Deny. The
  * whole notch stays shut; it is the circle's card, not the notch's.
  */
-export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, minutes, activity, agents: all = [], justFinished: justFinishedProp = null, finished: finishedProp = null, onDecide, onAsk, onOpenChat, avatar }) => {
+export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, minutes, activity, agents: all = [], justFinished: justFinishedProp = null, finished: finishedProp = null, onDecide, onAsk, onOpenChat, onOpenDiff, avatar }) => {
   const justFinished = finishedProp ?? justFinishedProp
   // Only the sessions that are running, as many as there are.
   const agents = all.filter(agentRunning)
@@ -382,22 +383,58 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
                     </div>
                   </div>
 
-                  {onOpenChat && (
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.92 }}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setPeek(false)
-                        onOpenChat(a)
-                      }}
-                      className="flex items-center gap-1 rounded-full bg-white/[0.1] hover:bg-white/[0.22] px-2.5 py-1 text-[11px] font-semibold text-white/90 hover:text-white transition-colors shadow-xs"
-                    >
-                      <MessageSquare size={11} className="text-white/70" />
-                      <span>Chat</span>
-                    </motion.button>
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {(a.latestDiff || (a.diffs && a.diffs.length > 0)) && (
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.92 }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPeek(false)
+                          onOpenDiff?.(a)
+                        }}
+                        className="flex items-center gap-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition-colors border border-emerald-500/20 shadow-xs"
+                        title="View live code diff"
+                      >
+                        <span className="font-mono text-[10px]">±</span>
+                        <span>Diff</span>
+                      </motion.button>
+                    )}
+
+                    {onOpenChat && (
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.92 }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPeek(false)
+                          onOpenChat(a)
+                        }}
+                        className="flex items-center gap-1 rounded-full bg-white/[0.1] hover:bg-white/[0.22] px-2.5 py-1 text-[11px] font-semibold text-white/90 hover:text-white transition-colors shadow-xs"
+                      >
+                        <MessageSquare size={11} className="text-white/70" />
+                        <span>Chat</span>
+                      </motion.button>
+                    )}
+                  </div>
                 </div>
+
+                {a.latestDiff && (
+                  <div
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setPeek(false)
+                      onOpenDiff?.(a)
+                    }}
+                    className="mt-1.5 flex items-center justify-between gap-1.5 text-[10.5px] font-mono px-2 py-1 rounded-lg bg-black/40 border border-white/[0.08] hover:border-emerald-500/30 transition-colors"
+                  >
+                    <span className="text-white/70 truncate">{a.latestDiff.fileName}</span>
+                    <div className="flex items-center gap-1 shrink-0 font-semibold">
+                      <span className="text-emerald-400">+{a.latestDiff.added}</span>
+                      <span className="text-rose-400">−{a.latestDiff.removed}</span>
+                    </div>
+                  </div>
+                )}
                 {request ? (
                   <>
                     <span className="mt-2 line-clamp-2 break-words text-[11px] leading-snug text-white/70 bg-black/30 p-1.5 rounded-[8px] block">

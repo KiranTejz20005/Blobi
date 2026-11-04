@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { FileDiff } from '../../shared/types/diff'
 
 /** A question Claude asks, with the answers it offers. Mirrors Question in main/ipc/agents.ts. */
 export interface AgentQuestion {
@@ -30,6 +31,8 @@ export interface AgentSession {
   updated: number
   pending: { id: string; tool: string; summary: string; questions?: AgentQuestion[] } | null
   git: { branch: string; changed: number; files: string[] } | null
+  diffs?: FileDiff[]
+  latestDiff?: FileDiff | null
 }
 
 /** How long the finish moment lasts: the circle's "done" beat before it lets go. */
@@ -86,5 +89,9 @@ export function useAgents() {
     decide: (requestId: string, allow: boolean, answers?: Record<string, string>) => void window.bridge?.invoke('agents:decide', requestId, allow, answers),
     /** Fetch the chronological chat transcript for this session. */
     getTranscript: (sessionId: string) => window.bridge?.invoke<AgentMessage[]>('agents:transcript', sessionId) ?? Promise.resolve([]),
+    /** Fetch real-time code file diffs for this session. */
+    getDiffs: (sessionId: string) => window.bridge?.invoke<FileDiff[]>('agents:get-diffs', sessionId) ?? Promise.resolve([]),
+    /** Open modified file directly in VS Code or default system editor. */
+    openFile: (filePath: string, line?: number) => window.bridge?.invoke<boolean>('agents:open-diff-file', filePath, line) ?? Promise.resolve(false),
   }
 }
