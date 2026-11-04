@@ -13,9 +13,9 @@ import type { ProviderLimits } from '../../hooks/useAiLimits'
 import type { PrivacyState } from '../../hooks/usePrivacy'
 import type { BatteryState } from '../../hooks/useBattery'
 import { useNow, useNowSeconds } from '../../hooks/useNow'
-import { WARNING } from '../widgets/AiOrbs'
 import { formatScreenTime } from '../../hooks/useScreenTime'
 import type { AgentSession } from '../../hooks/useAgents'
+import { RateLimitPill } from './RateLimitPill'
 
 const spring = { type: 'spring' as const, stiffness: 380, damping: 32 }
 
@@ -313,37 +313,6 @@ export const agentRunning = (a: AgentSession) => a.state === 'working' || a.stat
 /** Whether there is an agent worth the bar's attention. */
 export const agentsActive = (agents: AgentSession[] = []) => agents.some(agentRunning)
 
-/** The tool with a session window (Claude), else the first with any reading:
- *  its session and its longer window, for the two rings. */
-const windows = (providers: ProviderLimits[]) => {
-  const read = providers.flatMap((p) => ('limits' in p ? [p.limits] : []))
-  const limits = read.find((l) => l.some((x) => x.label === 'SESSION')) ?? read[0]
-  if (!limits) return null
-  const session = limits.find((l) => l.label === 'SESSION')
-  const long = limits.find((l) => l.label !== 'SESSION')
-  return { session: session?.used ?? null, long: long?.used ?? null }
-}
-
-const colour = (used: number) => (used >= 80 ? WARNING : 'rgba(255,255,255,0.85)')
-
-/** One ring of the pair: a faint track and the used part over it. */
-const Ring: React.FC<{ r: number; used: number }> = ({ r, used }) => (
-  <>
-    <circle cx="8" cy="8" r={r} fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
-    <circle
-      cx="8"
-      cy="8"
-      r={r}
-      fill="none"
-      stroke={colour(used)}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeDasharray={2 * Math.PI * r}
-      strokeDashoffset={2 * Math.PI * r * (1 - Math.min(100, used) / 100)}
-    />
-  </>
-)
-
 /** The Island's privacy colours: orange for the microphone, green for the camera. */
 export const MIC = '#FF9500'
 export const CAMERA = '#34C759'
@@ -389,7 +358,6 @@ const Right: React.FC<{
   privacy: PrivacyState
   battery?: BatteryState
 }> = ({ right, screenMs, timeOnLeft, limits, privacy, battery }) => {
-  const ai = right === 'ai' ? windows(limits) : null
   const dots = [privacy.camera && CAMERA, privacy.mic && MIC].filter(Boolean) as string[]
   const low = Boolean(battery?.supported && !battery.charging && battery.level <= LOW_LEVEL)
 
@@ -405,21 +373,7 @@ const Right: React.FC<{
           </span>
         )
       ) : (
-        ai && (
-          // The Watch's rings: the weekly window outside, the session inside,
-          // then both numbers in the same order as their labels, 5h / 7d.
-          <span className="flex items-center gap-1.5">
-            <svg viewBox="0 0 16 16" className="h-[13px] w-[13px] -rotate-90">
-              {ai.long !== null && <Ring r={7} used={ai.long} />}
-              {ai.session !== null && <Ring r={3.6} used={ai.session} />}
-            </svg>
-            <span className="text-[12px] font-semibold tabular-nums">
-              {ai.session !== null && <span style={{ color: colour(ai.session) }}>{Math.round(ai.session)}%</span>}
-              {ai.session !== null && ai.long !== null && <span className="text-white/50"> / </span>}
-              {ai.long !== null && <span style={{ color: colour(ai.long) }}>{Math.round(ai.long)}%</span>}
-            </span>
-          </span>
-        )
+        <RateLimitPill limits={limits} />
       )}
       <AnimatePresence>
         {low && battery && (
