@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react'
 import { Companion, companionColor } from '../ui/Companion'
-import { BellRing, ChevronLeft, ChevronRight, Moon, RotateCcw, Sun, X } from 'lucide-react'
+import { BellRing, ChevronLeft, ChevronRight, Monitor, Moon, RotateCcw, Sun, X } from 'lucide-react'
 import { Tile, TileLabel } from '../ui/tile'
 import { Burst } from '../ui/widgetParts'
 import { ThinkingOrb } from 'thinking-orbs'
@@ -745,7 +745,18 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
         onMouseEnter={() => setEngaged(true)}
         onMouseLeave={() => setEngaged(false)}
       >
-        <div ref={box} className="relative mr-3 grid h-full w-[96px] shrink-0 place-items-center">
+        <div ref={box} className="relative mr-3 grid h-full w-[96px] shrink-0 place-items-center group/avatar">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              void window.bridge?.invoke('companion:toggle-desktop')
+            }}
+            className="absolute top-1 left-1 z-20 p-1 rounded-full bg-black/60 backdrop-blur-md text-white/50 hover:text-white hover:bg-white/20 transition-all opacity-0 group-hover/avatar:opacity-100"
+            title="Detach companion to desktop"
+          >
+            <Monitor size={11} strokeWidth={2.4} />
+          </button>
           {/* Never takes clicks: its canvas draws well past its box, over the
               task list, and the eyes follow a synthetic pointer anyway. */}
           <div className="pointer-events-none relative z-10 grid place-items-center">
