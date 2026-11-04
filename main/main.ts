@@ -21,6 +21,8 @@ import { applyTextScale, startTextScale, stopTextScale } from './textScale'
 import { registerSettingsWindowIpc } from './settingsWindow'
 import { registerCompanionIpc } from './companionWindow'
 import { desktopLicenseService } from './license'
+import { startNamedPipeServer, stopNamedPipeServer } from './services/namedPipeServer'
+import { applyAgentEvent, applyCursorEvent, resolvePendingAgent, getAgentSessionsSnapshot } from './ipc/agents'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -191,6 +193,12 @@ app.whenReady().then(() => {
   startUpdater()
   startSmtc()
   startScreenshotWatch()
+  startNamedPipeServer({
+    applyAgentEvent,
+    applyCursorEvent,
+    resolvePendingAgent,
+    getAgentSessionsSnapshot,
+  })
   setupNotchWindows(createNotchWindow, STRIP_HEIGHT)
   applyShortcut()
   startTextScale()
@@ -213,6 +221,7 @@ app.on('window-all-closed', () => {
   stopScreenshotWatch()
   stopFullscreenWatch()
   stopShortcut()
+  stopNamedPipeServer()
   stopTextScale()
   app.quit()
 })
