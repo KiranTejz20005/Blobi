@@ -952,7 +952,10 @@ export default function HomePage() {
                     />
                   ) : view === 'agent-diff' ? (
                     <DiffCardView
-                      diffs={(activeDiffSession || shownAgents.find((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) || shownAgents[0])?.diffs ?? []}
+                      diffs={(() => {
+                        const s = activeDiffSession || shownAgents.find((a) => (a.diffs && a.diffs.length > 0) || a.latestDiff) || shownAgents[0]
+                        return s?.diffs?.length ? s.diffs : s?.latestDiff ? [s.latestDiff] : []
+                      })()}
                       onBack={() => setView('glance')}
                       onOpenFile={(path, line) => {
                         void window.bridge?.invoke('agents:open-diff-file', path, line)

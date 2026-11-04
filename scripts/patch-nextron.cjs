@@ -53,10 +53,16 @@ if (s.includes('r.startupDelay||e.startupDelay||0')) {
 //    stdio also keeps the app's console output in the dev terminal.
 //    `c.unref()` on the next line only makes sense for a detached child, so it
 //    is dropped along with the flag.
-if (s.includes('{detached:!0,reject:!1}),c.catch(()=>{}),c.unref()')) {
+if (s.includes('{detached:!0}),c.unref()')) {
   s = s.replace(
-    '{detached:!0,reject:!1}),c.catch(()=>{}),c.unref()',
+    '{detached:!0}),c.unref()',
     '{detached:!1,reject:!1,windowsHide:!0,stdio:`inherit`}),c.catch(()=>{})'
+  )
+}
+if (s.includes('r.rendererSrcDir||`renderer`]);')) {
+  s = s.replace(
+    'r.rendererSrcDir||`renderer`]);',
+    'r.rendererSrcDir||`renderer`],{reject:!1});e.catch(()=>{});'
   )
 }
 

@@ -131,7 +131,7 @@ const createNotchWindow = (bounds: Rect) => {
   if (isProd) {
     void window.loadURL('app://./home')
   } else {
-    const port = process.argv[2]
+    const port = process.argv.slice(2).find((arg) => /^\d+$/.test(arg)) || '8888'
     void window.loadURL(`http://localhost:${port}/home`)
   }
 
@@ -188,7 +188,7 @@ app.whenReady().then(() => {
   // Handlers first, so a window created later (another display, or 'All')
   // finds them ready.
   registerIpc()
-  registerSettingsWindowIpc(process.argv[2])
+  registerSettingsWindowIpc(process.argv.slice(2).find((arg) => /^\d+$/.test(arg)) || '8888')
   registerCompanionIpc()
   void desktopLicenseService.initialize()
   startUpdater()
