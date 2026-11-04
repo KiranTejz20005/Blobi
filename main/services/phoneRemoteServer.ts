@@ -7,7 +7,16 @@
 import http from 'http'
 import crypto from 'crypto'
 import QRCode from 'qrcode'
-import { resolvePendingAgent, getAgentSessionsSnapshot, onAgentBroadcast } from '../ipc/agents'
+export interface PhoneRemoteHandlers {
+  resolvePendingAgent?: (sessionId: string, decision: 'allow' | 'deny', input?: any) => boolean
+  getAgentSessionsSnapshot?: () => any[]
+}
+
+let phoneHandlers: PhoneRemoteHandlers = {}
+
+export function configurePhoneHandlers(handlers: PhoneRemoteHandlers) {
+  phoneHandlers = { ...phoneHandlers, ...handlers }
+}
 import { getLocalIp, getPairingUrl } from '../../shared/phone'
 import type { PhoneRemoteInfo } from '../../shared/types/phone'
 
@@ -17,17 +26,14 @@ let token = crypto.randomBytes(16).toString('hex')
 let sseClients: http.ServerResponse[] = []
 let isRunning = false
 
-// Broadcast immediately to phones when agent state changes
-onAgentBroadcast(() => {
-  broadcastAgentsToPhones()
-})
+// Broadcast handler wired in main.ts
 
 export { getLocalIp }
 
 /** Broadcasts updated agent state to all connected mobile clients */
 export const broadcastAgentsToPhones = () => {
   if (sseClients.length === 0) return
-  const agents = getAgentSessionsSnapshot()
+  const agents = phoneHandlers.getAgentSessionsSnapshot ? phoneHandlers.getAgentSessionsSnapshot() : []
   const payload = `data: ${JSON.stringify(agents)}\n\n`
   for (const client of sseClients) {
     try {
@@ -317,7 +323,8 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
 </body>
 </html>`
 
-export function startPhoneRemoteServer(): Promise<PhoneRemoteInfo> {
+export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Promise<PhoneRemoteInfo> {
+  if (customHandlers) configurePhoneHandlers(customHandlers);
   return new Promise((resolve) => {
     if (server && isRunning) {
       void getPhoneRemoteInfo().then(resolve)
@@ -351,7 +358,7 @@ export function startPhoneRemoteServer(): Promise<PhoneRemoteInfo> {
           'Cache-Control': 'no-cache',
           Connection: 'keep-alive',
         })
-        res.write(`data: ${JSON.stringify(getAgentSessionsSnapshot())}\n\n`)
+        res.write(`data: ${JSON.stringify(phoneHandlers.getAgentSessionsSnapshot ? phoneHandlers.getAgentSessionsSnapshot() : [])}\n\n`)
         sseClients.push(res)
 
         req.on('close', () => {
@@ -367,7 +374,7 @@ export function startPhoneRemoteServer(): Promise<PhoneRemoteInfo> {
         req.on('end', () => {
           try {
             const data = JSON.parse(body)
-            const resolved = resolvePendingAgent(data.sessionId, data.decision)
+            const resolved = phoneHandlers.resolvePendingAgent ? phoneHandlers.resolvePendingAgent(data.sessionId, data.decision) : false
             broadcastAgentsToPhones()
             res.writeHead(200, { 'Content-Type': 'application/json' })
             res.end(JSON.stringify({ success: resolved }))
@@ -385,7 +392,7 @@ export function startPhoneRemoteServer(): Promise<PhoneRemoteInfo> {
         req.on('end', () => {
           try {
             const data = JSON.parse(body)
-            const resolved = resolvePendingAgent(data.sessionId, 'allow', { prompt: data.text, answer: data.text })
+            const resolved = phoneHandlers.resolvePendingAgent ? phoneHandlers.resolvePendingAgent(data.sessionId, 'allow', { prompt: data.text, answer: data.text }) : false
             broadcastAgentsToPhones()
             res.writeHead(200, { 'Content-Type': 'application/json' })
             res.end(JSON.stringify({ success: resolved }))
