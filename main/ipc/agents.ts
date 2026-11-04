@@ -227,7 +227,13 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
       // A tool running means any earlier request was answered in the terminal.
       session.state = 'working'
       session.pending = null
-      session.detail = `${event.tool_name ?? 'Working'} · ${summarise(String(event.tool_name ?? ''), event.tool_input)}`
+      const toolName = String(event.tool_name ?? '')
+      session.detail = `${toolName || 'Working'} · ${summarise(toolName, event.tool_input)}`
+      const diff = buildFileDiff(toolName, event.tool_input as Record<string, unknown>, id)
+      if (diff) {
+        addSessionDiff(id, diff)
+        session.latestDiff = diff
+      }
       if (name === 'PreToolUse') {
         addSessionMessage(id, 'tool', `${event.tool_name ?? 'Tool'}: ${summarise(String(event.tool_name ?? ''), event.tool_input)}`)
       }

@@ -19,6 +19,7 @@ import { checkAndApplyFullscreenState, isTucked, stopFullscreenWatch } from './f
 import { applyShortcut, stopShortcut } from './shortcut'
 import { applyTextScale, startTextScale, stopTextScale } from './textScale'
 import { registerSettingsWindowIpc } from './settingsWindow'
+import { registerCompanionIpc } from './companionWindow'
 import { desktopLicenseService } from './license'
 
 const isProd = process.env.NODE_ENV === 'production'
@@ -185,6 +186,7 @@ app.whenReady().then(() => {
   // finds them ready.
   registerIpc()
   registerSettingsWindowIpc(process.argv[2])
+  registerCompanionIpc()
   void desktopLicenseService.initialize()
   startUpdater()
   startSmtc()
