@@ -19,7 +19,11 @@ import { checkAndApplyFullscreenState, isTucked, stopFullscreenWatch } from './f
 import { applyShortcut, stopShortcut } from './shortcut'
 import { applyTextScale, startTextScale, stopTextScale } from './textScale'
 import { registerSettingsWindowIpc } from './settingsWindow'
+import { registerCompanionIpc } from './companionWindow'
 import { desktopLicenseService } from './license'
+import { startNamedPipeServer, stopNamedPipeServer } from './services/namedPipeServer'
+import { startPhoneRemoteServer, stopPhoneRemoteServer } from './services/phoneRemoteServer'
+import { applyAgentEvent, applyCursorEvent, resolvePendingAgent, getAgentSessionsSnapshot } from './ipc/agents'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -185,10 +189,18 @@ app.whenReady().then(() => {
   // finds them ready.
   registerIpc()
   registerSettingsWindowIpc(process.argv[2])
+  registerCompanionIpc()
   void desktopLicenseService.initialize()
   startUpdater()
   startSmtc()
   startScreenshotWatch()
+  void startPhoneRemoteServer()
+  startNamedPipeServer({
+    applyAgentEvent,
+    applyCursorEvent,
+    resolvePendingAgent,
+    getAgentSessionsSnapshot,
+  })
   setupNotchWindows(createNotchWindow, STRIP_HEIGHT)
   applyShortcut()
   startTextScale()
@@ -211,6 +223,8 @@ app.on('window-all-closed', () => {
   stopScreenshotWatch()
   stopFullscreenWatch()
   stopShortcut()
+  stopNamedPipeServer()
+  stopPhoneRemoteServer()
   stopTextScale()
   app.quit()
 })

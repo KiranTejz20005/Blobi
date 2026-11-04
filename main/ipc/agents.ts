@@ -9,7 +9,9 @@ import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { scanFileAgents, getAgentTranscript } from './agentFiles'
+import { scanFileAgents, getAgentTranscript, getAgentDiffs } from './agentFiles'
+import { buildFileDiff } from '../../shared/diffEngine'
+import type { FileDiff } from '../../shared/types/diff'
 
 export const AGENTS_PORT = 47821
 const HOOK_URL = `http://127.0.0.1:${AGENTS_PORT}/hook`
@@ -61,9 +63,19 @@ interface Session {
   pending: Pending | null
   /** The repository the session is working in, when it is one. */
   git: GitState | null
+  diffs?: FileDiff[]
+  latestDiff?: FileDiff | null
 }
 
 const sessions = new Map<string, Session>()
+const sessionDiffs = new Map<string, FileDiff[]>()
+
+export const addSessionDiff = (sessionId: string, diff: FileDiff) => {
+  const list = sessionDiffs.get(sessionId) ?? []
+  list.unshift(diff)
+  if (list.length > 40) list.pop()
+  sessionDiffs.set(sessionId, list)
+}
 
 interface AgentChatMessage {
   id: string
@@ -87,7 +99,12 @@ const addSessionMessage = (sessionId: string, role: 'user' | 'assistant' | 'tool
   sessionMessages.set(sessionId, list)
 }
 
-const held = new Map<string, { res: ServerResponse; timer: NodeJS.Timeout }>()
+export interface AgentResponder {
+  reply: (body: object) => void
+  onClose?: (cb: () => void) => void
+}
+
+const held = new Map<string, { responder: AgentResponder; timer: NodeJS.Timeout }>()
 /** What each held request asked to run, so an answer can be handed back as part of it. */
 const heldInput = new Map<string, Record<string, unknown>>()
 
@@ -143,12 +160,38 @@ const snapshot = () =>
   [...sessions.values()]
     .filter((s) => Date.now() - s.updated < STALE_MS)
     // A session that stopped reporting mid-work (its terminal was closed) is not running.
-    .map((s) => (s.state === 'working' && !s.pending && s.source !== 'codex' && s.source !== 'antigravity' && Date.now() - s.updated > QUIET_MS ? { ...s, state: 'idle' as State } : s))
+    .map((s) => {
+      let dList = sessionDiffs.get(s.id) ?? []
+      if (!dList.length && s.source === 'antigravity') {
+        dList = getAgentDiffs(s.id)
+        if (dList.length) sessionDiffs.set(s.id, dList)
+      }
+      const baseSession =
+        s.state === 'working' && !s.pending && s.source !== 'codex' && s.source !== 'antigravity' && Date.now() - s.updated > QUIET_MS
+          ? { ...s, state: 'idle' as State }
+          : s
+      return {
+        ...baseSession,
+        diffs: dList,
+        latestDiff: dList[0] ?? null,
+      }
+    })
     .sort((a, b) => Number(!!b.pending) - Number(!!a.pending) || b.updated - a.updated)
+
+const broadcastListeners = new Set<(list: any[]) => void>()
+export const onAgentBroadcast = (cb: (list: any[]) => void) => {
+  broadcastListeners.add(cb)
+  return () => broadcastListeners.delete(cb)
+}
 
 const broadcast = () => {
   const list = snapshot()
   for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send('agents:update', list)
+  for (const cb of broadcastListeners) {
+    try {
+      cb(list)
+    } catch {}
+  }
 }
 
 const settle = (requestId: string, body: object) => {
@@ -156,16 +199,14 @@ const settle = (requestId: string, body: object) => {
   if (!entry) return
   clearTimeout(entry.timer)
   held.delete(requestId)
-  entry.res.writeHead(200, { 'Content-Type': 'application/json' })
-  entry.res.end(JSON.stringify(body))
+  entry.responder.reply(body)
 }
 
-const apply = (event: Record<string, any>, res: ServerResponse) => {
+const apply = (event: Record<string, any>, responder: AgentResponder) => {
   const id = String(event.session_id ?? '')
   const name = String(event.hook_event_name ?? '')
   const reply = (body: object = {}) => {
-    res.writeHead(200, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify(body))
+    responder.reply(body)
   }
   if (!id) return reply()
 
@@ -196,15 +237,22 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
       addSessionMessage(id, 'user', String(event.prompt ?? ''))
       break
     case 'PreToolUse':
-    case 'PostToolUse':
+    case 'PostToolUse': {
       // A tool running means any earlier request was answered in the terminal.
       session.state = 'working'
       session.pending = null
-      session.detail = `${event.tool_name ?? 'Working'} · ${summarise(String(event.tool_name ?? ''), event.tool_input)}`
+      const toolName = String(event.tool_name ?? '')
+      session.detail = `${toolName || 'Working'} · ${summarise(toolName, event.tool_input)}`
+      const diff = buildFileDiff(toolName, event.tool_input as Record<string, unknown>, id)
+      if (diff) {
+        addSessionDiff(id, diff)
+        session.latestDiff = diff
+      }
       if (name === 'PreToolUse') {
-        addSessionMessage(id, 'tool', `${event.tool_name ?? 'Tool'}: ${summarise(String(event.tool_name ?? ''), event.tool_input)}`)
+        addSessionMessage(id, 'tool', diff ? `Edited ${diff.fileName} (+${diff.added} -${diff.removed})` : `${toolName || 'Tool'}: ${summarise(toolName, event.tool_input)}`)
       }
       break
+    }
     case 'Notification':
       session.state = 'waiting'
       session.detail = clip(event.message) || 'Needs your attention'
@@ -225,9 +273,9 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
       session.pending = { id: requestId, tool, summary: questions?.[0]?.question ?? summarise(tool, event.tool_input), questions }
       session.detail = questions ? 'Has a question' : `Wants to use ${tool}`
       heldInput.set(requestId, (event.tool_input as Record<string, unknown> | undefined) ?? {})
-      held.set(requestId, { res, timer: setTimeout(() => settle(requestId, {}), HOLD_MS) })
+      held.set(requestId, { responder, timer: setTimeout(() => settle(requestId, {}), HOLD_MS) })
       // If Claude Code gives up first (its own timeout, or the user answered in the terminal), forget it.
-      res.on('close', () => {
+      responder.onClose?.(() => {
         if (!held.has(requestId)) return
         clearTimeout(held.get(requestId)!.timer)
         held.delete(requestId)
@@ -246,10 +294,9 @@ const apply = (event: Record<string, any>, res: ServerResponse) => {
 }
 
 /** A Cursor hook event. Cursor names the session `conversation_id` and its folders `workspace_roots`. */
-const applyCursor = (event: Record<string, any>, res: ServerResponse) => {
+const applyCursor = (event: Record<string, any>, responder: AgentResponder) => {
   // Never block Cursor: every reply lets it carry on.
-  res.writeHead(200, { 'Content-Type': 'application/json' })
-  res.end(JSON.stringify({ continue: true, permission: 'allow' }))
+  responder.reply({ continue: true, permission: 'allow' })
   const raw = String(event.conversation_id ?? event.session_id ?? '')
   if (!raw) return
   const id = `cursor:${raw}`
@@ -429,6 +476,14 @@ const disconnect = () => {
 }
 
 export function registerAgentsIpc() {
+  const httpResponder = (res: ServerResponse): AgentResponder => ({
+    reply: (body) => {
+      if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(body))
+    },
+    onClose: (cb) => res.on('close', cb),
+  })
+
   const server = createServer((req, res) => {
     if (req.method !== 'POST' || (req.url !== '/hook' && req.url !== '/cursor')) {
       res.writeHead(404).end()
@@ -442,8 +497,9 @@ export function registerAgentsIpc() {
     req.on('end', () => {
       try {
         const event = JSON.parse(body)
-        if (req.url === '/cursor') applyCursor(event, res)
-        else apply(event, res)
+        const resp = httpResponder(res)
+        if (req.url === '/cursor') applyCursor(event, resp)
+        else apply(event, resp)
       } catch {
         res.writeHead(400).end()
       }
@@ -509,15 +565,12 @@ export function registerAgentsIpc() {
         held.delete(reqId)
         const input = heldInput.get(reqId)
         heldInput.delete(reqId)
-        entry.res.writeHead(200, { 'Content-Type': 'application/json' })
-        entry.res.end(
-          JSON.stringify({
-            hookSpecificOutput: {
-              hookEventName: 'PermissionRequest',
-              decision: { behavior: 'allow', updatedInput: { ...(input ?? {}), prompt: clean, answer: clean } },
-            },
-          }),
-        )
+        entry.responder.reply({
+          hookSpecificOutput: {
+            hookEventName: 'PermissionRequest',
+            decision: { behavior: 'allow', updatedInput: { ...(input ?? {}), prompt: clean, answer: clean } },
+          },
+        })
         const session = sessions.get(sessionId)
         if (session) {
           session.pending = null
@@ -568,4 +621,71 @@ export function registerAgentsIpc() {
     for (const s of sessions.values()) if (s.pending?.id === requestId) (s.pending = null), (s.state = 'working')
     broadcast()
   })
+
+  ipcMain.handle('agents:get-diffs', (_event, sessionId: unknown) => {
+    if (typeof sessionId !== 'string') return []
+    const fromMem = sessionDiffs.get(sessionId)
+    if (fromMem && fromMem.length) return fromMem
+    if (sessionId.startsWith('antigravity:')) {
+      const fileDiffs = getAgentDiffs(sessionId)
+      if (fileDiffs.length) sessionDiffs.set(sessionId, fileDiffs)
+      return fileDiffs
+    }
+    return []
+  })
+
+  ipcMain.handle('agents:open-diff-file', async (_event, filePath: unknown, line?: unknown) => {
+    if (typeof filePath !== 'string' || !filePath) return false
+    const lineNum = typeof line === 'number' ? line : undefined
+    const target = lineNum ? `${filePath}:${lineNum}` : filePath
+    execFile('code', ['-g', target], { windowsHide: true }, (err) => {
+      if (err) {
+        import('electron').then(({ shell }) => shell.openPath(filePath))
+      }
+    })
+    return true
+  })
 }
+
+export const applyAgentEvent = (event: Record<string, any>, responder: AgentResponder) => {
+  apply(event, responder)
+}
+
+export const applyCursorEvent = (event: Record<string, any>, responder: AgentResponder) => {
+  applyCursor(event, responder)
+}
+
+export const resolvePendingAgent = (
+  sessionId: string,
+  decision: 'allow' | 'deny',
+  responseInput?: Record<string, unknown>,
+): boolean => {
+  for (const [reqId, entry] of held.entries()) {
+    if (reqId.startsWith(`${sessionId}:`) || reqId === sessionId) {
+      clearTimeout(entry.timer)
+      held.delete(reqId)
+      const input = heldInput.get(reqId)
+      heldInput.delete(reqId)
+      entry.responder.reply({
+        hookSpecificOutput: {
+          hookEventName: 'PermissionRequest',
+          decision: {
+            behavior: decision,
+            updatedInput: responseInput ?? input ?? {},
+          },
+        },
+      })
+      const session = sessions.get(sessionId)
+      if (session) {
+        session.pending = null
+        session.state = decision === 'allow' ? 'working' : 'idle'
+      }
+      broadcast()
+      return true
+    }
+  }
+  return false
+}
+
+export const getAgentSessionsSnapshot = () => snapshot()
+
