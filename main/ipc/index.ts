@@ -22,6 +22,7 @@ import { registerClipboardIpc } from './clipboard'
 import { registerActivityIpc } from './activity'
 import { registerLyricsIpc } from './lyrics'
 import { registerLicenseIpc } from './license'
+import { registerGitHubIpc } from './github'
 
 export function registerIpc() {
   registerStoreIpc()
@@ -48,5 +49,6 @@ export function registerIpc() {
   registerActivityIpc()
   registerLyricsIpc()
   registerLicenseIpc()
+  registerGitHubIpc()
 }
 
