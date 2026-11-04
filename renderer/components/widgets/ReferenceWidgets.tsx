@@ -303,13 +303,19 @@ export const TogglesBar: React.FC<{ wifi: PrivacyState['wifi']; bluetooth: Bluet
             type="button"
             aria-label={item.label}
             title={item.label}
-            whileTap={{ scale: 0.88 }}
+            whileTap={{ scale: 0.9 }}
             onClick={(event) => {
               stop(event)
               control(item.id)
             }}
-            className="grid h-[40px] w-[40px] place-items-center rounded-full border-2"
-            style={{ borderColor: item.on ? item.color : '#3a3a3c', color: item.on ? item.color : '#AEAEB2', background: item.on ? `${item.color}1f` : 'transparent' }}
+            className={`grid h-[40px] w-[40px] place-items-center rounded-full transition-all duration-150 ${
+              item.on
+                ? 'text-white border border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.35)]'
+                : 'bg-white/[0.08] hover:bg-white/[0.14] text-white/55 hover:text-white border border-white/[0.06]'
+            }`}
+            style={{
+              backgroundColor: item.on ? item.color : undefined,
+            }}
           >
             {item.icon}
           </motion.button>

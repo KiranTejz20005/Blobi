@@ -7,6 +7,7 @@ import { glide } from '../../lib/motion'
 import { span } from '../../lib/widgets'
 import { formatScreenTime, useScreenReport } from '../../hooks/useScreenTime'
 import { Bar } from './ReferenceWidgets'
+import { AppleSlider } from '../ui/AppleSlider'
 
 const spring = { type: 'spring' as const, stiffness: 420, damping: 36 }
 
@@ -96,23 +97,14 @@ export const VolumeBar: React.FC = () => {
         <Round label={volume?.muted ? 'Unmute' : 'Mute'} size={28} tone="dark" disabled={!ready} onPress={toggleMute}>
           <Icon size={14} strokeWidth={2.2} />
         </Round>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={1}
+        <AppleSlider
+          value={level}
           disabled={!ready}
-          aria-label="Volume"
-          value={Math.round(level * 100)}
-          data-no-drag
-          onChange={(event) => setDrag(Number(event.target.value) / 100)}
-          onPointerUp={() => {
-            if (drag !== null) void set(drag).then(() => setDrag(null))
+          ariaLabel="Volume"
+          onChange={(v) => setDrag(v)}
+          onCommit={(v) => {
+            void set(v).then(() => setDrag(null))
           }}
-          onKeyUp={() => {
-            if (drag !== null) void set(drag).then(() => setDrag(null))
-          }}
-          className="h-[6px] min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-white disabled:opacity-40"
         />
         <span className="w-[34px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-white/80">{ready ? `${Math.round(level * 100)}%` : '–'}</span>
       </div>

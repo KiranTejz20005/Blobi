@@ -11,11 +11,11 @@ export const TILE_GAP = 10
  * edge, no glass. Thin is the plain card; tinted is a shade lighter, for a card
  * with its own colour under it (the companion).
  */
-const solid = (hex: string) => `linear-gradient(${hex}, ${hex})`
-const THIN = solid('#18181a')
-const THIN_HOVER = solid('#212123')
-const TINTED = solid('#1c1c1e')
-const TINTED_HOVER = solid('#252527')
+const solid = (varName: string, fallback: string) => `linear-gradient(var(${varName}, ${fallback}), var(${varName}, ${fallback}))`
+const THIN = solid('--card-bg', '#18181a')
+const THIN_HOVER = solid('--card-hover', '#212123')
+const TINTED = solid('--card-bg-tint', '#1c1c1e')
+const TINTED_HOVER = solid('--card-hover-tint', '#252527')
 
 const spring = body
 
@@ -85,7 +85,7 @@ export const Tile: React.FC<TileProps> = ({ width, height = TILE, glow, tinted, 
       initial={{ opacity: 0, scale: 0.94, y: 6 }}
       animate={{ width, opacity: 1, scale: 1, y: 0 }}
       transition={{ ...spring, opacity: { duration: 0.18 } }}
-      className={`squircle shrink-0 ${clip ? 'overflow-hidden' : 'overflow-visible'} rounded-card p-3.5 text-left ${alone ? 'relative' : 'frost'}
+      className={`squircle shrink-0 ${clip ? 'overflow-hidden' : 'overflow-visible'} rounded-card p-3.5 text-left border border-[var(--card-border,rgba(255,255,255,0.08))] ${alone ? 'relative' : 'frost'}
                   ${onClick ? 'cursor-pointer' : ''} ${className}`}
       style={{ height, background: face, transition: 'background 200ms ease' }}
     >

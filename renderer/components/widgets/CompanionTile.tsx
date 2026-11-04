@@ -704,7 +704,7 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
   const night = hour >= 22 || hour < 6
   const asleep = mode === 'time' ? night : sleeps === 'time' ? hour >= 23 || hour < 6 : sleeps === 'idle' ? idle : false
   // Waking is a moment: it stretches into life when the morning comes.
-  const bursting = useBurst([track, done, timer.isRunning, timer.finished, mode === 'time' && !night])
+  const bursting = useBurst([track, done, timer.finished, mode === 'time' && !night])
   const state = bursting ? 'working' : asleep ? 'sleeping' : 'default'
   /** The companion's own colour: every mode wears it. */
   const accent = avatar === 'photo' ? '#ffffff' : companionColor(avatar)

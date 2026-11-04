@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
-import { useAgents, useFinishedAgent } from '../hooks/useAgents'
+import { useAgents, useFinishedAgent, type AgentSession } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
 import { NotchChassis, CHROME_X, CHROME_Y, PAD } from '../components/notch/NotchChassis'
 import { AmbientVideo } from '../components/notch/AmbientVideo'
@@ -11,6 +11,7 @@ import { SatelliteView } from '../components/notch/Satellite'
 import type { ActivityEvent } from '../lib/activity'
 import { ViewRail, RailButton, type ViewDefinition } from '../components/notch/ViewSwitcher'
 import { SettingsPanel, BOTS, DEFAULT_SETTINGS, DOCK_SCALE, SETTINGS_PANE, type Settings } from '../components/widgets/SettingsPanel'
+import { applyTheme } from '../lib/themes'
 import { DeskView, DESK_WIDTH, DESK_HEIGHT } from '../components/widgets/DeskView'
 import { AppsRow } from '../components/widgets/AppsRow'
 import { useFocusLog } from '../hooks/useFocusLog'
@@ -19,6 +20,8 @@ import { CaptureView, CAPTURE_HEIGHT, CAPTURE_WIDTH } from '../components/widget
 import { DoneView, DONE_HEIGHT, DONE_WIDTH } from '../components/widgets/DoneView'
 import { ReminderView, REMINDER_HEIGHT, REMINDER_WIDTH } from '../components/widgets/ReminderView'
 import { AgentAskView, AGENT_ASK_WIDTH, agentAskHeight } from '../components/widgets/AgentAskView'
+import { AgentChatView, AGENT_CHAT_WIDTH, AGENT_CHAT_HEIGHT } from '../components/widgets/AgentChatView'
+import { ClaudeGlyph, ASKING } from '../components/ui/ClaudeGlyph'
 import { useReminders, type Reminder } from '../hooks/useReminders'
 import type { FileItem } from '../hooks/useFiles'
 import { companionColor } from '../components/ui/Companion'
@@ -59,6 +62,7 @@ const VIEWS: ViewDefinition[] = [
 const SIZES: Record<string, { width: number; height: number }> = {
   desk: { width: DESK_WIDTH, height: DESK_HEIGHT },
   settings: { width: CHROME_X + 620, height: CHROME_Y + SETTINGS_PANE },
+  'agent-chat': { width: AGENT_CHAT_WIDTH, height: CHROME_Y + AGENT_CHAT_HEIGHT },
 }
 
 /** How far a left- or right-aligned notch sits from the screen's edge; its curved ears need the room. */
@@ -98,6 +102,7 @@ export default function HomePage() {
   const focusLog = useFocusLog(timer)
   const stopwatch = useStopwatch()
   const [view, setView] = useState('glance')
+  const [activeChatSession, setActiveChatSession] = useState<AgentSession | null>(null)
   const [editingHome, setEditingHome] = useState(false)
   const { sessions: agentSessions, decide: decideAgent } = useAgents()
   const stageRef = useRef<HTMLDivElement>(null)
@@ -333,11 +338,18 @@ export default function HomePage() {
   const wasRunning = useRef(false)
   useEffect(() => {
     if (!notchOpen.current && warm.current) {
-      if (timer.isRunning && !wasRunning.current) show({ kind: 'focus', name: 'Focus', detail: 'On' })
-      else if (!timer.isRunning && wasRunning.current) show({ kind: 'focus-off', name: 'Focus' })
+      if (timer.isRunning && !wasRunning.current) {
+        show({ kind: 'focus', name: 'Focus', detail: 'On' })
+      } else if (!timer.isRunning && wasRunning.current) {
+        // Paused timer has remainingMs > 0 and is not finished.
+        // Do NOT show the "Focus Off" banner when paused!
+        if (timer.remainingMs === 0 || timer.finished) {
+          show({ kind: 'focus-off', name: 'Focus' })
+        }
+      }
     }
     wasRunning.current = timer.isRunning
-  }, [timer.isRunning])
+  }, [timer.isRunning, timer.remainingMs, timer.finished])
 
   // The speakers: the closed bar answers a volume key or a mute with the level, as the Island does.
   // Read while closed only; the helper behind it is one persistent process, so a poll is a line, not a launch.
@@ -428,6 +440,10 @@ export default function HomePage() {
   }, [])
 
   useEffect(() => onStoreChange<Settings>('settings', setSettings), [])
+
+  useEffect(() => {
+    applyTheme(settings.theme)
+  }, [settings.theme])
 
   // Screen time comes from DeskTime; without it installed the option stays off.
   const screenTime = useScreenTime(
@@ -607,7 +623,23 @@ export default function HomePage() {
         avatar={showCompanion ? settings.avatar : null}
       />
     ),
-    agentCircle && <SatelliteView key="agents" kind="agents" side={agentSide} timer={timer} minutes={settings.focusMinutes ?? 25} agents={shownAgents} justFinished={finishedAgent} onDecide={decideAgent} onAsk={askAgain} />,
+    agentCircle && (
+      <SatelliteView
+        key="agents"
+        kind="agents"
+        side={agentSide}
+        timer={timer}
+        minutes={settings.focusMinutes ?? 25}
+        agents={shownAgents}
+        justFinished={finishedAgent}
+        onDecide={decideAgent}
+        onAsk={askAgain}
+        onOpenChat={(session) => {
+          setActiveChatSession(session)
+          setView('agent-chat')
+        }}
+      />
+    ),
   ]
   const circlesOn = (side: 'left' | 'right') => {
     const on = [live.side && roomSide === side && circles[0], agentCircle && agentSide === side && circles[1]].filter(Boolean)
@@ -731,6 +763,8 @@ export default function HomePage() {
         ? { width: shelfWidth(shelfCount), height: CHROME_Y + SHELF_HEIGHT }
         : view === 'desk'
           ? { width: DESK_WIDTH, height: DESK_HEIGHT }
+        : view === 'agent-chat'
+          ? { width: AGENT_CHAT_WIDTH, height: CHROME_Y + AGENT_CHAT_HEIGHT }
         : view === 'capture'
           ? { width: CAPTURE_WIDTH, height: CHROME_Y + CAPTURE_HEIGHT }
           : view === 'done'
@@ -745,7 +779,7 @@ export default function HomePage() {
     return (
       <React.Fragment>
         <Head>
-          <title>NotchForYou</title>
+          <title>Blobi</title>
         </Head>
       </React.Fragment>
     )
@@ -754,7 +788,7 @@ export default function HomePage() {
   return (
     <React.Fragment>
       <Head>
-        <title>NotchForYou</title>
+        <title>Blobi</title>
       </Head>
       <div
         className={`w-full h-full flex items-start pointer-events-none ${align === 'left' ? 'justify-start' : align === 'right' ? 'justify-end' : 'justify-center'}`}
@@ -772,7 +806,7 @@ export default function HomePage() {
             expandedWidth={size.width}
             expandedHeight={size.height}
             dockSide={dockSideNow}
-            keepOpen={holdOpen}
+            keepOpen={holdOpen || view === 'agent-chat'}
             closedWidth={moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
             satellitesLeft={circlesOn('left')}
             satellitesRight={circlesOn('right')}
@@ -795,6 +829,23 @@ export default function HomePage() {
             rail={view === 'capture' || view === 'done' || view === 'reminder' || view === 'agent' ? undefined : 
               <>
                 <ViewRail views={shownViews} active={view} onChange={setView} />
+                {shownAgents.length > 0 && (
+                  <RailButton
+                    label="Agent chat"
+                    active={view === 'agent-chat'}
+                    layoutId="rail-agent-chat"
+                    onClick={() => {
+                      if (view === 'agent-chat') {
+                        setView('glance')
+                      } else {
+                        setActiveChatSession(shownAgents[0] ?? null)
+                        setView('agent-chat')
+                      }
+                    }}
+                  >
+                    <ClaudeGlyph size={16} state={shownAgents.some((a) => a.state === 'waiting') ? 'asking' : 'working'} color={shownAgents.some((a) => a.state === 'waiting') ? ASKING : undefined} />
+                  </RailButton>
+                )}
                 {view === 'glance' && (
                   <RailButton label={editing ? 'Done editing Home' : 'Edit Home'} active={editing} layoutId="rail-edit" onClick={() => setEditingHome((e) => !e)}>
                     {editing ? <CheckIcon /> : <PencilIcon />}
@@ -804,7 +855,10 @@ export default function HomePage() {
                   label="Settings"
                   active={view === 'settings'}
                   layoutId="rail-settings"
-                  onClick={() => setView((current) => (current === 'settings' ? 'glance' : 'settings'))}
+                  onClick={() => {
+                    void window.bridge?.invoke('settings:open')
+                    if (view === 'settings') setView('glance')
+                  }}
                 >
                   <SettingsIcon />
                 </RailButton>
@@ -850,6 +904,14 @@ export default function HomePage() {
                         reminders.remove(ringing.id)
                         endRing()
                       }}
+                    />
+                  )  : view === 'agent-chat' ? (
+                    <AgentChatView
+                      session={activeChatSession || shownAgents[0] || null}
+                      sessions={shownAgents}
+                      onSelectSession={(s) => setActiveChatSession(s)}
+                      onBack={() => setView('glance')}
+                      onDecide={(id, allow, answers) => decideAgent(id, allow, answers)}
                     />
                   ) : view === 'agent' && askShown ? (
                     <AgentAskView

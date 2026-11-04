@@ -88,12 +88,12 @@ interface NotchChassisProps {
 /** The little inverted corners where the notch meets the screen's edge, and
  *  the dock and apps tray: the surface's own colour, solid. */
 const CORNER_FILLS: Record<NotchStyle, string> = {
-  black: '#0b0b0d',
+  black: '#000000',
   glass: 'rgb(20, 20, 24)',
 }
 
 /** How far the curves at the notch's top corners reach out along the screen's edge. */
-const EAR = 8
+const EAR = 10
 
 /**
  * One of the two small curves where the notch meets the top of the screen,
@@ -103,22 +103,52 @@ const EAR = 8
  */
 const Ear: React.FC<{ side: 'left' | 'right'; notchStyle: NotchStyle }> = ({ side, notchStyle }) => {
   const ref = useRef<HTMLDivElement>(null)
+  const isLeft = side === 'left'
+  const width = EAR + 1
+  const height = EAR
+  const fill = notchStyle === 'black' ? 'var(--notch-ear, #000000)' : CORNER_FILLS[notchStyle]
+  const clipId = `ear-clip-${side}`
+
+  // Apple continuous curvature (cubic bezier approximating squircle flare):
+  // Left ear: connects horizontal bezel at (0, 0) to vertical notch wall at (EAR, EAR)
+  // Right ear: connects horizontal bezel at (width, 0) to vertical notch wall at (1, EAR)
+  const pathD = isLeft
+    ? `M 0 0 L ${width} 0 L ${width} ${height} L ${EAR} ${height} C ${EAR} ${height * 0.45} ${EAR * 0.45} 0 0 0 Z`
+    : `M 0 0 L ${width} 0 C ${width - EAR * 0.45} 0 1 ${height * 0.45} 1 ${height} L 0 ${height} Z`
+
   return (
     <div
       ref={ref}
       aria-hidden
-      className="pointer-events-none absolute top-0 isolate"
+      className="pointer-events-none absolute top-0 isolate z-10"
       style={{
-        width: EAR,
-        height: EAR,
+        width,
+        height,
         [side]: -EAR,
-        background: notchStyle === 'black' ? CORNER_FILLS.black : CORNER_FILLS[notchStyle],
-        // Everything but a quarter circle at the corner away from the notch:
-        // a concave curve from the screen's edge down into the notch's side.
-        maskImage: `radial-gradient(circle at ${side === 'left' ? '0' : '100%'} 100%, transparent ${EAR}px, black ${EAR + 0.5}px)`,
       }}
     >
-      {notchStyle !== 'black' && <Backdrop kind={notchStyle} host={ref} />}
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        width={width}
+        height={height}
+        className="absolute inset-0 block overflow-visible"
+        aria-hidden
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <path d={pathD} />
+          </clipPath>
+        </defs>
+        <path d={pathD} fill={fill} />
+      </svg>
+      {notchStyle !== 'black' && (
+        <div
+          className="absolute inset-0 overflow-hidden"
+          style={{ clipPath: `url(#${clipId})`, WebkitClipPath: `url(#${clipId})` }}
+        >
+          <Backdrop kind={notchStyle} host={ref} />
+        </div>
+      )}
     </div>
   )
 }
@@ -209,11 +239,11 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   }, [isOpen])
 
   // Resolved after mount so server-rendered markup and the client agree.
-  const [radius, setRadius] = useState({ closed: 11, open: 26 })
+  const [radius, setRadius] = useState({ closed: 15, open: 36 })
   useEffect(() => {
     setRadius({
-      closed: radiusToken('--radius-notch-closed', 11),
-      open: radiusToken('--radius-notch-open', 26),
+      closed: radiusToken('--radius-notch-closed', 15),
+      open: radiusToken('--radius-notch-open', 36),
     })
   }, [])
 
@@ -357,9 +387,9 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
         transition={{ ...spring, delay: 0.06 }}
         className={`pointer-events-auto relative isolate border ${side === 'bottom' ? 'rounded-[12px] px-3 py-1' : 'rounded-b-[12px] border-t-0 px-1 pb-1.5 pt-2'} ${
-          notchStyle === 'black' ? 'bg-[#0b0b0d] border-white/[0.07]' : 'border-white/[0.1]'
+          notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)] border-[var(--card-border,rgba(255,255,255,0.08))]' : 'border-white/[0.1]'
         }`}
-        style={notchStyle === 'black' ? undefined : { background: CORNER_FILLS[notchStyle] }}
+        style={{ background: notchStyle === 'black' ? 'var(--notch-bg, #000000)' : CORNER_FILLS[notchStyle] }}
       >
         {notchStyle !== 'black' && <Backdrop kind={notchStyle} host={ref} />}
         {below}
@@ -415,12 +445,12 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         }}
         transition={spring}
         className={`squircle relative isolate w-full h-full text-white overflow-hidden flex flex-col
-                   transition-colors duration-300 ${notchStyle === 'black' ? 'bg-[#0b0b0d]' : ''}`}
+                   transition-colors duration-300 ${notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)]' : ''}`}
         style={{
           borderTopLeftRadius: 0,
           borderTopRightRadius: 0,
           willChange: 'border-radius',
-          ...(notchStyle === 'black' ? {} : { background: CORNER_FILLS[notchStyle] }),
+          background: notchStyle === 'black' ? 'var(--notch-bg, #000000)' : CORNER_FILLS[notchStyle],
         }}
       >
         {/* Glass: what the surface shows through, open or closed. */}
@@ -490,10 +520,10 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                   transition={{ ...spring, delay: 0.04 }}
                   style={{
                     transformOrigin: 'top center',
-                    ...(notchStyle === 'black' ? {} : { background: CORNER_FILLS[notchStyle] }),
+                    ...({ background: CORNER_FILLS[notchStyle] }),
                   }}
                   className={`pointer-events-auto relative isolate flex items-center gap-[3px] border h-[calc(var(--dock-btn,24px)_+_8px)] rounded-full px-1 ${
-                    notchStyle === 'black' ? 'bg-[#0b0b0d] border-white/[0.08]' : 'border-white/[0.1]'
+                    notchStyle === 'black' ? 'bg-black border-white/[0.08]' : 'border-white/[0.1]'
                   }`}
                 >
                   {notchStyle !== 'black' && <Backdrop kind={notchStyle} host={railBottomRef} />}
@@ -540,10 +570,10 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                 transition={{ ...spring, delay: 0.04 }}
                 style={{
                   transformOrigin: side === 'right' ? 'top left' : 'top right',
-                  ...(notchStyle === 'black' ? {} : { background: CORNER_FILLS[notchStyle] }),
+                  ...({ background: CORNER_FILLS[notchStyle] }),
                 }}
-                className={`pointer-events-auto relative isolate flex flex-col items-center gap-[3px] border w-[calc(var(--dock-btn,24px)_+_8px)] rounded-b-[16px] border-t-0 px-1 pb-1 pt-1.5 ${
-                  notchStyle === 'black' ? 'bg-[#0b0b0d] border-white/[0.08]' : 'border-white/[0.1]'
+                className={`pointer-events-auto relative isolate flex flex-col items-center gap-[3px] border w-[calc(var(--dock-btn,24px)_+_8px)] rounded-b-[18px] border-t-0 px-1 pb-1 pt-1.5 ${
+                  notchStyle === 'black' ? 'bg-black border-white/[0.08]' : 'border-white/[0.1]'
                 }`}
               >
                 {notchStyle !== 'black' && <Backdrop kind={notchStyle} host={side === 'left' ? railLeftRef : railRightRef} />}

@@ -3,9 +3,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type BotAvatarType } from 'bot-avatars'
 import { Companion } from '../ui/Companion'
 import { PAL_TYPES, type PalType } from '../../lib/pals'
-import { Activity, Bot, ChevronDown, ImagePlus, Layers, ListTodo, Music, Sparkles, Terminal } from 'lucide-react'
+import { Activity, Bot, ChevronDown, Crown, ImagePlus, Layers, ListTodo, Music, Sparkles, Terminal } from 'lucide-react'
 import { CompanionIcon, HeartIcon, HomeIcon, HourglassIcon, LookIcon, SettingsIcon, WidgetsIcon } from '../ui/DockIcons'
 import { ScreenTimePanel } from './ScreenTimePanel'
+import { AccountPanel } from './AccountPanel'
 import { CompanionHero, HomePreview } from './SettingsPreview'
 import { usePhoto } from '../../hooks/usePhoto'
 import type { Place } from '../../hooks/useWeather'
@@ -17,6 +18,7 @@ import { cardCount, MAX_CARDS } from '../../lib/glance'
 import type { DockSide } from '../notch/ViewSwitcher'
 import type { AppsSide, DeskApps } from './AppsRow'
 import { COMPANION_MODES, COMPANION_SLEEPS, type CompanionMode, type CompanionSleeps } from './CompanionTile'
+import { THEME_LIST, applyTheme, type ThemeId } from '../../lib/themes'
 
 const spring = { type: 'spring' as const, stiffness: 420, damping: 34 }
 
@@ -33,9 +35,11 @@ export type NotchAlign = 'left' | 'center' | 'right'
 export type Avatar = BotAvatarType | PalType | 'photo'
 
 /** The settings a layout file carries: what is on Home and in what order. Nothing personal. */
-const LAYOUT_KEYS = ['homeWidgets', 'cardOrder', 'widgetOrder', 'showAvatar', 'showMusic', 'showTasks', 'showStatus', 'showStack', 'showFocus', 'showAiUsage', 'worldClocks', 'collapsedRight'] as const satisfies readonly (keyof Settings)[]
+const LAYOUT_KEYS = ['theme', 'homeWidgets', 'cardOrder', 'widgetOrder', 'showAvatar', 'showMusic', 'showTasks', 'showStatus', 'showStack', 'showFocus', 'showAiUsage', 'worldClocks', 'collapsedRight'] as const satisfies readonly (keyof Settings)[]
 
 export interface Settings {
+  /** The theme palette: Catppuccin, Tokyo Night, Nord, Dracula, Rosé Pine, Apple Dark. */
+  theme?: ThemeId
   /** What the glance shows. */
   showMusic: boolean
   showTasks: boolean
@@ -120,6 +124,7 @@ export type DockSize = 'default' | 'large' | 'larger'
 export const DOCK_SCALE: Record<DockSize, number> = { default: 1, large: 1.25, larger: 1.5 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  theme: 'apple-dark',
   showMusic: true,
   showTasks: true,
   showAvatar: true,
@@ -189,7 +194,9 @@ const Switch: React.FC<{ on: boolean; disabled?: boolean; onChange: (on: boolean
       onChange(!on)
     }}
     whileTap="press"
-    className={`relative h-[24px] w-[40px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-35 ${on ? 'bg-ios-green shadow-[0_0_14px_-2px_var(--color-ios-green)]' : 'bg-white/[0.16]'}`}
+    className={`relative h-[24px] w-[40px] shrink-0 rounded-full transition-all duration-200 outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 disabled:opacity-35 ${
+      on ? 'bg-ios-green shadow-[0_0_12px_rgba(52,199,89,0.35)]' : 'bg-white/[0.16] hover:bg-white/[0.22]'
+    }`}
   >
     <motion.span
       layout
@@ -220,7 +227,7 @@ function Segmented<T extends string>({
   disabledTitle?: string
 }) {
   return (
-    <div className="flex shrink-0 rounded-[9px] bg-white/[0.07] p-[2px]">
+    <div className="flex shrink-0 rounded-[9px] bg-white/[0.08] p-[2px] shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]">
       {options.map((option) => {
         const on = option.id === value
         const off = disabled.includes(option.id)
@@ -235,10 +242,10 @@ function Segmented<T extends string>({
               halt(event)
               onChange(option.id)
             }}
-            className="relative h-[22px] whitespace-nowrap px-2.5 text-[11px] font-medium disabled:cursor-default disabled:opacity-25"
+            className="relative h-[24px] whitespace-nowrap rounded-[7px] px-2.5 text-[11.5px] font-medium outline-none transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] disabled:cursor-default disabled:opacity-30"
           >
-            {on && <motion.span layoutId={`seg-${id}`} transition={spring} className="absolute inset-0 rounded-[7px] bg-[#636366] shadow-[0_1px_3px_rgba(0,0,0,0.35)]" />}
-            <span className={`relative transition-colors ${on ? 'text-white' : 'text-white/50 hover:text-white/75'}`}>{option.label}</span>
+            {on && <motion.span layoutId={`seg-${id}`} transition={spring} className="absolute inset-0 rounded-[7px] bg-[#5a5a5e] shadow-[0_1px_3px_rgba(0,0,0,0.35)]" />}
+            <span className={`relative transition-colors ${on ? 'font-semibold text-white' : 'text-white/60 hover:text-white/85'}`}>{option.label}</span>
           </button>
         )
       })}
@@ -252,7 +259,7 @@ const Chips: React.FC<{ options: { id: string; label: string; disabled?: boolean
   value,
   onToggle,
 }) => (
-  <div className="flex flex-wrap gap-1">
+  <div className="flex flex-wrap gap-1.5">
     {options.map((option) => {
       const on = value.includes(option.id)
       return (
@@ -266,8 +273,8 @@ const Chips: React.FC<{ options: { id: string; label: string; disabled?: boolean
             halt(event)
             onToggle(option.id)
           }}
-          className={`h-[22px] rounded-full px-2.5 text-[11px] font-medium transition-colors disabled:opacity-30 ${
-            on ? 'bg-white text-black' : 'bg-white/[0.07] text-white/55 hover:text-white'
+          className={`h-[24px] rounded-full px-3 text-[11px] font-medium transition-all outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1 disabled:opacity-30 ${
+            on ? 'bg-white font-semibold text-black shadow-[0_1px_4px_rgba(0,0,0,0.3)]' : 'bg-white/[0.08] text-white/65 hover:bg-white/[0.14] hover:text-white'
           }`}
         >
           {option.label}
@@ -279,26 +286,26 @@ const Chips: React.FC<{ options: { id: string; label: string; disabled?: boolean
 
 /** One setting: what it is, a line on what it does, and its control. An icon gives it a tinted tile, as in Settings on iOS. */
 const Row: React.FC<{ title: string; detail?: string; children?: React.ReactNode; below?: React.ReactNode; icon?: React.ReactNode; tint?: string }> = ({ title, detail, children, below, icon, tint = 'bg-ios-gray' }) => (
-  <div className="px-3.5 py-3">
-    <div className="flex min-h-[24px] items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-2.5">
-        {icon && <span className={`squircle grid h-[24px] w-[24px] shrink-0 place-items-center rounded-[7px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${tint}`}>{icon}</span>}
+  <div className="px-4 py-3.5 transition-colors hover:bg-white/[0.015]">
+    <div className="flex min-h-[26px] items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        {icon && <span className={`squircle grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[8px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_1px_3px_rgba(0,0,0,0.3)] ${tint}`}>{icon}</span>}
         <div className="min-w-0">
           <div className="text-[13px] font-medium text-white/95">{title}</div>
-          {detail && <div className="mt-0.5 text-[11.5px] leading-snug text-white/50">{detail}</div>}
+          {detail && <div className="mt-0.5 text-[12px] leading-snug text-white/65">{detail}</div>}
         </div>
       </div>
       {children}
     </div>
-    {below && <div className="mt-2.5">{below}</div>}
+    {below && <div className="mt-3">{below}</div>}
   </div>
 )
 
 /** Rows grouped on one card, hairlines between them, the way iOS groups settings. */
 const Group: React.FC<{ children: React.ReactNode; note?: string }> = ({ children, note }) => (
   <div className="mb-4">
-    <div className="squircle divide-y divide-white/[0.06] overflow-hidden rounded-[16px] bg-white/[0.065] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),0_8px_24px_-16px_rgba(0,0,0,0.8)]">{children}</div>
-    {note && <p className="mt-1.5 px-3.5 text-[11.5px] leading-snug text-white/50">{note}</p>}
+    <div className="squircle divide-y divide-white/[0.06] overflow-hidden rounded-[16px] bg-[#141417]/85 border border-white/[0.08] shadow-[0_4px_20px_-8px_rgba(0,0,0,0.6)] backdrop-blur-md">{children}</div>
+    {note && <p className="mt-2 px-3.5 text-[11.5px] leading-snug text-white/65">{note}</p>}
   </div>
 )
 
@@ -314,12 +321,24 @@ const More: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
           halt(event)
           setOpen((o) => !o)
         }}
-        className="squircle flex h-[32px] w-full items-center justify-between rounded-[14px] bg-white/[0.1] px-3 text-[12.5px] text-white/90 transition-colors hover:bg-white/[0.14]"
+        className="squircle flex h-[34px] w-full items-center justify-between rounded-[14px] bg-white/[0.08] px-3.5 text-[12.5px] font-medium text-white/90 transition-all hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1"
       >
-        {label}
-        <ChevronDown size={14} strokeWidth={2} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        <span>{label}</span>
+        <ChevronDown size={14} strokeWidth={2.2} className={`text-white/60 transition-transform duration-200 ${open ? 'rotate-180 text-white' : ''}`} />
       </button>
-      {open && <div className="mt-2">{children}</div>}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="mt-2.5">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -379,28 +398,30 @@ const CitySearch: React.FC<{ place?: Place | null; onPick: (place: Place) => voi
 // ── Sections ────────────────────────────────────────────────────────────────
 
 /** The blocks of settings; a sidebar section shows one or more of them. */
-type PartId = 'usage' | 'glance' | 'widgets' | 'companion' | 'closed' | 'apps' | 'tabs' | 'look' | 'general'
-type SectionId = 'usage' | 'notch' | 'widgets' | 'companion' | 'layout' | 'general'
+type PartId = 'account' | 'usage' | 'glance' | 'widgets' | 'companion' | 'closed' | 'apps' | 'tabs' | 'look' | 'general'
+type SectionId = 'account' | 'usage' | 'notch' | 'widgets' | 'companion' | 'layout' | 'general'
 
 /** Few sections, enough to take in at once, each with its coloured square as in
  *  System Settings. A block marked `more` stays folded until opened, so the page
  *  opens on what most people change. */
 const SECTIONS: { id: SectionId; label: string; blurb: string; tint: string; icon: React.ReactNode; parts: { id: PartId; title: string; more?: boolean }[] }[] = [
-  { id: 'notch', label: 'Home', blurb: 'What shows on Home and on the closed notch.', tint: 'bg-ios-blue', icon: <HomeIcon solid size={14} />, parts: [{ id: 'glance', title: 'Cards' }, { id: 'closed', title: 'Closed notch' }] },
-  { id: 'widgets', label: 'Widgets', blurb: 'Pick what lives on Home, and in what order.', tint: 'bg-ios-indigo', icon: <WidgetsIcon solid size={14} />, parts: [{ id: 'widgets', title: '' }] },
-  { id: 'companion', label: 'Companion', blurb: 'The little friend that lives in your notch.', tint: 'bg-ios-green', icon: <CompanionIcon solid size={14} />, parts: [{ id: 'companion', title: '' }] },
-  { id: 'layout', label: 'Look', blurb: 'How the notch looks, and where it sits.', tint: 'bg-ios-pink', icon: <LookIcon solid size={14} />, parts: [{ id: 'look', title: '' }, { id: 'tabs', title: 'Tabs', more: true }, { id: 'apps', title: 'Apps bar', more: true }] },
-  { id: 'usage', label: 'Screen time', blurb: 'How long you used this PC, and which apps.', tint: 'bg-ios-purple', icon: <HourglassIcon solid size={14} />, parts: [{ id: 'usage', title: '' }] },
-  { id: 'general', label: 'General', blurb: 'Startup, shortcuts, updates and your layout.', tint: 'bg-ios-gray', icon: <SettingsIcon solid size={14} />, parts: [{ id: 'general', title: '' }] },
+  { id: 'account', label: 'Account & Pro', blurb: 'Manage your lifetime Pro license and devices.', tint: 'bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] text-white shadow-[0_2px_8px_rgba(10,132,255,0.3)]', icon: <Crown size={14} strokeWidth={2.4} />, parts: [{ id: 'account', title: '' }] },
+  { id: 'notch', label: 'Home', blurb: 'What shows on Home and on the closed notch.', tint: 'bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] text-white shadow-[0_2px_8px_rgba(10,132,255,0.35)]', icon: <HomeIcon solid size={14} />, parts: [{ id: 'glance', title: 'Cards' }, { id: 'closed', title: 'Closed notch' }] },
+  { id: 'widgets', label: 'Widgets', blurb: 'Pick what lives on Home, and in what order.', tint: 'bg-gradient-to-tr from-[#5E5CE6] to-[#7D7AFF] text-white shadow-[0_2px_8px_rgba(94,92,230,0.35)]', icon: <WidgetsIcon solid size={14} />, parts: [{ id: 'widgets', title: '' }] },
+  { id: 'companion', label: 'Companion', blurb: 'The little friend that lives in your notch.', tint: 'bg-gradient-to-tr from-[#34C759] to-[#30D158] text-white shadow-[0_2px_8px_rgba(52,199,89,0.35)]', icon: <CompanionIcon solid size={14} />, parts: [{ id: 'companion', title: '' }] },
+  { id: 'layout', label: 'Look', blurb: 'How the notch looks, and where it sits.', tint: 'bg-gradient-to-tr from-[#BF5AF2] to-[#DA8FFF] text-white shadow-[0_2px_8px_rgba(191,90,242,0.35)]', icon: <LookIcon solid size={14} />, parts: [{ id: 'look', title: '' }, { id: 'tabs', title: 'Tabs', more: true }, { id: 'apps', title: 'Apps bar', more: true }] },
+  { id: 'usage', label: 'Screen time', blurb: 'How long you used this PC, and which apps.', tint: 'bg-gradient-to-tr from-[#64D2FF] to-[#5E5CE6] text-white shadow-[0_2px_8px_rgba(100,210,255,0.35)]', icon: <HourglassIcon solid size={14} />, parts: [{ id: 'usage', title: '' }] },
+  { id: 'general', label: 'General', blurb: 'Startup, shortcuts, updates and your layout.', tint: 'bg-gradient-to-tr from-[#8E8E93] to-[#AEAEB2] text-white shadow-[0_2px_8px_rgba(142,142,147,0.35)]', icon: <SettingsIcon solid size={14} />, parts: [{ id: 'general', title: '' }] },
 ]
 
-interface SettingsPanelProps {
+export interface SettingsPanelProps {
   settings: Settings
   onChange: (next: Settings) => void
   /** The AI limits found, to offer them one by one. */
   aiLimits: ProviderLimits[] | null
   /** Kept for old callers: screen time is always available now. */
   desktimeInstalled: boolean
+  isStandalone?: boolean
 }
 
 /** The updater's state, as main/updater.ts reports it. */
@@ -465,7 +486,7 @@ export interface DisplayInfo {
  * left, one section at a time on the right as grouped rows, and every row
  * saying in plain words what it changes.
  */
-export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange, aiLimits, desktimeInstalled }) => {
+export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange, aiLimits, desktimeInstalled, isStandalone = false }) => {
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => onChange({ ...settings, [key]: value })
   const { photo, pick } = usePhoto()
   const [section, setSection] = useState<SectionId>('notch')
@@ -533,6 +554,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
   const appsShown = appsPicked === dockNow || appsPicked === edge ? 'auto' : appsPicked
 
   const content: Record<PartId, React.ReactNode> = {
+    account: <AccountPanel isStandalone={isStandalone} />,
     glance: (
       <>
         <Group note={count > MAX_CARDS ? `Only ${MAX_CARDS} cards fit. Turn one off.` : undefined}>
@@ -884,6 +906,52 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
     look: (
       <>
         <Group>
+          <Row
+            title="Theme"
+            detail="Catppuccin, Tokyo Night, Nord, Dracula, Rosé Pine & Apple"
+            below={
+              <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+                {THEME_LIST.map((theme) => {
+                  const on = (settings.theme ?? 'apple-dark') === theme.id
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={(e) => {
+                        halt(e)
+                        set('theme', theme.id)
+                        applyTheme(theme.id)
+                      }}
+                      className={`group relative flex flex-col items-start gap-1.5 rounded-[12px] p-2.5 text-left transition-all outline-none ${
+                        on
+                          ? 'bg-white/[0.14] ring-1 ring-white/40 shadow-[0_2px_12px_rgba(0,0,0,0.5)]'
+                          : 'bg-white/[0.04] hover:bg-white/[0.09] ring-1 ring-white/[0.06]'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span className="text-[12px] font-semibold leading-none text-white">
+                          {theme.name}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {theme.swatch.map((hex, i) => (
+                            <span
+                              key={i}
+                              className="h-[8px] w-[8px] rounded-full border border-black/20"
+                              style={{ background: hex }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <span className="line-clamp-1 text-[10.5px] leading-tight text-white/50">
+                        {theme.family}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            }
+          />
           <Row title="Notch position" detail="Where it sits along the top">
             <Segmented
               id="align"
@@ -1055,11 +1123,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
   }
 
   return (
-    <div className="flex h-full gap-4" onClick={halt}>
+    <div className={`flex h-full ${isStandalone ? 'gap-7' : 'gap-4'}`} onClick={halt}>
       {/* The sections. */}
       <nav
         aria-label="Settings"
-        className="flex w-[148px] shrink-0 flex-col gap-0.5 border-r border-white/[0.06] pr-3"
+        className={`flex ${isStandalone ? 'w-[210px] gap-1 pr-4 py-1' : 'w-[148px] gap-0.5 pr-3'} shrink-0 flex-col border-r border-white/[0.08]`}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
           event.preventDefault()
@@ -1071,7 +1139,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
           const on = s.id === section
           return (
             <React.Fragment key={s.id}>
-            {s.id === 'usage' && <div role="separator" className="mx-2.5 my-1.5 h-px bg-white/[0.07]" />}
+            {s.id === 'usage' && <div role="separator" className="mx-2.5 my-1.5 h-px bg-white/[0.08]" />}
             <button
               type="button"
               aria-current={on}
@@ -1079,11 +1147,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
                 halt(event)
                 setSection(s.id)
               }}
-              className="relative flex h-[36px] items-center gap-2.5 rounded-[10px] px-2 text-left outline-none transition-colors hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-ios-blue"
+              className={`relative flex ${isStandalone ? 'h-[40px] px-3 gap-3 rounded-[11px]' : 'h-[36px] px-2 gap-2.5 rounded-[10px]'} items-center text-left outline-none transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-1`}
             >
-              {on && <motion.span layoutId="settings-section" transition={spring} className="absolute inset-0 rounded-[10px] bg-white/[0.1] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" />}
-              <span style={{ ['--cut' as string]: `var(--color-${s.tint.slice(3)})` }} className={`squircle relative grid h-[24px] w-[24px] shrink-0 place-items-center rounded-[7px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_1px_2px_rgba(0,0,0,0.4)] ${s.tint}`}>{s.icon}</span>
-              <span className={`relative text-[13px] transition-colors ${on ? 'font-semibold text-white' : 'font-medium text-white/60'}`}>{s.label}</span>
+              {on && <motion.span layoutId="settings-section" transition={spring} className="absolute inset-0 rounded-[10px] bg-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_1px_3px_rgba(0,0,0,0.3)]" />}
+              <span className={`squircle relative grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[8px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_3px_rgba(0,0,0,0.4)] ${s.tint}`}>{s.icon}</span>
+              <span className={`relative text-[13px] tracking-tight transition-colors ${on ? 'font-semibold text-white' : 'font-medium text-white/70'}`}>{s.label}</span>
             </button>
             </React.Fragment>
           )
@@ -1096,16 +1164,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
               halt(event)
               void window.bridge?.invoke('app:open-support')
             }}
-            className="mt-auto flex h-[30px] items-center gap-2.5 rounded-[9px] px-2 text-[12.5px] font-medium text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="mt-auto flex h-[34px] items-center gap-2.5 rounded-[10px] px-2.5 text-[12.5px] font-medium text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)]"
           >
-            <span className="grid h-[24px] w-[24px] place-items-center"><HeartIcon solid size={14} /></span>
+            <span className="grid h-[24px] w-[24px] place-items-center text-pink-400"><HeartIcon solid size={14} /></span>
             Support
           </button>
         )}
       </nav>
 
       {/* One section at a time. */}
-      <div className="min-w-0 flex-1 overflow-y-auto pr-1">
+      <div className={`min-w-0 flex-1 overflow-y-auto ${isStandalone ? 'px-3 py-1 [scrollbar-gutter:stable]' : 'pr-1'}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={section}
@@ -1113,15 +1181,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16 }}
+            className={isStandalone ? 'max-w-[780px] pb-8' : ''}
           >
-            {(() => {
+            {section !== 'account' && (() => {
               const current = SECTIONS.find((s) => s.id === section)!
               return (
-                <header className="mb-4 flex items-center gap-3 px-1">
-                  <span className={`squircle grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ${current.tint}`}>{React.cloneElement(current.icon as React.ReactElement<{ size: number }>, { size: 17 })}</span>
+                <header className={`flex items-center gap-3.5 px-1 ${isStandalone ? 'mb-5 pb-4 border-b border-white/[0.06]' : 'mb-4'}`}>
+                  <span className={`squircle grid ${isStandalone ? 'h-[38px] w-[38px] rounded-[11px]' : 'h-[34px] w-[34px] rounded-[10px]'} shrink-0 place-items-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] ${current.tint}`}>{React.cloneElement(current.icon as React.ReactElement<{ size: number }>, { size: isStandalone ? 19 : 17 })}</span>
                   <div className="min-w-0">
-                    <h2 className="text-[18px] font-semibold leading-tight tracking-tight text-white">{current.label}</h2>
-                    <p className="mt-0.5 text-[11.5px] leading-snug text-white/50">{current.blurb}</p>
+                    <h2 className={`${isStandalone ? 'text-[20px]' : 'text-[18px]'} font-semibold leading-tight tracking-tight text-white`}>{current.label}</h2>
+                    <p className={`mt-0.5 ${isStandalone ? 'text-[12.5px]' : 'text-[11.5px]'} leading-snug text-white/65`}>{current.blurb}</p>
                   </div>
                 </header>
               )
@@ -1134,7 +1203,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onChange
                   <More label={part.title}>{content[part.id]}</More>
                 ) : (
                   <>
-                    {part.title && <h3 className="mb-1.5 mt-1 px-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white/40">{part.title}</h3>}
+                    {part.title && <h3 className="mb-2 mt-2 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">{part.title}</h3>}
                     {content[part.id]}
                   </>
                 )}

@@ -73,7 +73,8 @@ public class FullscreenCheck {
 
         StringBuilder title = new StringBuilder(256);
         GetWindowText(hwnd, title, 256);
-        if (title.ToString() == "NotchForYou") return "self";
+        string winTitle = title.ToString();
+        if (winTitle == "NotchForYou" || winTitle.StartsWith("NotchForYou")) return "self";
 
         IntPtr hMonitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         MONITORINFO mi = new MONITORINFO();

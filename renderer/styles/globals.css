@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@source '../pages';
+@source '../components';
 
 /* ---------------------------------------------------------------------------
    Corner radius, in one place.
@@ -24,23 +26,36 @@
   /* The notch shell. Only its bottom corners round; the top edge sits flush
      against the screen edge. Open, it is the card's radius plus the notch's
      12px padding, so the two curves run parallel. */
-  --radius-notch-closed: 14px;
+  --radius-notch-closed: 15px;
   --radius-notch-open: 36px;
 
   /* The system colours, as iOS has them in dark mode. Colour means the same
      thing everywhere: green is on or charging, red is low or destructive. */
-  --color-ios-red: #ff3b30;
+  --color-ios-red: #ff453a;
   /* The red to put white text on: the one above only reaches 3.4:1. */
   --color-ios-red-fill: #d70015;
   --color-ios-orange: #ff9500;
-  --color-ios-yellow: #ffcc00;
+  --color-ios-yellow: #ffd60a;
   --color-ios-green: #34c759;
-  --color-ios-teal: #32ade6;
+  --color-ios-teal: #64d2ff;
   --color-ios-blue: #0a84ff;
   --color-ios-indigo: #5e5ce6;
-  --color-ios-purple: #da8fff;
-  --color-ios-pink: #ff2d55;
+  --color-ios-purple: #bf5af2;
+  --color-ios-pink: #ff375f;
   --color-ios-gray: #8e8e93;
+
+  /* Theme surface variables */
+  --notch-bg: #000000;
+  --notch-ear: #000000;
+  --card-bg: #18181a;
+  --card-hover: #212123;
+  --card-bg-tint: #1c1c1e;
+  --card-hover-tint: #252527;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.65);
+  --dock-active-bg: #ffffff;
+  --dock-active-text: #000000;
 }
 
 @layer base {
