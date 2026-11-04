@@ -1,0 +1,1504 @@
+# Blobi Website — Complete Product Content Transformation & Asset Integration
+
+## Project Objective
+
+Transform the existing Blobi website from a clipboard-manager landing page into a premium, accurate, conversion-focused landing page for the actual Blobi Windows application.
+
+The application is:
+
+**Blobi — An authentic Apple Dynamic Island experience for Windows.**
+
+Blobi brings music, focus sessions, AI coding companions, files, notifications, hardware telemetry, and desktop widgets into a beautifully animated floating notch on Windows 10 and Windows 11.
+
+The application README is the primary source of truth for:
+- Product capabilities
+- Feature descriptions
+- Free and Pro functionality
+- Pricing
+- Licensing
+- Privacy
+- System requirements
+- AI integrations
+- Desktop behavior
+
+The existing website's audit report is the source of truth for:
+- Current website structure
+- Existing component architecture
+- Visual design
+- Working interactions
+- Existing integrations
+- Known implementation problems
+
+## MOST IMPORTANT REQUIREMENT
+
+**PRESERVE THE EXISTING WEBSITE DESIGN EXACTLY.**
+
+This is a content transformation and asset integration task, not a redesign.
+
+Do not redesign the website, introduce a different visual identity, replace its aesthetic, or unnecessarily rebuild existing components.
+
+The final website should look like the same existing website, with the same styling and layout, but every section should now accurately represent Blobi.
+
+---
+
+# PART 1 — PROJECT ANALYSIS BEFORE IMPLEMENTATION
+
+Before changing anything:
+
+1. Inspect the entire existing website repository.
+2. Read the actual application README.
+3. Read the website audit report.
+4. Inspect all existing website components.
+5. Inspect all available application screenshots.
+6. Inspect all existing website images and videos.
+7. Identify the current content data structures.
+8. Identify all pricing and checkout logic.
+9. Identify existing download and customer portal flows.
+10. Identify all clipboard-manager-specific content.
+11. Identify all existing visual components that can be reused.
+
+Create an internal mapping between existing components and the new Blobi content.
+
+Do not blindly replace entire components if updating their content or data is sufficient.
+
+Do not modify files until the current structure and dependencies are understood.
+
+---
+
+# PART 2 — DESIGN PRESERVATION RULES
+
+Preserve all existing design elements:
+
+- Existing electric blue gradient background.
+- Existing ambient lighting and radial gradients.
+- Existing dark glassmorphism.
+- Existing Instrument Serif and Inter typography.
+- Existing font sizes and typography hierarchy wherever appropriate.
+- Existing button styling.
+- Existing rounded corners.
+- Existing cards.
+- Existing shadows.
+- Existing animations.
+- Existing Blobi mascot.
+- Existing floating navbar.
+- Existing section spacing.
+- Existing footer styling.
+- Existing responsive breakpoints.
+- Existing modal styling.
+- Existing hover effects.
+- Existing transitions.
+- Existing overall visual hierarchy.
+
+Do not introduce:
+- A completely new layout.
+- New random colors.
+- Unnecessary gradients.
+- New font families.
+- Different card styles.
+- Unrelated illustrations.
+- Generic AI-generated website aesthetics.
+- Excessive decorative elements.
+- Unnecessary new sections.
+- Unnecessary dependencies.
+
+The goal is to preserve the existing website's recognizable appearance.
+
+When new content requires additional UI elements, implement them using the existing component styles and design tokens.
+
+---
+
+# PART 3 — COMPLETE WEBSITE CONTENT TRANSFORMATION
+
+The website currently contains these primary components:
+
+- Navbar
+- Hero
+- InteractiveShelf
+- AwardBadges
+- FeatureTags
+- FeatureVideoCard
+- Testimonial
+- CustomCategoriesCard
+- AudienceGrid
+- PricingSection
+- FAQSection
+- DownloadModal
+- InfoModal
+- Footer
+
+Reuse these components wherever appropriate.
+
+Do not assume every existing component needs to remain semantically identical. Some components may need their content or internal purpose transformed while preserving their visual styling.
+
+## SECTION 1 — NAVBAR
+
+Component: Navbar.tsx
+
+Preserve:
+- Existing navbar positioning.
+- Existing dock-like appearance.
+- Existing corner wings.
+- Existing background and transparency.
+- Existing typography.
+- Existing mobile drawer.
+- Existing interactions.
+
+Update navigation labels to represent the actual Blobi website.
+
+Recommended navigation:
+
+- Features
+- Widgets
+- Free vs Pro
+- FAQ
+- Roadmap
+
+Primary CTA:
+
+- Download Blobi
+
+Navigation behavior:
+- Features scrolls to the features section.
+- Widgets scrolls to the widget showcase.
+- Free vs Pro scrolls to pricing.
+- FAQ scrolls to FAQ.
+- Roadmap opens the existing Roadmap modal.
+- Download Blobi opens the existing download modal.
+
+Remove all dead navigation links.
+
+Make desktop and mobile navigation consistent.
+
+---
+
+# SECTION 2 — HERO
+
+Component: Hero.tsx
+
+This is the most important section.
+
+The first viewport must immediately communicate that Blobi is a Windows Dynamic Island application.
+
+### Primary headline
+
+Use:
+
+"Your Windows desktop. With a little more magic."
+
+Preserve the existing typography treatment, including the Instrument Serif italic accent.
+
+Do not change the typography design to accommodate the new headline. Adjust wording or line breaks only if necessary to fit the existing composition.
+
+### Supporting description
+
+Use:
+
+"Music, focus sessions, AI coding companions, files, and 31 desktop widgets. All inside one beautifully animated Dynamic Island."
+
+Ensure the description is readable at desktop and mobile widths.
+
+### Primary CTA
+
+"Download Blobi"
+
+### Secondary CTA
+
+"Explore Features"
+
+Use the existing button styling.
+
+### Small supporting badges
+
+Use accurate product badges:
+
+- Windows 10 & 11
+- Free Forever
+- Lifetime Pro Available
+
+Avoid unsupported claims such as:
+- 1 million users.
+- Award-winning.
+- Official Apple software.
+- Microsoft-certified unless certification exists.
+
+### Hero visual
+
+The current hero includes a desktop scene and a macOS Sonoma wallpaper.
+
+Replace the existing clipboard or unrelated desktop visuals with actual Blobi application visuals.
+
+The hero should prominently show:
+
+- Windows desktop.
+- Black Dynamic Island-style notch.
+- Compact resting state.
+- Music or focus indicators.
+- Expanded notch interface if visually possible.
+- Actual Blobi mascot where appropriate.
+
+Use actual application screenshots or carefully composed visual assets based on the real application.
+
+Do not use an iPhone mockup.
+
+Do not use an unrelated macOS screenshot.
+
+Do not create a fake application UI that misrepresents the real Blobi interface.
+
+The hero should make the product instantly recognizable.
+
+---
+
+# SECTION 3 — MAIN PRODUCT SHOWCASE
+
+Existing component: InteractiveShelf.tsx
+
+This section currently demonstrates clipboard history.
+
+Transform it into a Blobi product showcase.
+
+Preserve:
+- Existing showcase container.
+- Existing dark glass appearance.
+- Existing rounded corners.
+- Existing spacing.
+- Existing interactive visual treatment.
+- Existing responsiveness.
+
+Replace clipboard-specific:
+- Clipboard cards.
+- Search placeholders.
+- Category filters.
+- Clipboard copy actions.
+- Clipboard descriptions.
+- Clipboard-specific icons.
+
+### New showcase content
+
+The showcase should demonstrate a real Blobi interface.
+
+Recommended content:
+
+#### Home tab
+
+Display a visual representation of:
+
+- Now Playing card.
+- Focus timer.
+- Companion.
+- Next Task.
+- System telemetry.
+
+#### Now Playing
+
+Show:
+- Album artwork.
+- Track title.
+- Artist.
+- Playback controls.
+- Progress indicator.
+- Lyrics indicator.
+
+#### Focus
+
+Show:
+- Pomodoro timer.
+- Current task.
+- Start/pause state.
+- Task completion.
+
+#### Desktop Shelf
+
+Show:
+- Temporary files.
+- Image previews.
+- Code snippets.
+- Drag-and-drop concept.
+
+#### Widgets
+
+Show:
+- Calendar.
+- Calculator.
+- Quick Notes.
+- CPU.
+- RAM.
+- Weather.
+
+Use the actual screenshots from the application.
+
+If the existing showcase has interactive filtering, adapt the interaction to the new product context only when it remains useful.
+
+Do not create unnecessary simulated functionality.
+
+The showcase should be visually convincing while remaining honest about what is implemented.
+
+---
+
+# SECTION 4 — FEATURE TAGS
+
+Component: FeatureTags.tsx
+
+Replace all clipboard-related and macOS-specific feature tags.
+
+Remove:
+- iCloud Sync.
+- Apple Intelligence.
+- Clipboard History.
+- Clipboard Search.
+- Clipboard Manager.
+
+Replace with:
+
+- Dynamic Island
+- Now Playing
+- Live Lyrics
+- Pomodoro Focus
+- AI Coding Companion
+- Desktop Shelf
+- 31 Widgets
+- Multi-Monitor
+- Windows 10 & 11
+
+Keep the existing pill styling and animations.
+
+Do not use Apple product branding in a way that suggests Blobi is an Apple product.
+
+The phrase "Inspired by Apple's Dynamic Island" is acceptable.
+
+---
+
+# SECTION 5 — FEATURES SHOWCASE
+
+Components:
+- FeatureVideoCard.tsx
+- Existing feature sections
+- Existing feature content data
+
+Transform the entire feature showcase to explain the actual application.
+
+Preserve:
+- Existing feature-card layouts.
+- Existing video containers.
+- Existing background colors.
+- Existing spacing.
+- Existing typography.
+- Existing card animations.
+
+Use the following feature content.
+
+## Feature 1 — Dynamic Island for Windows
+
+Title:
+
+"Your desktop, at a glance."
+
+Description:
+
+"A beautifully animated floating notch that expands when you need it and quietly stays out of your way when you don't."
+
+Visual:
+- Resting notch.
+- Expanded notch.
+- Hover interaction.
+- Black pill with subtle indicators.
+
+Use actual Blobi screenshots.
+
+## Feature 2 — Now Playing
+
+Title:
+
+"Your music lives here."
+
+Description:
+
+"Control your music without switching windows. View album artwork, track information, playback controls, and synchronized lyrics right from the notch."
+
+Visual:
+- Album artwork.
+- Song information.
+- Play/pause.
+- Progress scrubber.
+- Lyrics view.
+
+Do not imply every media player supports identical functionality.
+
+## Feature 3 — Real-Time Lyrics
+
+Title:
+
+"Every lyric, right on time."
+
+Description:
+
+"Follow synchronized lyrics directly inside Blobi while your music plays, with smooth line-by-line transitions."
+
+Visual:
+- Lyrics panel.
+- Active lyric line.
+- Upcoming lines.
+- Media artwork.
+
+Mention LRCLIB where appropriate.
+
+Do not claim support for lyrics for every song or every player.
+
+## Feature 4 — Focus & Pomodoro
+
+Title:
+
+"Find your flow. Stay in it."
+
+Description:
+
+"Run focused Pomodoro sessions, keep your next task visible, track completed sessions, and celebrate when your focus interval ends."
+
+Visual:
+- Timer.
+- Progress ring.
+- Current task.
+- Completed session indicator.
+
+## Feature 5 — AI Coding Companion
+
+Title:
+
+"Your AI agents. Always in sight."
+
+Description:
+
+"Keep an eye on coding agents such as Claude Code, Cursor, and Codex through Blobi's companion activity indicators and supported agent integrations."
+
+Visual:
+- Thinking orb.
+- Agent avatar.
+- Activity state.
+- Token budget information when available.
+
+IMPORTANT:
+Only show token usage, budget telemetry, or specific agent statuses if those features are actually implemented and verified.
+
+Do not imply Blobi controls or executes AI coding agents.
+
+## Feature 6 — Dynamic Satellite Islands
+
+Title:
+
+"Multitasking, without the clutter."
+
+Description:
+
+"When supported background activities run together, satellite capsules keep their individual contexts accessible without crowding the main notch."
+
+Visual:
+- Main notch.
+- Left satellite.
+- Right satellite.
+- Multiple activity indicators.
+
+## Feature 7 — Desktop Shelf
+
+Title:
+
+"Your files. One quick drop away."
+
+Description:
+
+"Temporarily park files, screenshots, images, and code snippets on the Shelf. Retrieve them and drag them into the apps where you need them."
+
+Visual:
+- File cards.
+- Image preview.
+- Code snippet.
+- Drag-and-drop interaction.
+
+Do not describe this as permanent cloud storage.
+
+## Feature 8 — Companion Pet
+
+Title:
+
+"A little companion for your everyday."
+
+Description:
+
+"Choose a companion that reacts to your focus sessions, tasks, and desktop activity."
+
+Visual:
+- Actual Blobi companion character.
+- Companion settings.
+- Focus reaction.
+
+## Feature 9 — 31 Desktop Widgets
+
+Title:
+
+"Your favorite tools, always within reach."
+
+Description:
+
+"Build your own desktop workspace with a curated collection of productivity, system, and everyday widgets."
+
+Visual:
+- Widget grid.
+- Widget cards.
+- Actual available widget interfaces.
+
+## Feature 10 — System Telemetry
+
+Title:
+
+"Know your system at a glance."
+
+Description:
+
+"Keep CPU, GPU, memory, disk activity, battery, and network information close while you work."
+
+Visual:
+- CPU ring.
+- RAM indicator.
+- GPU indicator.
+- Battery.
+- Network.
+
+Avoid fake live telemetry values in marketing visuals that could be mistaken for actual user data.
+
+## Feature 11 — Customization
+
+Title:
+
+"Make the notch yours."
+
+Description:
+
+"Choose your visual theme, customize Home cards, adjust notch placement, and configure how Blobi fits your desktop."
+
+Visual:
+- Matte Charcoal.
+- Live Frosted Glass Acrylic.
+- Settings interface.
+- Display alignment controls.
+
+## Feature 12 — Multi-Monitor Support
+
+Title:
+
+"Fits the way you work."
+
+Description:
+
+"Choose your display and position Blobi where it works best across your desktop setup."
+
+Visual:
+- Multiple monitors.
+- Display selection.
+- Notch positioning.
+
+Do not advertise unsupported display configurations.
+
+---
+
+# SECTION 6 — FEATURE VIDEO AND IMAGE REQUIREMENTS
+
+This is a critical part of the transformation.
+
+The website must visually demonstrate the actual application rather than relying on generic marketing illustrations.
+
+## Asset discovery
+
+Before replacing images, inspect:
+
+- Application README.
+- resources/preview.png.
+- resources/icon.png.
+- resources/screenshots/home.png.
+- resources/screenshots/companion.png.
+- resources/screenshots/focus.png.
+- resources/screenshots/shelf.png.
+- resources/screenshots/widgets.png.
+- resources/screenshots/settings.png.
+- Existing website public assets.
+- Existing video assets.
+- Existing feature media URLs.
+
+Create an asset inventory.
+
+Identify which existing images represent:
+- Clipboard history.
+- Generic desktops.
+- macOS.
+- Windows.
+- Blobi application UI.
+- Mascot.
+- Backgrounds.
+- Decorative elements.
+
+## Screenshot mapping
+
+Use the application screenshots as follows:
+
+| Application Asset | Website Placement |
+|---|---|
+| resources/preview.png | Hero desktop scene or main product showcase |
+| resources/screenshots/home.png | Home / overview feature |
+| resources/screenshots/companion.png | Companion and AI companion feature |
+| resources/screenshots/focus.png | Focus and Pomodoro feature |
+| resources/screenshots/shelf.png | Desktop Shelf feature |
+| resources/screenshots/widgets.png | Widgets showcase |
+| resources/screenshots/settings.png | Customization feature |
+
+Use the actual files rather than creating duplicate screenshots.
+
+## Image presentation
+
+Preserve the existing image containers and card styling.
+
+For each screenshot:
+- Use an appropriate aspect ratio.
+- Avoid distortion.
+- Preserve important UI details.
+- Use object-fit correctly.
+- Avoid cropping away the notch.
+- Keep the actual application interface readable.
+- Avoid stretching screenshots.
+- Avoid excessive image overlays.
+- Avoid replacing screenshots with random stock photography.
+
+If necessary, use subtle background treatment to integrate the screenshot into the existing website.
+
+Do not modify application screenshots in a way that misrepresents the product.
+
+## Video replacement
+
+Replace clipboard-related feature videos with actual Blobi demonstration clips if available.
+
+Prioritize:
+- Hovering to expand the notch.
+- Switching Home cards.
+- Music playback.
+- Focus timer.
+- Satellite Islands.
+- Desktop Shelf.
+- Widgets.
+
+If actual video recordings are unavailable:
+- Use existing application screenshots.
+- Create a screenshot-based feature presentation.
+- Keep the existing video-card layout but replace the video content with static image presentation where necessary.
+
+Do not fabricate videos of nonexistent functionality.
+
+## Video performance
+
+Implement efficient media loading:
+
+- Lazy-load offscreen videos.
+- Avoid autoplaying every feature video simultaneously.
+- Use preload="none" where appropriate.
+- Use poster images.
+- Use IntersectionObserver for visibility-based playback.
+- Pause videos when they leave the viewport.
+- Respect prefers-reduced-motion.
+- Ensure mobile users do not download unnecessary video assets.
+
+Do not sacrifice website performance for decorative animation.
+
+---
+
+# SECTION 7 — AWARD BADGES
+
+Component: AwardBadges.tsx
+
+Inspect all existing award badges.
+
+Do not invent:
+- Product Hunt ranking.
+- Awwwards recognition.
+- CSSDA awards.
+- Muzli awards.
+- User ratings.
+- Download milestones.
+- Customer testimonials.
+
+If existing badges are placeholders or unsupported, remove their misleading claims while preserving the section's visual styling if useful.
+
+Alternative content may include factual product attributes:
+
+- Windows 10 & 11.
+- Free Forever.
+- Lifetime License.
+- Local-First Privacy.
+
+Only use attributes that are accurate.
+
+---
+
+# SECTION 8 — CUSTOM CATEGORIES / WIDGET SHOWCASE
+
+Component: CustomCategoriesCard.tsx
+
+This component currently represents clipboard categories and Apple applications.
+
+Transform it into a widget or workspace showcase.
+
+Suggested title:
+
+"Your workspace, your rules."
+
+Suggested description:
+
+"Choose the tools and information you want close at hand."
+
+Show actual Blobi widget categories:
+
+### Productivity
+- Calendar.
+- World Clock.
+- Quick Notes.
+- Calculator.
+- Unit Converter.
+
+### Hardware
+- CPU.
+- GPU.
+- RAM.
+- Disk I/O.
+- Battery.
+
+### System
+- Audio output device.
+- Network monitor.
+- Weather.
+- Screen time.
+
+Use existing component layout and interactions.
+
+Replace Safari/Xcode/Apple Notes references with actual Windows-compatible applications only where application integrations are genuinely supported.
+
+Do not claim integrations that do not exist.
+
+Remove browser alert() interactions and use the existing in-app feedback style.
+
+---
+
+# SECTION 9 — AUDIENCE GRID
+
+Component: AudienceGrid.tsx
+
+Replace clipboard-manager personas with Blobi personas.
+
+Preserve:
+- Existing grid.
+- Card design.
+- Typography.
+- Spacing.
+- Animations.
+- Icon treatment.
+
+Use the following audiences:
+
+### Developers
+"Keep coding agents, focus sessions, and system activity close while building."
+
+### AI Power Users
+"See supported AI coding agent activity without constantly switching windows."
+
+### Students
+"Stay focused with Pomodoro sessions, tasks, and quick-access widgets."
+
+### Creators
+"Keep files, media controls, and useful desktop tools close at hand."
+
+### Productivity Enthusiasts
+"Build a workspace that keeps the information you need within reach."
+
+### Multitaskers
+"Keep multiple activities accessible without cluttering your desktop."
+
+Do not invent customer quotes or customer counts.
+
+These should be audience descriptions, not fake testimonials.
+
+---
+
+# SECTION 10 — PRICING
+
+Component: PricingSection.tsx
+
+Preserve:
+- Existing pricing layout.
+- Existing card styling.
+- Existing segmented selector.
+- Existing pricing animation.
+- Existing checkout integration.
+- Existing CTA styling.
+
+Replace all clipboard-specific pricing content.
+
+Use the README as the source of truth.
+
+## Free Edition
+
+Price:
+
+"Free Forever"
+
+Features:
+- Matte Charcoal notch.
+- Standard media controls.
+- Single Dynamic Island pill.
+- Up to 3 Home complications.
+- Standard AI Companion.
+- Essential Widgets.
+- 1 Windows PC activation.
+
+CTA:
+
+"Download Free"
+
+## Lifetime Pro
+
+Price:
+
+"₹99 Early-Bird"
+
+Supporting label:
+
+"First 25 users"
+
+Standard price:
+
+"₹399"
+
+Features:
+- Live Frosted Glass Acrylic.
+- Rich media artwork.
+- Line-synchronized lyrics.
+- Dual Satellite Islands.
+- Unlimited Home complications.
+- Real-time AI thinking orbs and token telemetry.
+- All 31 desktop widgets.
+- Up to 3 concurrent Windows PCs.
+- 7-day offline grace period.
+- Remote device management.
+
+CTA:
+
+"Get Lifetime Pro"
+
+## Pricing consistency
+
+Ensure the pricing matches:
+- Application README.
+- Shared pricing configuration.
+- Server-side pricing logic.
+- Dodo Payments checkout.
+- Pricing modal.
+- Download modal.
+- Customer portal.
+- FAQ.
+
+Never hardcode contradictory prices.
+
+Do not create fake urgency.
+
+Do not show an early-bird remaining count unless it comes from the actual pricing reservation system.
+
+If a real early-bird counter is available, use it.
+
+If it is unavailable, show the first-25-user offer without fabricating remaining slots.
+
+Keep all existing payment integrations working.
+
+---
+
+# SECTION 11 — TESTIMONIALS
+
+Component: Testimonial.tsx
+
+Inspect all existing testimonial content.
+
+Remove:
+- Clipboard-manager testimonials.
+- Invented customer reviews.
+- Fake names.
+- Fake profile images.
+- Unsupported ratings.
+
+If authentic Blobi testimonials are unavailable, do not fabricate them.
+
+Possible replacement:
+
+Transform the existing testimonial visual area into a product-benefit showcase using factual statements:
+
+- "Music, right where you need it."
+- "Your focus session stays visible."
+- "AI coding activity at a glance."
+- "A workspace that feels like yours."
+
+Only use actual product capabilities.
+
+Keep the existing visual styling if this section is retained.
+
+---
+
+# SECTION 12 — FAQ
+
+Component: FAQSection.tsx
+
+Preserve:
+- Existing accordion.
+- Search functionality.
+- Typography.
+- Card styling.
+- Animation.
+- Responsiveness.
+
+Replace the clipboard FAQs with accurate Blobi FAQs.
+
+Use the following questions and answers.
+
+### What is Blobi?
+
+Blobi brings an Apple Dynamic Island-inspired experience to Windows 10 and Windows 11, giving you quick access to media, focus sessions, AI coding companion activity, files, and desktop widgets.
+
+### Does Blobi work on Windows 10 and Windows 11?
+
+Blobi supports Windows 10 and Windows 11. Confirm the actual minimum supported Windows build from the application configuration before publishing detailed version requirements.
+
+### Is Blobi free?
+
+Yes. Blobi offers a Free Edition with essential functionality. Lifetime Pro unlocks additional themes, widgets, media features, and customization capabilities.
+
+### Is Lifetime Pro a subscription?
+
+No. Lifetime Pro is a one-time purchase according to the current product licensing model. Do not introduce recurring subscription language.
+
+### What is included in Lifetime Pro?
+
+Lifetime Pro includes Live Frosted Glass Acrylic, rich media artwork and lyrics, dual satellite orbs, unlimited Home complications, advanced AI companion indicators, all 31 widgets, and additional device-management capabilities.
+
+### Does Blobi support Claude Code, Cursor, and Codex?
+
+Blobi is designed to display supported AI coding agent activity from tools including Claude Code, Cursor, and Codex. Describe only the integrations and activity states that are actually implemented.
+
+### Does Blobi collect my personal data?
+
+Blobi is designed around local-first privacy and zero telemetry. Local tasks, Pomodoro history, and widget state remain in the local application data directory. Explain the actual network opt-ins accurately.
+
+### Does Blobi work while gaming?
+
+Blobi automatically hides and throttles rendering when supported exclusive or borderless fullscreen applications are detected, minimizing interference during gaming and rendering workloads.
+
+### How many PCs can I activate?
+
+Free Edition supports one PC. Lifetime Pro supports up to three concurrently activated Windows PCs.
+
+### What happens when I go offline?
+
+Blobi supports a seven-day offline grace period for Pro entitlements using locally protected entitlement data.
+
+### Can I manage my devices?
+
+Lifetime Pro users can view registered devices and remotely unbind inactive hardware through supported account-management interfaces.
+
+### Can I buy Blobi through Microsoft Store?
+
+Blobi supports website purchasing through Dodo Payments and a Microsoft Store entitlement provider. Clearly explain the actual available purchase channels and do not advertise unavailable Store listings.
+
+### Can I customize the notch?
+
+Blobi supports Home card customization, themes, display targeting, and notch positioning. Mention only actual supported settings.
+
+Ensure all FAQ answers are accurate and consistent with the README.
+
+---
+
+# SECTION 13 — DOWNLOAD MODAL
+
+Component: DownloadModal.tsx
+
+Preserve the existing modal design.
+
+Replace clipboard-specific content with:
+
+### Title
+
+"Meet Blobi."
+
+### Description
+
+"Your Dynamic Island for Windows. Music, focus, AI companions, and widgets in one floating workspace."
+
+### Requirements
+
+"Windows 10 or Windows 11"
+
+Confirm architecture requirements from the actual application release configuration.
+
+### Primary CTA
+
+"Download Blobi for Windows"
+
+### Secondary CTA
+
+"Unlock Lifetime Pro"
+
+Ensure:
+- The download URL is real.
+- The installer exists.
+- The file name matches the actual release.
+- The download button does not point to #.
+- The modal does not promise unavailable downloads.
+- Pricing is accurate.
+- Existing checkout integration remains functional.
+
+If the installer is not available, do not fabricate a release URL.
+
+Clearly report the missing release asset.
+
+---
+
+# SECTION 14 — INFORMATION MODAL
+
+Component: InfoModal.tsx
+
+Preserve:
+- Existing modal design.
+- Existing tabs.
+- Existing animations.
+- Existing background and typography.
+
+Update all content to match Blobi.
+
+### Contact
+
+Use:
+
+support@devezio.tech
+
+### Roadmap
+
+Present actual planned Blobi improvements only.
+
+Do not invent completed features or release dates.
+
+### Privacy
+
+Use the application's local-first privacy model.
+
+Explain:
+- No telemetry.
+- No ad tracking.
+- Local storage.
+- Explicit network opt-ins.
+- User-provided AI API keys where applicable.
+
+### Terms
+
+Ensure terms reflect:
+- Blobi software.
+- Lifetime licensing.
+- Free and Pro editions.
+- Supported Windows devices.
+- Device activations.
+- Refund terms only if confirmed by actual policy.
+
+### Customer Portal
+
+Preserve existing account and license-management functionality.
+
+Update product names and descriptions.
+
+Do not replace functional account logic with static marketing content.
+
+---
+
+# SECTION 15 — FOOTER
+
+Component: Footer.tsx
+
+Preserve:
+- Existing footer styling.
+- Inverted notch visual.
+- Existing watermark treatment.
+- Existing layout.
+- Existing animations.
+
+Replace clipboard-related copy with:
+
+"Blobi. A little magic for your Windows desktop."
+
+Suggested footer description:
+
+"Your music, focus, files, AI companions, and desktop widgets. All one hover away."
+
+Keep:
+- Features.
+- Pricing.
+- FAQ.
+- Roadmap.
+- Privacy.
+- Terms.
+- Contact.
+- Download.
+
+Ensure every footer link works.
+
+Use the correct product name consistently: Blobi.
+
+---
+
+# SECTION 16 — SEO AND METADATA
+
+Update all website metadata to represent Blobi.
+
+### Title
+
+"Blobi — Dynamic Island for Windows"
+
+### Meta description
+
+"Bring Apple's Dynamic Island-inspired experience to Windows with Blobi. Enjoy music controls, live lyrics, Pomodoro focus, AI coding companions, desktop widgets, and more."
+
+### Open Graph title
+
+"Blobi — Your Windows Desktop, With a Little More Magic"
+
+### Open Graph description
+
+"Music, focus, AI companions, files, and 31 desktop widgets inside one beautifully animated Dynamic Island for Windows."
+
+### SEO requirements
+
+Implement or verify:
+- Canonical URL.
+- Open Graph image.
+- Open Graph title.
+- Open Graph description.
+- Twitter card metadata.
+- Sitemap.
+- robots.txt.
+- SoftwareApplication JSON-LD.
+- Appropriate Windows compatibility metadata.
+
+Do not include clipboard-manager keywords.
+
+Do not claim official Apple affiliation.
+
+---
+
+# SECTION 17 — IMAGE AND ASSET IMPLEMENTATION
+
+The actual application screenshots must be used to improve the website's product authenticity.
+
+## Asset source of truth
+
+Use:
+
+- resources/icon.png.
+- resources/preview.png.
+- resources/screenshots/home.png.
+- resources/screenshots/companion.png.
+- resources/screenshots/focus.png.
+- resources/screenshots/shelf.png.
+- resources/screenshots/widgets.png.
+- resources/screenshots/settings.png.
+
+Check whether these files are accessible from the website repository or application repository.
+
+If the application assets exist outside the website repository:
+- Use the correct source files.
+- Copy only the assets required by the website.
+- Place them in an organized public asset directory.
+- Avoid duplicating large unnecessary assets.
+- Preserve their original quality.
+
+## Asset naming
+
+Use descriptive asset names where appropriate:
+
+- blobi-preview.png
+- blobi-home.png
+- blobi-focus.png
+- blobi-companion.png
+- blobi-shelf.png
+- blobi-widgets.png
+- blobi-settings.png
+
+Do not rename source files unnecessarily if the existing build already references them.
+
+## Screenshot usage
+
+Each screenshot must appear in the correct context.
+
+Examples:
+
+Hero:
+- blobi-preview.png.
+
+Home:
+- blobi-home.png.
+
+Focus:
+- blobi-focus.png.
+
+Companion:
+- blobi-companion.png.
+
+Desktop Shelf:
+- blobi-shelf.png.
+
+Widgets:
+- blobi-widgets.png.
+
+Customization:
+- blobi-settings.png.
+
+## Image quality
+
+Ensure:
+- Screenshots remain sharp.
+- Notch UI is visible.
+- Important controls are not cropped.
+- Images do not stretch.
+- Background colors integrate with the existing card styling.
+- Images remain responsive.
+- Alt text describes the actual image.
+
+Use real application screenshots instead of stock photography.
+
+Do not generate fake user interface screenshots.
+
+Do not use unrelated Apple desktop wallpapers.
+
+---
+
+# SECTION 18 — CONTENT DATA AND CODE STRUCTURE
+
+Inspect existing files:
+
+- src/data/content.ts.
+- src/data/shelfItems.ts.
+- Existing feature data.
+- Existing pricing configuration.
+- Existing FAQ configuration.
+- Existing video configuration.
+- Existing image URLs.
+
+Centralize the new Blobi website content where the current architecture supports it.
+
+Avoid scattering duplicated product descriptions across components.
+
+Ensure:
+- Product name remains consistent.
+- Pricing remains consistent.
+- Feature descriptions remain consistent.
+- Free and Pro distinctions remain consistent.
+- Download information remains consistent.
+
+Do not introduce unnecessary new state management.
+
+Do not replace existing pure data structures without reason.
+
+---
+
+# PART 4 — REMOVE INCORRECT CONTENT COMPLETELY
+
+Search the entire website codebase for clipboard-manager terminology.
+
+Search terms:
+
+- Clipboard Manager.
+- Clipboard History.
+- Clipboard Search.
+- Clipboard Shelf.
+- Copy once.
+- Reuse anytime.
+- Clipboard prompts.
+- Clipboard colors.
+- Clipboard assets.
+- iCloud Sync.
+- Apple Intelligence.
+- Safari.
+- Xcode.
+- macOS Sonoma.
+
+Classify each occurrence:
+
+1. Incorrect marketing content.
+2. Valid technical dependency or unrelated implementation.
+3. Historical content.
+4. Actual Blobi feature.
+
+Remove or replace only the incorrect website marketing content.
+
+Do not remove unrelated technical functionality blindly.
+
+The final website must not present Blobi as a clipboard manager.
+
+---
+
+# PART 5 — PRESERVE EXISTING FUNCTIONALITY
+
+Do not break:
+
+- Navbar interactions.
+- Mobile navigation.
+- Smooth scrolling.
+- Download modal.
+- Information modal.
+- Pricing selector.
+- Dodo Payments checkout.
+- Customer portal.
+- Contact form.
+- FAQ search.
+- FAQ accordion.
+- Responsive layout.
+- Existing animations.
+- Existing accessibility improvements.
+- Existing analytics or integrations.
+
+Reuse existing functionality.
+
+Update content and data instead of rewriting entire components whenever possible.
+
+---
+
+# PART 6 — VALIDATION
+
+After implementation, perform a complete verification.
+
+## Content validation
+
+Confirm:
+- Every section represents Blobi.
+- All clipboard-manager marketing content is removed.
+- All pricing matches the README.
+- All features match actual application capabilities.
+- Free and Pro distinctions are accurate.
+- All images represent the actual application.
+- All product descriptions are consistent.
+- All links remain functional.
+
+## Visual validation
+
+Compare the original website and updated website.
+
+Verify that:
+- The original design is preserved.
+- Existing fonts remain unchanged.
+- Colors remain unchanged.
+- Gradients remain unchanged.
+- Card styling remains unchanged.
+- Spacing remains consistent.
+- The mascot remains unchanged.
+- Animations remain intact.
+- The site remains responsive.
+
+## Responsive validation
+
+Test:
+- 1440px desktop.
+- 1024px.
+- 768px.
+- 390px mobile.
+- 360px mobile.
+
+## Functional validation
+
+Test:
+- Navbar.
+- Mobile drawer.
+- Feature navigation.
+- Pricing.
+- Download modal.
+- FAQ.
+- Information modal.
+- Checkout.
+- Customer portal.
+- Download links.
+
+## Build validation
+
+Run:
+- npm run build.
+- npm run lint.
+- npm test.
+
+If additional project-specific verification commands exist, run those too.
+
+Do not claim successful tests if they were not executed.
+
+---
+
+# PART 7 — FINAL DELIVERABLE
+
+Implement the complete website transformation.
+
+After implementation, provide:
+
+## 1. Content Changes
+List every section whose content was updated.
+
+## 2. Component Changes
+List all components modified.
+
+## 3. Asset Changes
+List:
+- Screenshots added.
+- Images replaced.
+- Videos replaced.
+- Assets removed.
+- Assets reused.
+
+## 4. Pricing Accuracy
+Confirm Free and Pro feature comparisons and pricing.
+
+## 5. Functionality
+Confirm:
+- Download.
+- Pricing.
+- Navigation.
+- Modals.
+- FAQ.
+- Checkout.
+
+## 6. Visual Preservation
+Explain whether the original website styling was preserved.
+
+## 7. Verification
+Report:
+- Build.
+- Lint.
+- Tests.
+- Responsive checks.
+- Any failures.
+
+## 8. Remaining Issues
+Identify:
+- Missing screenshots.
+- Missing video recordings.
+- Missing installer.
+- Unavailable integrations.
+- Any unsupported feature claims.
+
+---
+
+# FINAL DIRECTIVE
+
+Do not redesign the website.
+
+Do not create an entirely new website.
+
+Do not replace the existing design with a template.
+
+Do not invent application features.
+
+Do not fabricate screenshots, customer testimonials, ratings, awards, or downloads.
+
+Do not break existing payments or licensing.
+
+**Keep the website visually identical to its current design wherever possible. Transform its content, screenshots, videos, feature descriptions, pricing explanations, and product messaging so that it accurately and beautifully represents the actual Blobi Windows application.**
+
+The result should feel like the original website was designed specifically for Blobi from the beginning.

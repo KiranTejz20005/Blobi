@@ -5,6 +5,7 @@ import { Tile } from '../ui/tile'
 import { Round, Title, stop } from '../ui/widgetParts'
 import { span } from '../../lib/widgets'
 import { Bar } from './ReferenceWidgets'
+import { AppleSlider } from '../ui/AppleSlider'
 
 const spring = { type: 'spring' as const, stiffness: 420, damping: 36 }
 
@@ -270,7 +271,14 @@ export const BrightnessBar: React.FC = () => {
           <span className="text-[12px] text-white/55">This screen can’t be dimmed from Windows.</span>
         ) : (
           <>
-            <input type="range" min={0} max={100} step={1} disabled={level === undefined} aria-label="Brightness" value={Math.round(shown * 100)} data-no-drag onChange={(event) => setDrag(Number(event.target.value) / 100)} onPointerUp={commit} onKeyUp={commit} className="h-[6px] min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-white disabled:opacity-40" />
+            <AppleSlider
+              value={shown}
+              disabled={level === undefined}
+              ariaLabel="Brightness"
+              icon={<Sun size={12} strokeWidth={2.4} />}
+              onChange={(v) => setDrag(v)}
+              onCommit={() => commit()}
+            />
             <span className="w-[34px] shrink-0 text-right text-[13px] font-semibold tabular-nums text-white/80">{level === undefined ? '–' : `${Math.round(shown * 100)}%`}</span>
           </>
         )}

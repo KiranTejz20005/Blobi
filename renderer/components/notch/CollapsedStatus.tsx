@@ -1,6 +1,6 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BatteryLow, Bluetooth, Camera, Check, Download, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
+import { BatteryLow, Bluetooth, Camera, Check, Download, Hammer, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
 import { Ring as Gauge, Rolling } from '../ui/widgetParts'
 import { fromEdge, glide, pop } from '../../lib/motion'
 import { time12 } from '../../lib/time'
@@ -21,13 +21,18 @@ const spring = { type: 'spring' as const, stiffness: 380, damping: 32 }
 
 /** Three bars that only move while audio is playing. */
 const Pulse: React.FC = () => (
-  <div className="flex items-end gap-[2px] h-[9px]">
-    {[0.85, 1.15, 0.95].map((duration, index) => (
+  <div className="flex items-end gap-[2px] h-[10px]" aria-hidden>
+    {[
+      { h: ['25%', '85%', '35%', '25%'], d: 0.75, delay: 0 },
+      { h: ['40%', '100%', '55%', '40%'], d: 0.95, delay: 0.15 },
+      { h: ['25%', '70%', '90%', '25%'], d: 0.85, delay: 0.05 },
+      { h: ['30%', '90%', '40%', '30%'], d: 1.05, delay: 0.2 },
+    ].map((bar, index) => (
       <motion.span
         key={index}
-        className="w-[2px] rounded-full bg-white/70"
-        animate={{ height: ['30%', '100%', '45%', '30%'] }}
-        transition={{ duration, repeat: Infinity, ease: 'easeInOut', delay: index * 0.1 }}
+        className="w-[2px] rounded-full bg-[#34C759]"
+        animate={{ height: bar.h }}
+        transition={{ duration: bar.d, repeat: Infinity, ease: 'easeInOut', delay: bar.delay }}
       />
     ))}
   </div>
@@ -55,10 +60,10 @@ export type Moment = {
 export const MOMENT_WIDTH = 320
 
 /** Focus's own colour, as in Control Center. */
-const FOCUS = '#C644FC'
+const FOCUS = '#BF5AF2'
 const GOOD = '#34C759'
 /** The earbuds and the plain glyphs: a soft white, not the full one. */
-const INK = '#E9E9EC'
+const INK = '#E5E5EA'
 
 /** A pair of earbuds, which Lucide does not have: two heads on short stems. */
 const Earbuds: React.FC<{ size?: number }> = ({ size = 20 }) => (
@@ -343,17 +348,30 @@ const Ring: React.FC<{ r: number; used: number }> = ({ r, used }) => (
 export const MIC = '#FF9500'
 export const CAMERA = '#34C759'
 /** The phone's low-battery red. */
-export const LOW = '#FF5F57'
+export const LOW = '#FF453A'
 /** At or under this, the bar keeps the charge in view. */
 export const LOW_LEVEL = 0.2
+
+/** Apple-style compact date for the left side when idle and time is on the right. */
+const DateBadge: React.FC = () => {
+  const now = useNow()
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'short' })
+  const day = now.getDate()
+  return (
+    <span className="flex items-baseline gap-[3px] whitespace-nowrap font-semibold tabular-nums text-white/80">
+      <span className="text-[12px]">{weekday}</span>
+      <span className="text-[10.5px] font-medium text-white/55">{day}</span>
+    </span>
+  )
+}
 
 /** The clock, 12-hour, with a small AM/PM. */
 const Clock: React.FC = () => {
   const { clock, meridiem } = time12(useNow())
   return (
-    <span className="flex items-baseline gap-[3px] whitespace-nowrap font-semibold tabular-nums text-white/75">
+    <span className="flex items-baseline gap-[3px] whitespace-nowrap font-semibold tabular-nums text-white/90">
       <span className="text-[12px]">{clock}</span>
-      <span className="text-[11px] text-white/55">{meridiem}</span>
+      <span className="text-[10.5px] font-medium text-white/55">{meridiem}</span>
     </span>
   )
 }
@@ -455,86 +473,98 @@ const clock = (ms: number) => {
 const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avatar, right, screenMs, limits, privacy, battery }) => {
   // Music keeps the bar; a focus session beside it moves to the circle next to the notch.
   const playing = Boolean(nowPlaying?.isPlaying)
-  const focusing = timer.isRunning && !playing
+  const paused = !timer.isRunning && timer.remainingMs > 0 && !timer.finished
+  const focusing = (timer.isRunning || paused) && !playing
   const isPlaying = playing
   const idle = !focusing && !isPlaying
 
+  // In Apple design, the right side consistently honors the user's selected metric
+  // (Time, AI, or Screen time). When idle and right === 'time', Time belongs on the
+  // right, leaving the left for the contextual date indicator.
+  const timeOnLeft = !idle ? false : right !== 'time'
+
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      {/* Nothing running and nothing playing: the time takes the left. */}
-      <AnimatePresence mode="popLayout">
-        {idle && (
-          <motion.div
-            key="time"
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: 'auto' }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={spring}
-            className="overflow-hidden"
-          >
-            <Clock />
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-2.5">
+      {/* Contextual left slot: active music, focus countdown, or idle date/clock */}
+      <div className="flex min-w-0 items-center gap-2">
+        <AnimatePresence mode="popLayout">
+          {idle && (
+            <motion.div
+              key={timeOnLeft ? 'time' : 'date'}
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={spring}
+              className="overflow-hidden"
+            >
+              {timeOnLeft ? <Clock /> : <DateBadge />}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      <AnimatePresence mode="popLayout">
-        {focusing && (
-          <motion.div
-            key="focus"
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: 'auto' }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={spring}
-            className="flex items-center gap-1.5 overflow-hidden"
-          >
-            {/* The session as a ring, the same shape as the card it came from. */}
-            <svg viewBox="0 0 12 12" className="h-[11px] w-[11px] shrink-0 -rotate-90">
-              <circle cx="6" cy="6" r="4.5" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
-              <motion.circle
-                cx="6"
-                cy="6"
-                r="4.5"
-                fill="none"
-                stroke={avatar && avatar !== 'photo' ? companionColor(avatar) : 'white'}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeDasharray={2 * Math.PI * 4.5}
-                animate={{ strokeDashoffset: 2 * Math.PI * 4.5 * (timer.durationMs ? timer.remainingMs / timer.durationMs : 1) }}
-                transition={{ ease: 'linear', duration: 0.3 }}
-              />
-            </svg>
-            <span className="text-[12px] font-semibold tabular-nums text-white/80 whitespace-nowrap">
-              {clock(timer.remainingMs)}
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <AnimatePresence mode="popLayout">
+          {focusing && (
+            <motion.div
+              key="focus"
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={spring}
+              className="flex items-center gap-1.5 overflow-hidden"
+            >
+              {/* The session as a ring, the same shape as the card it came from. */}
+              <svg viewBox="0 0 12 12" className="h-[11px] w-[11px] shrink-0 -rotate-90">
+                <circle cx="6" cy="6" r="4.5" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
+                <motion.circle
+                  cx="6"
+                  cy="6"
+                  r="4.5"
+                  fill="none"
+                  stroke={avatar && avatar !== 'photo' ? companionColor(avatar) : 'white'}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeDasharray={2 * Math.PI * 4.5}
+                  animate={{ strokeDashoffset: 2 * Math.PI * 4.5 * (timer.durationMs ? timer.remainingMs / timer.durationMs : 1), opacity: paused ? 0.45 : 1 }}
+                  transition={{ ease: 'linear', duration: 0.3 }}
+                />
+              </svg>
+              <span className={`text-[12px] font-semibold tabular-nums whitespace-nowrap transition-colors ${paused ? 'text-white/45' : 'text-white/80'}`}>
+                {clock(timer.remainingMs)}
+              </span>
+              {paused && (
+                <span className="rounded-full bg-white/[0.08] px-1 py-0.2 text-[8.5px] font-bold text-white/50 tracking-wider">
+                  PAUSED
+                </span>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      <AnimatePresence mode="popLayout">
-        {isPlaying && (
-          <motion.div
-            key="playing"
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: 'auto' }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={spring}
-            className="flex items-center gap-2 min-w-0 overflow-hidden"
-          >
-            {/* The art, then the title, then the pulse: what, which, and that it
-                is still going — the Island's own order. */}
-            {nowPlaying?.thumbnailUrl && (
-              <img
-                src={nowPlaying.thumbnailUrl}
-                alt=""
-                className="h-[16px] w-[16px] shrink-0 rounded-[4px] object-cover"
-              />
-            )}
-            <Pulse />
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <AnimatePresence mode="popLayout">
+          {isPlaying && (
+            <motion.div
+              key="playing"
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={spring}
+              className="flex items-center gap-2 min-w-0 overflow-hidden"
+            >
+              {nowPlaying?.thumbnailUrl && (
+                <img
+                  src={nowPlaying.thumbnailUrl}
+                  alt=""
+                  className="h-[18px] w-[18px] shrink-0 rounded-[5px] object-cover ring-1 ring-white/15 shadow-sm"
+                />
+              )}
+              <Pulse />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
-      <Right right={right} screenMs={screenMs} timeOnLeft={idle} limits={limits} privacy={privacy} battery={battery} />
+      {/* Persistent right slot: selected metric (Time/AI/Screen) + low battery + privacy dots */}
+      <Right right={right} screenMs={screenMs} timeOnLeft={timeOnLeft} limits={limits} privacy={privacy} battery={battery} />
     </div>
   )
 }
@@ -577,7 +607,8 @@ export const splitLive = (p: { nowPlaying: NowPlaying | null; timer: Timer; agen
   if (p.activity?.recording) live.push('recording')
   if (p.activity?.build) live.push('build')
   if (p.activity?.download) live.push('download')
-  if (p.timer.isRunning) live.push('focus')
+  const timerActive = p.timer.isRunning || (!p.timer.isRunning && p.timer.remainingMs > 0 && !p.timer.finished)
+  if (timerActive) live.push('focus')
   const split: { main: LiveKind | null; side: LiveKind | null } = p.nowPlaying?.isPlaying
     ? { main: null, side: live[0] ?? null }
     : { main: live[0] ?? null, side: live[1] ?? null }
@@ -633,25 +664,44 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     spoken = `Screen recording, ${elapsed(recording.since, now)}`
     left = (
       <span className="flex items-center gap-2">
-        <span className="relative grid h-[8px] w-[8px] place-items-center">
-          <motion.span className="absolute inset-0 rounded-full bg-[#FF453A]" animate={{ scale: [1, 2.4], opacity: [0.6, 0] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }} />
-          <span className="h-[8px] w-[8px] rounded-full bg-[#FF453A]" />
+        <span className="relative grid h-[10px] w-[10px] place-items-center">
+          <motion.span
+            className="absolute inset-0 rounded-full bg-[#FF453A]"
+            animate={{ scale: [1, 2.6], opacity: [0.65, 0] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
+          />
+          <motion.span
+            className="absolute inset-0 rounded-full bg-[#FF453A]"
+            animate={{ scale: [1, 1.8], opacity: [0.4, 0] }}
+            transition={{ duration: 1.4, delay: 0.35, repeat: Infinity, ease: 'easeOut' }}
+          />
+          <span className="h-[7px] w-[7px] rounded-full bg-[#FF453A] shadow-[0_0_8px_#FF453A]" />
         </span>
-        <span className="text-[12px] font-semibold tabular-nums leading-none text-[#FF6961]">{elapsed(recording.since, now)}</span>
+        <span className="text-[12px] font-semibold tabular-nums leading-none text-[#FF453A]">{elapsed(recording.since, now)}</span>
       </span>
     )
-    right = <Word muted>Recording</Word>
+    right = (
+      <span className="rounded-full bg-[#FF453A]/15 border border-[#FF453A]/30 px-2 py-0.5 text-[10px] font-bold text-[#FF453A] tracking-wider">
+        REC
+      </span>
+    )
   } else if (build) {
     spoken = `${build.name}, building, ${elapsed(build.since, now)}`
     left = (
-      <>
-        <Hourglass size={14} strokeWidth={2.3} className="mr-2 shrink-0 text-[#0A84FF]" />
+      <span className="flex items-center gap-2">
+        <motion.span
+          animate={{ rotate: 360 }}
+          transition={{ duration: 2.5, repeat: Infinity, ease: 'linear' }}
+          className="text-[#0A84FF] shrink-0"
+        >
+          <Hammer size={14} strokeWidth={2.4} />
+        </motion.span>
         <Word>{build.name}</Word>
-      </>
+      </span>
     )
     right = (
       <span className="flex items-center gap-2">
-        <span className="text-[12px] font-semibold tabular-nums leading-none text-white/70">{elapsed(build.since, now)}</span>
+        <span className="text-[12px] font-semibold tabular-nums leading-none text-white/80">{elapsed(build.since, now)}</span>
         <Spinner color={BLUE} />
       </span>
     )
@@ -659,14 +709,20 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     const d = download!
     spoken = `Downloading ${d.name}, ${megabytes(d.bytes)}`
     left = (
-      <>
-        <Download size={16} strokeWidth={2.4} className="mr-2 shrink-0 text-[#0A84FF]" />
+      <span className="flex items-center gap-2">
+        <motion.span
+          animate={{ y: [0, 2, 0] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+          className="text-[#0A84FF] shrink-0"
+        >
+          <Download size={15} strokeWidth={2.4} />
+        </motion.span>
         <Word>{d.name}</Word>
-      </>
+      </span>
     )
     right = (
       <span className="flex items-center gap-2">
-        <span className="text-[12px] font-semibold tabular-nums leading-none text-white/70">{megabytes(d.bytes)}</span>
+        <span className="text-[12px] font-semibold tabular-nums leading-none text-white/80">{megabytes(d.bytes)}</span>
         <Spinner color={BLUE} />
       </span>
     )

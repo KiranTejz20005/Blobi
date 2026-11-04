@@ -21,6 +21,7 @@ import { registerVolumeIpc } from './volume'
 import { registerClipboardIpc } from './clipboard'
 import { registerActivityIpc } from './activity'
 import { registerLyricsIpc } from './lyrics'
+import { registerLicenseIpc } from './license'
 
 export function registerIpc() {
   registerStoreIpc()
@@ -46,5 +47,6 @@ export function registerIpc() {
   registerClipboardIpc()
   registerActivityIpc()
   registerLyricsIpc()
+  registerLicenseIpc()
 }
 

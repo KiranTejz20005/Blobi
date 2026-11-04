@@ -18,6 +18,7 @@ import {
   Moon,
   Plug,
   Sun,
+  Zap,
 } from 'lucide-react'
 import { Tile, TILE } from '../ui/tile'
 import { Ring, Rolling, Title, spring, stop } from '../ui/widgetParts'
@@ -298,7 +299,11 @@ const BatteriesWidget: React.FC<{ battery: BatteryState; bluetooth: BluetoothDev
           {rows.map((row) => (
             <div key={row.name} className="flex min-w-0 items-center gap-2.5">
               <Ring size={40} share={row.share} color={color(row)}>
-                <row.Icon size={15} strokeWidth={2} className="text-white" />
+                {row.charging ? (
+                  <Zap size={15} strokeWidth={2.4} fill="currentColor" className="text-ios-green" />
+                ) : (
+                  <row.Icon size={15} strokeWidth={2} className="text-white" />
+                )}
               </Ring>
               <div className="min-w-0">
                 <Rolling value={`${Math.round(row.share * 100)}%`} className="text-[17px] font-semibold leading-none text-white" />
@@ -312,7 +317,11 @@ const BatteriesWidget: React.FC<{ battery: BatteryState; bluetooth: BluetoothDev
           {rows.map((row) => (
             <div key={row.name} title={`${row.name} · ${Math.round(row.share * 100)}%`} className="flex flex-col items-center gap-[3px]">
               <Ring size={36} share={row.share} color={color(row)}>
-                <row.Icon size={13} strokeWidth={2} className="text-white" />
+                {row.charging ? (
+                  <Zap size={13} strokeWidth={2.4} fill="currentColor" className="text-ios-green" />
+                ) : (
+                  <row.Icon size={13} strokeWidth={2} className="text-white" />
+                )}
               </Ring>
               <span className="text-[11px] font-medium leading-none text-white/80">{Math.round(row.share * 100)}%</span>
             </div>
@@ -447,10 +456,10 @@ const Key: React.FC<{ label: string; tone: 'num' | 'fn' | 'op' | 'eq'; lit?: boo
     }}
     className={`h-[24px] rounded-full text-[13px] font-medium transition-colors ${
       {
-        num: 'bg-white/[0.2] text-white hover:bg-white/[0.28]',
-        fn: 'bg-white/[0.42] text-black hover:bg-white/[0.5]',
-        op: lit ? 'bg-white text-ios-orange' : 'bg-ios-orange text-white',
-        eq: 'bg-ios-orange text-white',
+        num: 'bg-[#333333] hover:bg-[#3d3d3d] active:bg-[#505050] text-white border border-white/[0.04]',
+        fn: 'bg-[#A5A5A5] hover:bg-[#b8b8b8] active:bg-[#d4d4d2] text-black font-semibold',
+        op: lit ? 'bg-white text-[#FF9F0A] font-bold shadow-sm' : 'bg-[#FF9F0A] hover:bg-[#f39c12] active:bg-[#cc7a00] text-white font-medium',
+        eq: 'bg-[#FF9F0A] hover:bg-[#f39c12] active:bg-[#cc7a00] text-white font-semibold',
       }[tone]
     } ${className}`}
   >

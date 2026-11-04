@@ -155,7 +155,7 @@ export const Round: React.FC<{
         blue: 'bg-ios-blue',
         green: 'bg-ios-green',
         orange: 'bg-ios-orange',
-        purple: 'bg-[#C644FC]/25 text-[#C644FC]',
+        purple: 'bg-ios-purple text-white',
         red: 'bg-ios-red',
       }[tone]
     }`}

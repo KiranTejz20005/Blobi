@@ -18,6 +18,8 @@ import { startUpdater } from './updater'
 import { checkAndApplyFullscreenState, isTucked, stopFullscreenWatch } from './fullscreen'
 import { applyShortcut, stopShortcut } from './shortcut'
 import { applyTextScale, startTextScale, stopTextScale } from './textScale'
+import { registerSettingsWindowIpc } from './settingsWindow'
+import { desktopLicenseService } from './license'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -182,6 +184,8 @@ app.whenReady().then(() => {
   // Handlers first, so a window created later (another display, or 'All')
   // finds them ready.
   registerIpc()
+  registerSettingsWindowIpc(process.argv[2])
+  void desktopLicenseService.initialize()
   startUpdater()
   startSmtc()
   startScreenshotWatch()
@@ -194,6 +198,7 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  desktopLicenseService.dispose()
   stopSmtc()
   stopMediaIpc()
   stopPrivacyIpc()
