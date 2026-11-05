@@ -1,6 +1,7 @@
 import { BrightnessBar, ClaudeTasksWidget, CursorWidget, DownloadsWidget } from './DevWidgets'
 import { ClipboardWidget, NetworkBar, ScreenWeekWidget, VolumeBar } from './SystemWidgets'
 import { AgentsWidget } from './AgentsWidget'
+import { AirQualityWidget, CryptoWidget, EventsWidget, FocusStatsWidget, HabitsWidget, NewsWidget, SunWidget, WaterWidget, type FocusStats } from './NewWidgets'
 import { GitHubPulseWidget } from './GitHubPulseWidget'
 import { GitHubGraphWidget } from './GitHubGraphWidget'
 import { GitRepoWidget } from './GitRepoWidget'
@@ -25,16 +26,19 @@ import {
 } from 'lucide-react'
 import { Tile, TILE } from '../ui/tile'
 import { Ring, Rolling, Title, spring, stop } from '../ui/widgetParts'
+import { SizeContext, useWidgetSize } from '../ui/sizeContext'
+import { glide } from '../../lib/motion'
+import { upcomingItems, useEvents } from '../../hooks/useFeeds'
 import { AgendaBar, ConverterBar, NowPlayingBar, ProgressBar, RemindersList, SearchBar, StopwatchBar, TasksCard, TimerBar, TogglesBar, WindBar } from './ReferenceWidgets'
 import { useNow, useNowSeconds } from '../../hooks/useNow'
 import { useNotes } from '../../hooks/useNotes'
 import { useUsage } from '../../hooks/useUsage'
 import { useWeather, type Place } from '../../hooks/useWeather'
 import { formatScreenTime } from '../../hooks/useScreenTime'
-import { untilLabel, type ReminderStore } from '../../hooks/useReminders'
+import type { ReminderStore } from '../../hooks/useReminders'
 import type { Stopwatch } from '../../hooks/useStopwatch'
 import { CALC_START, pressDigit, pressEquals, pressNegate, pressOp, pressPercent, type CalcOp, type CalcState } from '../../lib/calculator'
-import { WORLD_CITIES, span, type WidgetId } from '../../lib/widgets'
+import { WORLD_CITIES, nativeSize, span, type SizeKey, type WidgetId } from '../../lib/widgets'
 import type { BatteryState } from '../../hooks/useBattery'
 import type { BluetoothDevice, PrivacyState } from '../../hooks/usePrivacy'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
@@ -79,12 +83,66 @@ const Dial: React.FC<{ size: number; hour: number; minute: number; second?: numb
   )
 }
 
-const ClockWidget: React.FC = () => {
+const ClockWidget: React.FC<{ cities: string[] }> = ({ cities }) => {
   const now = useNowSeconds()
+  const size = useWidgetSize('S')
+  const spoken = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+
+  if (size === 'S') {
+    return (
+      <Tile width={TILE} className="!p-2.5">
+        <div className="grid h-full place-items-center" role="img" aria-label={spoken}>
+          <Dial size={116} hour={now.getHours()} minute={now.getMinutes()} second={now.getSeconds()} numerals />
+        </div>
+      </Tile>
+    )
+  }
+
+  // "3:45 PM" as the digits and the period apart, so the digits can be big.
+  const [digits, period] = spoken.split(/\s/)
+  const date = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+  const readout = (
+    <div className="min-w-0">
+      <div className="flex items-baseline gap-1.5">
+        <span className="t-display">{digits}</span>
+        {period && <span className="t-callout text-white/60">{period}</span>}
+      </div>
+      <span className="t-body mt-1.5 block truncate text-white/70">{date}</span>
+    </div>
+  )
+
+  if (size === 'M') {
+    return (
+      <Tile width={MEDIUM}>
+        <div className="flex h-full items-center gap-4" role="img" aria-label={`${spoken}, ${date}`}>
+          <Dial size={106} hour={now.getHours()} minute={now.getMinutes()} second={now.getSeconds()} numerals />
+          {readout}
+        </div>
+      </Tile>
+    )
+  }
+
+  // Large: this city's clock, and the cities the user keeps under it.
+  const shown = cities.slice(0, 4)
   return (
-    <Tile width={TILE} className="!p-2.5">
-      <div className="grid h-full place-items-center" role="img" aria-label={now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}>
-        <Dial size={116} hour={now.getHours()} minute={now.getMinutes()} second={now.getSeconds()} numerals />
+    <Tile width={MEDIUM} height={span(4)}>
+      <div className="flex h-full flex-col">
+        <div className="flex items-center gap-4" role="img" aria-label={`${spoken}, ${date}`}>
+          <Dial size={118} hour={now.getHours()} minute={now.getMinutes()} second={now.getSeconds()} numerals />
+          {readout}
+        </div>
+        <div className="mt-auto grid grid-cols-4 gap-1">
+          {shown.map((zone) => {
+            const { hour, minute, offsetMinutes } = zoneTime(zone, now)
+            return (
+              <div key={zone} className="flex min-w-0 flex-col items-center">
+                <Dial size={50} hour={hour} minute={minute} />
+                <span className="mt-1.5 w-full truncate text-center text-[11.5px] font-medium leading-none text-white">{WORLD_CITIES.find((c) => c.zone === zone)?.label ?? zone}</span>
+                <span className="t-caption mt-1 whitespace-nowrap leading-none">{offsetLabel(offsetMinutes)}</span>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </Tile>
   )
@@ -144,8 +202,9 @@ const firstWeekday = () => {
   }
 }
 
-const CalendarWidget: React.FC<{ reminders: ReminderStore }> = ({ reminders }) => {
+const CalendarWidget: React.FC<{ reminders: ReminderStore; icsUrl?: string }> = ({ reminders, icsUrl }) => {
   const now = useNow()
+  const size = useWidgetSize('M')
   const year = now.getFullYear()
   const month = now.getMonth()
   const first = firstWeekday()
@@ -153,7 +212,75 @@ const CalendarWidget: React.FC<{ reminders: ReminderStore }> = ({ reminders }) =
   const days = new Date(year, month + 1, 0).getDate()
   // A week of real dates, for the letters in the locale's own language.
   const letters = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + first + i).toLocaleDateString(undefined, { weekday: 'narrow' }))
-  const next = reminders.reminders.find((r) => r.at > now.getTime())
+  const events = useEvents(icsUrl).data?.events ?? []
+  // Reminders and the calendar's events as one list: what is coming up, whichever it came from.
+  const upcoming = upcomingItems(reminders, events, now.getTime())
+  const next = upcoming[0]
+  // Days of this month with something on them, for a dot under the date.
+  const busyDays = new Set(events.filter((e) => new Date(e.start).getFullYear() === year && new Date(e.start).getMonth() === month).map((e) => new Date(e.start).getDate()))
+
+  if (size === 'S') {
+    return (
+      <Tile width={TILE}>
+        <div className="flex h-full flex-col">
+          <Title color="var(--color-ios-red)">{now.toLocaleDateString(undefined, { weekday: 'long' })}</Title>
+          <span className="t-display mt-1 !text-[46px] !font-medium">{now.getDate()}</span>
+          {next ? (
+            <div className={`mt-auto border-l-2 pl-1.5 ${next.fromCalendar ? 'border-ios-blue' : 'border-ios-orange'}`}>
+              <span className="block truncate text-[11.5px] font-medium leading-tight text-white">{next.title}</span>
+              <span className="block truncate text-[11px] leading-tight text-white/60">{next.when}</span>
+            </div>
+          ) : (
+            <span className="t-caption mt-auto">{now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+          )}
+        </div>
+      </Tile>
+    )
+  }
+
+  const grid = (cell: number, text: string) => (
+    <div className="grid min-w-0 flex-1 grid-cols-7 place-items-center leading-none" style={{ gridAutoRows: cell, fontSize: text }} role="grid" aria-label={now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}>
+      {letters.map((letter, i) => (
+        <span key={i} className="font-semibold text-white/55">{letter}</span>
+      ))}
+      {Array.from({ length: lead }, (_, i) => <span key={`lead-${i}`} />)}
+      {Array.from({ length: days }, (_, i) => {
+        const today = i + 1 === now.getDate()
+        return (
+          <span key={i} className={`relative grid place-items-center rounded-full font-medium ${today ? 'bg-ios-red-fill font-semibold text-white' : 'text-white/85'}`} style={{ width: cell - 1, height: cell - 1 }}>
+            {i + 1}
+            {busyDays.has(i + 1) && <span aria-hidden className={`absolute bottom-[1px] h-[3px] w-[3px] rounded-full ${today ? 'bg-white' : 'bg-ios-blue'}`} />}
+          </span>
+        )
+      })}
+    </div>
+  )
+
+  if (size === 'L') {
+    return (
+      <Tile width={MEDIUM} height={span(4)}>
+        <div className="flex h-full flex-col">
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <span className="t-title text-ios-red">{now.toLocaleDateString(undefined, { month: 'long' })}</span>
+            <span className="t-caption">{year}</span>
+          </div>
+          {grid(21, '12px')}
+          <div className="mt-2 flex flex-col gap-1.5 border-t border-white/[0.08] pt-2">
+            {upcoming.length === 0 ? (
+              <span className="t-caption">Nothing coming up</span>
+            ) : (
+              upcoming.slice(0, 2).map((r) => (
+                <div key={r.id} className={`border-l-2 pl-1.5 ${r.fromCalendar ? 'border-ios-blue' : 'border-ios-orange'}`}>
+                  <span className="block truncate text-[12px] font-medium leading-tight text-white">{r.title}</span>
+                  <span className="t-caption block truncate leading-tight">{r.when}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </Tile>
+    )
+  }
 
   return (
     <Tile width={MEDIUM}>
@@ -162,28 +289,15 @@ const CalendarWidget: React.FC<{ reminders: ReminderStore }> = ({ reminders }) =
           <Title color="var(--color-ios-red)">{now.toLocaleDateString(undefined, { weekday: 'long' })}</Title>
           <span className="mt-1 text-[38px] font-medium leading-none tracking-[-0.02em] text-white">{now.getDate()}</span>
           {next ? (
-            <div className="mt-auto border-l-2 border-ios-orange pl-1.5">
-              <span className="block truncate text-[11.5px] font-medium leading-tight text-white">{next.message || 'Reminder'}</span>
-              <span className="block truncate text-[11px] leading-tight text-white/60">{untilLabel(next.at, now.getTime())}</span>
+            <div className={`mt-auto border-l-2 pl-1.5 ${next.fromCalendar ? 'border-ios-blue' : 'border-ios-orange'}`}>
+              <span className="block truncate text-[11.5px] font-medium leading-tight text-white">{next.title}</span>
+              <span className="block truncate text-[11px] leading-tight text-white/60">{next.when}</span>
             </div>
           ) : (
             <span className="mt-auto text-[11px] leading-tight text-white/55">{now.toLocaleDateString(undefined, { month: 'long' })}</span>
           )}
         </div>
-        <div className="grid min-w-0 flex-1 grid-cols-7 auto-rows-[15px] place-items-center text-[11px] leading-none" role="grid" aria-label={now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}>
-          {letters.map((letter, i) => (
-            <span key={i} className="font-semibold text-white/55">{letter}</span>
-          ))}
-          {Array.from({ length: lead }, (_, i) => <span key={`lead-${i}`} />)}
-          {Array.from({ length: days }, (_, i) => {
-            const today = i + 1 === now.getDate()
-            return (
-              <span key={i} className={`grid h-[15px] w-[15px] place-items-center rounded-full font-medium ${today ? 'bg-ios-red-fill font-semibold text-white' : 'text-white/85'}`}>
-                {i + 1}
-              </span>
-            )
-          })}
-        </div>
+        {grid(15, '11px')}
       </div>
     </Tile>
   )
@@ -216,9 +330,12 @@ const ago = (ms: number) => {
   return minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`
 }
 
+const dayName = (at: number, index: number) => (index === 0 ? 'Today' : new Date(at).toLocaleDateString(undefined, { weekday: 'short' }))
+
 const WeatherWidget: React.FC<{ place?: Place | null; unit: 'c' | 'f' }> = ({ place, unit }) => {
   const { weather, failed } = useWeather(place)
   const now = useNow().getTime()
+  const size = useWidgetSize('M')
   const degrees = (celsius: number) => `${Math.round(unit === 'f' ? (celsius * 9) / 5 + 32 : celsius)}°`
 
   if (!weather) {
@@ -239,37 +356,106 @@ const WeatherWidget: React.FC<{ place?: Place | null; unit: 'c' | 'f' }> = ({ pl
   const current = ahead[0] ?? weather.hours[0]
   const stale = now - weather.updatedAt > STALE_MS
   const { label, Icon, background } = sky(current.code, current.isDay)
-  return (
-    <Tile width={MEDIUM} glow={background}>
-      <div className="flex h-full flex-col justify-between text-white">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="block truncate text-[13px] font-semibold leading-none">
-              {place?.name.split(',')[0]}
-              {stale && <span className="font-normal text-white/75"> · {ago(now - weather.updatedAt)}</span>}
-            </span>
-            <span className="mt-1 block text-[30px] font-normal leading-none tracking-[-0.02em]">{degrees(current.temp)}</span>
+  const city = place?.name.split(',')[0]
+
+  if (size === 'S') {
+    return (
+      <Tile width={TILE} glow={background}>
+        <div className="flex h-full flex-col justify-between text-white">
+          <div className="flex items-start justify-between gap-2">
+            <span className="min-w-0 truncate text-[13px] font-semibold leading-none">{city}</span>
+            <Icon size={16} strokeWidth={2} className="shrink-0" />
           </div>
-          <div className="flex shrink-0 flex-col items-end">
-            <Icon size={16} strokeWidth={2} />
-            <span className="mt-1 text-[11.5px] font-medium leading-none">{label}</span>
-            <span className="mt-1 text-[11.5px] font-medium leading-none">
+          <div>
+            <span className="t-display block !text-[40px] !font-normal">{degrees(current.temp)}</span>
+            <span className="mt-1.5 block truncate text-[11.5px] font-medium leading-none">{label}</span>
+            <span className="mt-1 block text-[11.5px] font-medium leading-none text-white/85">
               H:{degrees(weather.high)} L:{degrees(weather.low)}
             </span>
           </div>
         </div>
-        <div className="flex justify-between">
-          {ahead.map((hour, i) => {
-            const Hour = sky(hour.code, hour.isDay).Icon
-            return (
-              <div key={hour.at} className="flex w-[38px] flex-col items-center gap-[5px]">
-                <span className="text-[11px] font-medium leading-none text-white/90">{i === 0 ? 'Now' : hourLabel(new Date(hour.at).getHours())}</span>
-                <Hour size={15} strokeWidth={2} />
-                <span className="text-[12px] font-medium leading-none">{degrees(hour.temp)}</span>
-              </div>
-            )
-          })}
+      </Tile>
+    )
+  }
+
+  const header = (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <span className="block truncate text-[13px] font-semibold leading-none">
+          {city}
+          {stale && <span className="font-normal text-white/75"> · {ago(now - weather.updatedAt)}</span>}
+        </span>
+        <span className={`t-display mt-1 block !font-normal ${size === 'L' ? '!text-[40px]' : '!text-[30px]'}`}>{degrees(current.temp)}</span>
+      </div>
+      <div className="flex shrink-0 flex-col items-end">
+        <Icon size={16} strokeWidth={2} />
+        <span className="mt-1 text-[11.5px] font-medium leading-none">{label}</span>
+        <span className="mt-1 text-[11.5px] font-medium leading-none">
+          H:{degrees(weather.high)} L:{degrees(weather.low)}
+        </span>
+      </div>
+    </div>
+  )
+
+  const hourly = (
+    <div className="flex justify-between">
+      {ahead.map((hour, i) => {
+        const Hour = sky(hour.code, hour.isDay).Icon
+        return (
+          <div key={hour.at} className="flex w-[38px] flex-col items-center gap-[5px]">
+            <span className="text-[11px] font-medium leading-none text-white/90">{i === 0 ? 'Now' : hourLabel(new Date(hour.at).getHours())}</span>
+            <Hour size={15} strokeWidth={2} />
+            <span className="text-[12px] font-medium leading-none">{degrees(hour.temp)}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+
+  if (size === 'L') {
+    // Today's range across the week, so each day's bar sits where it belongs on the scale.
+    const lo = Math.min(...weather.days.map((d) => d.low))
+    const hi = Math.max(...weather.days.map((d) => d.high))
+    const wind = Math.round(weather.wind.speed * 3.6 * (unit === 'f' ? 0.621371 : 1))
+    const facts = [
+      weather.humidity != null ? `Humidity ${Math.round(weather.humidity)}%` : null,
+      weather.precip != null ? `Rain ${weather.precip.toFixed(1)} mm` : null,
+      `Wind ${wind} ${unit === 'f' ? 'mph' : 'km/h'}`,
+    ].filter(Boolean)
+    return (
+      <Tile width={MEDIUM} height={span(4)} glow={background}>
+        <div className="flex h-full flex-col text-white">
+          {header}
+          <span className="t-caption mt-1.5 block !text-white/80">{facts.join(' · ')}</span>
+          <div className="mt-2.5">{hourly}</div>
+          <div className="mt-2.5 flex flex-1 flex-col justify-between border-t border-white/[0.18] pt-1.5">
+            {weather.days.map((day, i) => {
+              const DayIcon = sky(day.code, true).Icon
+              const span01 = hi === lo ? 1 : (day.high - day.low) / (hi - lo)
+              const start = hi === lo ? 0 : (day.low - lo) / (hi - lo)
+              return (
+                <div key={day.at} className="flex items-center gap-2 text-[12px] font-medium leading-none">
+                  <span className="w-[38px] shrink-0">{dayName(day.at, i)}</span>
+                  <DayIcon size={14} strokeWidth={2} className="shrink-0" />
+                  <span className="w-[28px] shrink-0 text-right text-white/70">{degrees(day.low)}</span>
+                  <span className="relative h-[4px] flex-1 rounded-full bg-white/[0.2]">
+                    <span className="absolute inset-y-0 rounded-full bg-white/90" style={{ left: `${start * 100}%`, width: `${Math.max(span01, 0.08) * 100}%` }} />
+                  </span>
+                  <span className="w-[28px] shrink-0">{degrees(day.high)}</span>
+                </div>
+              )
+            })}
+          </div>
         </div>
+      </Tile>
+    )
+  }
+
+  return (
+    <Tile width={MEDIUM} glow={background}>
+      <div className="flex h-full flex-col justify-between text-white">
+        {header}
+        {hourly}
       </div>
     </Tile>
   )
@@ -283,13 +469,21 @@ const batteryRows = (battery: BatteryState, bluetooth: BluetoothDevice[]) => [
   ...bluetooth.flatMap((device) => (device.battery == null ? [] : [{ name: device.name, share: device.battery / 100, charging: false, Icon: Bluetooth }])),
 ]
 
+/** Charge colour: red when low and not charging, green otherwise. */
+const chargeColor = (row: { share: number; charging: boolean }) => (row.share <= 0.2 && !row.charging ? 'var(--color-ios-red)' : 'var(--color-ios-green)')
+
 const BatteriesWidget: React.FC<{ battery: BatteryState; bluetooth: BluetoothDevice[] }> = ({ battery, bluetooth }) => {
-  const rows = batteryRows(battery, bluetooth).slice(0, 4)
-  const color = (row: (typeof rows)[number]) => (row.share <= 0.2 && !row.charging ? 'var(--color-ios-red)' : 'var(--color-ios-green)')
-  return (
-    <Tile width={TILE}>
-      {rows.length === 0 ? (
-        // A desktop, or a laptop with no Bluetooth devices reporting a charge.
+  const size = useWidgetSize('S')
+  const all = batteryRows(battery, bluetooth)
+  const rows = all.slice(0, size === 'L' ? 6 : 4)
+  const color = chargeColor
+  const glyph = (row: (typeof rows)[number], px: number) =>
+    row.charging ? <Zap size={px} strokeWidth={2.4} fill="currentColor" className="text-ios-green" /> : <row.Icon size={px} strokeWidth={2} className="text-white" />
+
+  if (rows.length === 0) {
+    // A desktop, or a laptop with no Bluetooth devices reporting a charge.
+    return (
+      <Tile width={size === 'S' ? TILE : MEDIUM}>
         <div className="flex h-full flex-col">
           <Title color="var(--color-ios-green)">Batteries</Title>
           <div className="my-auto flex flex-col items-center gap-2 text-white/70">
@@ -297,16 +491,68 @@ const BatteriesWidget: React.FC<{ battery: BatteryState; bluetooth: BluetoothDev
             <span className="text-center text-[12px] leading-snug">Plugged in. No battery to show.</span>
           </div>
         </div>
-      ) : rows.length <= 2 ? (
+      </Tile>
+    )
+  }
+
+  if (size === 'L') {
+    return (
+      <Tile width={MEDIUM} height={span(4)}>
+        <div className="flex h-full flex-col">
+          <Title color="var(--color-ios-green)">Batteries</Title>
+          <div className="mt-3 flex flex-1 flex-col justify-start gap-3">
+            {rows.map((row) => (
+              <div key={row.name} className="flex min-w-0 items-center gap-3">
+                <Ring size={38} share={row.share} color={color(row)}>
+                  {glyph(row, 14)}
+                </Ring>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[13px] font-medium leading-none text-white">{row.name}</span>
+                    <Rolling value={`${Math.round(row.share * 100)}%`} className="text-[13px] font-semibold leading-none text-white" />
+                  </div>
+                  <span className="mt-2 block h-[4px] overflow-hidden rounded-full bg-white/[0.14]">
+                    <motion.span className="block h-full rounded-full" style={{ background: color(row) }} initial={false} animate={{ width: `${Math.round(row.share * 100)}%` }} transition={glide} />
+                  </span>
+                  {row.charging && <span className="t-caption mt-1.5 block leading-none">Charging</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Tile>
+    )
+  }
+
+  if (size === 'M') {
+    return (
+      <Tile width={MEDIUM}>
+        <div className="flex h-full flex-col">
+          <Title color="var(--color-ios-green)">Batteries</Title>
+          <div className="flex flex-1 items-center justify-around">
+            {rows.map((row) => (
+              <div key={row.name} className="flex w-[58px] min-w-0 flex-col items-center gap-1.5" title={row.name}>
+                <Ring size={44} share={row.share} color={color(row)}>
+                  {glyph(row, 15)}
+                </Ring>
+                <Rolling value={`${Math.round(row.share * 100)}%`} className="text-[13px] font-semibold leading-none text-white" />
+                <span className="t-caption w-full truncate text-center leading-none">{row.charging ? 'Charging' : row.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Tile>
+    )
+  }
+
+  return (
+    <Tile width={TILE}>
+      {rows.length <= 2 ? (
         <div className="flex h-full flex-col justify-center gap-3">
           {rows.map((row) => (
             <div key={row.name} className="flex min-w-0 items-center gap-2.5">
               <Ring size={40} share={row.share} color={color(row)}>
-                {row.charging ? (
-                  <Zap size={15} strokeWidth={2.4} fill="currentColor" className="text-ios-green" />
-                ) : (
-                  <row.Icon size={15} strokeWidth={2} className="text-white" />
-                )}
+                {glyph(row, 15)}
               </Ring>
               <div className="min-w-0">
                 <Rolling value={`${Math.round(row.share * 100)}%`} className="text-[17px] font-semibold leading-none text-white" />
@@ -320,11 +566,7 @@ const BatteriesWidget: React.FC<{ battery: BatteryState; bluetooth: BluetoothDev
           {rows.map((row) => (
             <div key={row.name} title={`${row.name} · ${Math.round(row.share * 100)}%`} className="flex flex-col items-center gap-[3px]">
               <Ring size={36} share={row.share} color={color(row)}>
-                {row.charging ? (
-                  <Zap size={13} strokeWidth={2.4} fill="currentColor" className="text-ios-green" />
-                ) : (
-                  <row.Icon size={13} strokeWidth={2} className="text-white" />
-                )}
+                {glyph(row, 13)}
               </Ring>
               <span className="text-[11px] font-medium leading-none text-white/80">{Math.round(row.share * 100)}%</span>
             </div>
@@ -338,16 +580,107 @@ const BatteriesWidget: React.FC<{ battery: BatteryState; bluetooth: BluetoothDev
 // ── System ──────────────────────────────────────────────────────────────────
 
 const SPARK_POINTS = 30
-const SPARK_W = 108
-const SPARK_H = 30
 
-/** CPU over the last minute, Activity Monitor style, with memory and GPU beneath.
- *  The minute is kept by the main process, so the graph is not empty on opening. */
+/** A filled line over the last readings (0–1), oldest first, newest at the right edge. */
+const Spark: React.FC<{ values: number[]; width: number; height: number; color: string; className?: string }> = ({ values, width, height, color, className }) => {
+  const line = values.map((value, i) => `${width - ((values.length - 1 - i) * width) / (SPARK_POINTS - 1)},${height - Math.min(1, Math.max(0, value)) * (height - 2) - 1}`)
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} className={className} aria-hidden preserveAspectRatio="none">
+      {line.length > 1 && (
+        <>
+          <polygon points={`${line[0].split(',')[0]},${height} ${line.join(' ')} ${width},${height}`} fill={color} fillOpacity={0.22} />
+          <polyline points={line.join(' ')} fill="none" stroke={color} strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+/** The last readings of a value as it is polled while this is on screen. */
+const useTrail = (poll: unknown, value: number | null | undefined) => {
+  const [trail, setTrail] = useState<number[]>([])
+  // Keyed to the poll, not the value: a steady reading is still a new point on the line.
+  useEffect(() => {
+    if (value == null) return
+    setTrail((held) => [...held, value].slice(-SPARK_POINTS))
+  }, [poll])
+  return trail
+}
+
+const uptimeLabel = (seconds: number) => {
+  const days = Math.floor(seconds / 86_400)
+  const hours = Math.floor((seconds % 86_400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  return days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
+}
+
+/** CPU over the last minute, Activity Monitor style, with memory and GPU beside or beneath.
+ *  The minute is kept by the main process, so the CPU graph is not empty on opening. */
 const SystemWidget: React.FC = () => {
+  const size = useWidgetSize('S')
   const usage = useUsage(true)
   const percent = (share: number | null | undefined) => (share == null ? '—' : `${Math.round(share * 100)}%`)
   const history = usage?.cpuHistory ?? []
-  const line = history.map((value, i) => `${SPARK_W - ((history.length - 1 - i) * SPARK_W) / (SPARK_POINTS - 1)},${SPARK_H - Math.min(1, value) * (SPARK_H - 2) - 1}`)
+  const gpuShare = usage?.gpu == null ? null : usage.gpu / 100
+  const memoryTrail = useTrail(usage, usage?.memory)
+  const gpuTrail = useTrail(usage, gpuShare)
+  const [uptime, setUptime] = useState<number | null>(null)
+  useEffect(() => {
+    if (size !== 'L') return
+    void window.bridge?.invoke<{ uptimeSeconds: number }>('system:stats').then((s) => setUptime(s.uptimeSeconds)).catch(() => {})
+  }, [size])
+
+  if (size === 'L') {
+    const panel = (label: string, share: number | null | undefined, values: number[], color: string) => (
+      <div className="min-h-0 flex-1">
+        <div className="flex items-baseline justify-between">
+          <Title color={color}>{label}</Title>
+          <Rolling value={percent(share)} className="t-headline" />
+        </div>
+        <Spark values={values} width={254} height={46} color={color} className="mt-1" />
+      </div>
+    )
+    return (
+      <Tile width={MEDIUM} height={span(4)}>
+        <div className="flex h-full flex-col gap-1.5">
+          {panel('CPU', usage?.cpu, history, 'var(--color-ios-green)')}
+          {panel('Memory', usage?.memory, memoryTrail, 'var(--color-ios-blue)')}
+          {panel('GPU', gpuShare, gpuTrail, 'var(--color-ios-purple)')}
+          {uptime != null && <span className="t-caption leading-none">Up {uptimeLabel(uptime)}</span>}
+        </div>
+      </Tile>
+    )
+  }
+
+  if (size === 'M') {
+    return (
+      <Tile width={MEDIUM}>
+        <div className="flex h-full gap-4">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-baseline justify-between">
+              <Title color="var(--color-ios-green)">CPU</Title>
+              <Rolling value={percent(usage?.cpu)} className="t-headline" />
+            </div>
+            <Spark values={history} width={140} height={60} color="var(--color-ios-green)" className="my-auto" />
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            {[
+              ['Memory', usage?.memory, 'var(--color-ios-blue)'],
+              ['GPU', gpuShare, 'var(--color-ios-purple)'],
+            ].map(([label, share, color]) => (
+              <div key={label as string} className="flex flex-col items-center gap-1.5">
+                <Ring size={46} share={(share as number | null) ?? 0} color={color as string}>
+                  <span className="text-[11px] font-semibold leading-none text-white">{percent(share as number | null)}</span>
+                </Ring>
+                <span className="t-caption leading-none">{label as string}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Tile>
+    )
+  }
+
   return (
     <Tile width={TILE}>
       <div className="flex h-full flex-col">
@@ -355,17 +688,10 @@ const SystemWidget: React.FC = () => {
           <Title color="var(--color-ios-green)">CPU</Title>
           <Rolling value={percent(usage?.cpu)} className="text-[20px] font-semibold leading-none tracking-[-0.02em] text-white" />
         </div>
-        <svg viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} width="100%" height={SPARK_H} className="my-auto" aria-hidden preserveAspectRatio="none">
-          {line.length > 1 && (
-            <>
-              <polygon points={`${line[0].split(',')[0]},${SPARK_H} ${line.join(' ')} ${SPARK_W},${SPARK_H}`} fill="var(--color-ios-green)" fillOpacity={0.22} />
-              <polyline points={line.join(' ')} fill="none" stroke="var(--color-ios-green)" strokeWidth={1.5} strokeLinejoin="round" />
-            </>
-          )}
-        </svg>
+        <Spark values={history} width={108} height={30} color="var(--color-ios-green)" className="my-auto" />
         <div className="flex justify-between text-[11px] leading-none">
           <span className="text-white/60">Memory <span className="font-medium text-white">{percent(usage?.memory)}</span></span>
-          <span className="text-white/60">GPU <span className="font-medium text-white">{percent(usage?.gpu == null ? null : usage.gpu / 100)}</span></span>
+          <span className="text-white/60">GPU <span className="font-medium text-white">{percent(gpuShare)}</span></span>
         </div>
       </div>
     </Tile>
@@ -397,29 +723,83 @@ const NotesWidget: React.FC = () => {
 
 const GB = 1024 ** 3
 
-const StorageWidget: React.FC = () => {
-  const [disk, setDisk] = useState<{ name: string; total: number; free: number } | null>(null)
+/** Every lettered drive, re-read every few minutes while a Storage widget is on screen. */
+const useDisks = () => {
+  const [disks, setDisks] = useState<{ name: string; total: number; free: number }[] | null>(null)
   useEffect(() => {
-    const read = () => void window.bridge?.invoke<{ name: string; total: number; free: number }>('system:disk').then(setDisk).catch(() => {})
+    const read = () => void window.bridge?.invoke<{ name: string; total: number; free: number }[]>('system:disks').then(setDisks).catch(() => {})
     read()
     const timer = setInterval(read, 5 * 60_000)
     return () => clearInterval(timer)
   }, [])
-  const used = disk ? 1 - disk.free / disk.total : 0
+  return disks
+}
+
+const StorageWidget: React.FC = () => {
+  const size = useWidgetSize('S')
+  const disks = useDisks()
+  // The drive Windows is on leads, as it always has.
+  const system = disks?.find((d) => d.name === 'C:') ?? disks?.[0] ?? null
+  const used = (d: { total: number; free: number }) => 1 - d.free / d.total
+  const tone = (d: { total: number; free: number }) => (used(d) > 0.9 ? 'var(--color-ios-red)' : 'var(--color-ios-teal)')
+
+  if (size === 'L' || size === 'M') {
+    const list = (disks ?? []).slice(0, size === 'L' ? 6 : 3)
+    return (
+      <Tile width={MEDIUM} height={size === 'L' ? span(4) : undefined}>
+        <div className="flex h-full flex-col">
+          <Title color="var(--color-ios-teal)">Storage</Title>
+          {size === 'M' ? (
+            <div className="flex flex-1 items-center justify-around">
+              {list.map((d) => (
+                <div key={d.name} className="flex min-w-0 items-center gap-2.5">
+                  <Ring size={44} share={used(d)} color={tone(d)}>
+                    <HardDrive size={16} strokeWidth={2} className="text-white" />
+                  </Ring>
+                  <div className="min-w-0">
+                    <span className="block whitespace-nowrap text-[14px] font-semibold leading-none text-white">{Math.round(d.free / GB)} GB</span>
+                    <span className="t-caption mt-1 block leading-none">{d.name} free</span>
+                  </div>
+                </div>
+              ))}
+              {disks === null && <span className="t-caption">Reading…</span>}
+            </div>
+          ) : (
+            <div className="mt-3 flex flex-1 flex-col justify-start gap-3.5">
+              {list.map((d) => (
+                <div key={d.name}>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-[13px] font-medium leading-none text-white">{d.name}</span>
+                    <span className="t-caption leading-none">{Math.round(d.free / GB)} GB free of {Math.round(d.total / GB)} GB</span>
+                  </div>
+                  <span className="mt-2 block h-[6px] overflow-hidden rounded-full bg-white/[0.14]">
+                    <motion.span className="block h-full rounded-full" style={{ background: tone(d) }} initial={false} animate={{ width: `${Math.round(used(d) * 100)}%` }} transition={glide} />
+                  </span>
+                </div>
+              ))}
+              {disks === null && <span className="t-caption">Reading…</span>}
+            </div>
+          )}
+        </div>
+      </Tile>
+    )
+  }
+
+  const one = system
   return (
     <Tile width={TILE}>
       <div className="flex h-full flex-col">
         <Title color="var(--color-ios-teal)">Storage</Title>
         <div className="my-auto flex items-center gap-3">
-          <Ring size={46} share={used} color={used > 0.9 ? 'var(--color-ios-red)' : 'var(--color-ios-teal)'}>
+          <Ring size={46} share={one ? used(one) : 0} color={one ? tone(one) : 'var(--color-ios-teal)'}>
             <HardDrive size={17} strokeWidth={2} className="text-white" />
           </Ring>
           <div className="min-w-0">
-            <span className="block whitespace-nowrap text-[15px] font-semibold leading-none text-white">{disk ? `${Math.round(disk.free / GB)} GB` : '—'}</span>
+            <span className="block whitespace-nowrap text-[15px] font-semibold leading-none text-white">{one ? `${Math.round(one.free / GB)} GB` : '—'}</span>
             <span className="mt-1 block text-[11px] leading-none text-white/60">free</span>
           </div>
         </div>
-        <span className="text-[11px] leading-none text-white/60">{disk ? `${disk.name} · ${Math.round(disk.total / GB)} GB` : 'Reading…'}</span>
+        <span className="text-[11px] leading-none text-white/60">{one ? `${one.name} · ${Math.round(one.total / GB)} GB` : 'Reading…'}</span>
       </div>
     </Tile>
   )
@@ -542,16 +922,38 @@ export interface WidgetData {
   place?: Place | null
   unit: 'c' | 'f'
   countdown?: { label: string; date: string }
+  /** The calendar link for the Events widget (and the calendar widgets' events), if given. */
+  icsUrl?: string
+  /** CoinGecko ids for the Crypto widget, and the currency to show them in. */
+  cryptoCoins: string[]
+  cryptoCurrency: string
+  /** The news feed's address, if one was picked. */
+  newsFeed?: string
+  /** What the Focus widgets show: today's tally and this week. */
+  focus: FocusStats
+  /** Glasses of water to aim for each day. */
+  waterGoal: number
 }
 
-export const Widget: React.FC<{ id: WidgetId; data: WidgetData }> = ({ id, data }) => {
+/**
+ * One widget. `size` says which of its sizes to draw and makes its card fill the
+ * grid cell of that size (the Widgets tab); without it the widget is drawn at
+ * its native size, as a Home card is.
+ */
+export const Widget: React.FC<{ id: WidgetId; data: WidgetData; size?: SizeKey }> = ({ id, data, size }) => (
+  <SizeContext.Provider value={{ size: size ?? nativeSize(id), fit: size !== undefined }}>
+    <WidgetBody id={id} data={data} />
+  </SizeContext.Provider>
+)
+
+const WidgetBody: React.FC<{ id: WidgetId; data: WidgetData }> = ({ id, data }) => {
   switch (id) {
     case 'calendar':
-      return <CalendarWidget reminders={data.reminders} />
+      return <CalendarWidget reminders={data.reminders} icsUrl={data.icsUrl} />
     case 'agenda':
-      return <AgendaBar reminders={data.reminders} />
+      return <AgendaBar reminders={data.reminders} icsUrl={data.icsUrl} />
     case 'clock':
-      return <ClockWidget />
+      return <ClockWidget cities={data.cities} />
     case 'worldclock':
       return <WorldClockWidget cities={data.cities} />
     case 'weather':
@@ -608,21 +1010,37 @@ export const Widget: React.FC<{ id: WidgetId; data: WidgetData }> = ({ id, data 
       return <VolumeBar />
     case 'agents':
       return <AgentsWidget />
+    case 'events':
+      return <EventsWidget url={data.icsUrl} />
+    case 'air':
+      return <AirQualityWidget place={data.place} />
+    case 'sun':
+      return <SunWidget place={data.place} />
+    case 'crypto':
+      return <CryptoWidget coins={data.cryptoCoins} currency={data.cryptoCurrency} />
+    case 'news':
+      return <NewsWidget feed={data.newsFeed} />
+    case 'focusstats':
+      return <FocusStatsWidget focus={data.focus} />
+    case 'habits':
+      return <HabitsWidget />
+    case 'water':
+      return <WaterWidget goal={data.waterGoal} />
     case 'github':
       return (
-        <Tile width={span(6)} className="h-full w-full overflow-hidden p-0">
+        <Tile width={span(6)}>
           <GitHubPulseWidget />
         </Tile>
       )
     case 'githubgraph':
       return (
-        <Tile width={span(4)} className="h-full w-full overflow-hidden p-0">
+        <Tile width={span(4)}>
           <GitHubGraphWidget />
         </Tile>
       )
     case 'gitrepo':
       return (
-        <Tile width={span(4)} className="h-full w-full overflow-hidden p-0">
+        <Tile width={span(4)}>
           <GitRepoWidget />
         </Tile>
       )

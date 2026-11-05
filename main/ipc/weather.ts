@@ -28,6 +28,12 @@ interface Weather {
   wind: { speed: number; from: number }
   /** The hours ahead, in order, a few more than are shown so a held forecast still fills the row. */
   hours: { at: number; temp: number; code: number; isDay: boolean }[]
+  /** Relative humidity right now, percent; null when MET does not give it. */
+  humidity: number | null
+  /** Rain expected in the next hour, millimetres. */
+  precip: number | null
+  /** The days ahead (today first), each with its high, low and a representative sky. */
+  days: { at: number; high: number; low: number; code: number }[]
 }
 
 /** The forecast barely moves in less, and every display's notch asks. */
@@ -76,7 +82,30 @@ const read = async (lat: number, lon: number): Promise<Weather> => {
       isDay: symbol.endsWith('_night') ? false : symbol.endsWith('_day') ? true : hour >= 6 && hour < 18,
     }
   })
+  // Days, by this PC's calendar (as the hours are): the high and low of the
+  // temperatures MET gives for that date, and the sky of the step nearest noon.
+  const byDay = new Map<string, { at: number; temps: number[]; noon: { gap: number; code: number } | null }>()
+  for (const step of data.properties.timeseries as any[]) {
+    const at = Date.parse(step.time)
+    const date = new Date(at)
+    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+    const day = byDay.get(key) ?? { at: new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(), temps: [], noon: null }
+    day.temps.push(step.data.instant.details.air_temperature as number)
+    const symbol = step.data.next_1_hours?.summary?.symbol_code ?? step.data.next_6_hours?.summary?.symbol_code
+    if (symbol) {
+      const gap = Math.abs(date.getHours() - 12)
+      if (!day.noon || gap < day.noon.gap) day.noon = { gap, code: wmoCode(String(symbol)) }
+    }
+    byDay.set(key, day)
+  }
+  const days = [...byDay.values()]
+    .filter((day) => day.temps.length > 0)
+    .slice(0, 5)
+    .map((day) => ({ at: day.at, high: Math.max(...day.temps), low: Math.min(...day.temps), code: day.noon?.code ?? 0 }))
   return {
+    humidity: steps[0].data.instant.details.relative_humidity ?? null,
+    precip: steps[0].data.next_1_hours?.details?.precipitation_amount ?? null,
+    days,
     code: hours[0].code,
     isDay: hours[0].isDay,
     temp: hours[0].temp,

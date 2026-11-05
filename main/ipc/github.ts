@@ -1,4 +1,4 @@
-import { ipcMain, shell } from 'electron'
+import { dialog, ipcMain, shell } from 'electron'
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 import { readStore, writeStore } from '../store'
@@ -30,6 +30,26 @@ function parseLevel(lvl: string | null | undefined): 0 | 1 | 2 | 3 | 4 {
   }
 }
 
+/** Runs git in `cwd`. `missing` means Git itself is not installed (as opposed to a command that failed). */
+const git = (cwd: string, args: string[]) =>
+  new Promise<{ ok: boolean; out: string; missing: boolean }>((resolve) => {
+    execFile('git', args, { cwd, timeout: 4000, windowsHide: true }, (error, stdout) => {
+      resolve({ ok: !error, out: error ? '' : stdout, missing: (error as NodeJS.ErrnoException | null)?.code === 'ENOENT' })
+    })
+  })
+
+const emptyRepo = (state: GitRepoStatus['state'], repoName = ''): GitRepoStatus => ({
+  state,
+  repoName,
+  branch: '',
+  clean: true,
+  modifiedCount: 0,
+  stagedCount: 0,
+  untrackedCount: 0,
+  ahead: 0,
+  behind: 0,
+})
+
 export function registerGitHubIpc() {
   ipcMain.handle('github:get-token', () => {
     return (readStore().settings?.github_token as string) || process.env.GITHUB_TOKEN || ''
@@ -44,32 +64,32 @@ export function registerGitHubIpc() {
     return false
   })
 
+  /** Whether a token is saved, so Settings can say so without the token ever coming back to the page. */
+  ipcMain.handle('github:has-token', () => Boolean(((readStore().settings?.github_token as string) || process.env.GITHUB_TOKEN || '').trim()))
+
+  /** The repository the Local Git widget reads, or ''. */
+  ipcMain.handle('github:get-repo-path', () => (readStore().settings?.gitRepoPath as string) || '')
+
+  ipcMain.handle('github:pick-repo', async (): Promise<string | null> => {
+    const picked = await dialog.showOpenDialog({ title: 'Choose a Git repository', properties: ['openDirectory'] })
+    if (picked.canceled || !picked.filePaths[0]) return null
+    const store = readStore()
+    writeStore({ ...store, settings: { ...store.settings, gitRepoPath: picked.filePaths[0] } })
+    return picked.filePaths[0]
+  })
+
+  ipcMain.handle('github:clear-repo', () => {
+    const store = readStore()
+    writeStore({ ...store, settings: { ...store.settings, gitRepoPath: '' } })
+    return true
+  })
+
   ipcMain.handle('github:get-pulse', async (): Promise<GitHubPulse> => {
     const token = ((readStore().settings?.github_token as string) || process.env.GITHUB_TOKEN || '').trim()
 
+    // No token, nothing to show: the widget says what to do instead of inventing a PR.
     if (!token) {
-      return {
-        configured: false,
-        totalStars: 42,
-        myPRs: [
-          {
-            id: 'pr-demo-1',
-            number: 9,
-            title: 'feat: monetization & in-notch agent chat',
-            url: 'https://github.com/KiranTejz20005/NotchForYou/pull/9',
-            repo: 'KiranTejz20005/NotchForYou',
-            isDraft: false,
-            ci: 'success',
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-        toReview: [],
-        mainBranchCI: {
-          repo: 'KiranTejz20005/NotchForYou',
-          branch: 'master',
-          state: 'success',
-        },
-      }
+      return { configured: false, totalStars: 0, myPRs: [], toReview: [], mainBranchCI: { repo: '', branch: '', state: 'unknown' } }
     }
 
     const query = `
@@ -177,6 +197,7 @@ export function registerGitHubIpc() {
     } catch {
       return {
         configured: true,
+        failed: true,
         totalStars: 0,
         myPRs: [],
         toReview: [],
@@ -188,24 +209,7 @@ export function registerGitHubIpc() {
   ipcMain.handle('github:get-activity', async (): Promise<GitHubActivity> => {
     const token = ((readStore().settings?.github_token as string) || process.env.GITHUB_TOKEN || '').trim()
 
-    if (!token) {
-      // Return simulated 23-week preview pattern
-      const days: GitHubActivityDay[] = []
-      const now = new Date()
-      for (let i = 160; i >= 0; i--) {
-        const d = new Date(now)
-        d.setDate(d.getDate() - i)
-        const count = ((i % 5 === 0 ? 3 : 0) + (i % 7 === 1 ? 5 : 0)) % 7
-        const level = count >= 5 ? 4 : count >= 3 ? 3 : count >= 1 ? 2 : (i % 2 === 0 ? 1 : 0)
-        days.push({
-          date: d.toISOString().split('T')[0],
-          count,
-          level: level as 0 | 1 | 2 | 3 | 4,
-          weekday: d.getDay(),
-        })
-      }
-      return { totalContributions: 248, days }
-    }
+    if (!token) return { configured: false, totalContributions: 0, days: [] }
 
     const query = `
       query {
@@ -255,11 +259,13 @@ export function registerGitHubIpc() {
       }
 
       return {
+        configured: true,
         totalContributions: cal?.totalContributions || 0,
-        days: days.slice(-161), // Keep last 23 weeks (23 * 7 = 161 days)
+        // The last year: each widget shows as many of the latest weeks as it has room for.
+        days: days.slice(-371),
       }
     } catch {
-      return { totalContributions: 0, days: [] }
+      return { configured: true, failed: true, totalContributions: 0, days: [] }
     }
   })
 
@@ -272,89 +278,46 @@ export function registerGitHubIpc() {
   })
 
   ipcMain.handle('github:get-local-repo', async (): Promise<GitRepoStatus> => {
-    const cwd = process.cwd()
-    const repoName = path.basename(cwd)
-    try {
-      const statusRaw = await new Promise<string>((resolve) => {
-        execFile('git', ['status', '--porcelain=v1', '-b'], { cwd, timeout: 4000, windowsHide: true }, (err, stdout) => {
-          resolve(err ? '' : stdout)
-        })
-      })
+    const chosen = readStore().settings?.gitRepoPath
+    if (typeof chosen !== 'string' || !chosen) return emptyRepo('unset')
+    const repoName = path.basename(chosen)
 
-      if (!statusRaw) {
-        return {
-          repoName,
-          branch: 'main',
-          clean: true,
-          modifiedCount: 0,
-          stagedCount: 0,
-          untrackedCount: 0,
-          ahead: 0,
-          behind: 0,
-        }
-      }
+    // Is it a repository at all, and is Git even installed? Neither is a clean tree.
+    const inside = await git(chosen, ['rev-parse', '--is-inside-work-tree'])
+    if (inside.missing) return emptyRepo('no-git', repoName)
+    if (!inside.ok || inside.out.trim() !== 'true') return emptyRepo('not-a-repo', repoName)
 
-      const lines = statusRaw.split(/\r?\n/).filter(Boolean)
-      const headLine = lines.shift() ?? ''
-      const branchMatch = /^## ([^\.\s]+)/.exec(headLine)
-      const branch = branchMatch ? branchMatch[1] : 'main'
+    const status = await git(chosen, ['status', '--porcelain=v1', '-b'])
+    const lines = status.out.split(/\r?\n/).filter(Boolean)
+    const headLine = lines.shift() ?? ''
+    // "## main...origin/main [ahead 1, behind 2]", "## No commits yet on main", "## HEAD (no branch)".
+    const head = headLine.replace(/^## /, '').replace(/^(No commits yet|Initial commit) on /, '')
+    const branch = head.split('...')[0].replace(/ \[.*\]$/, '').trim() || 'HEAD'
+    const ahead = Number(/ahead (\d+)/.exec(headLine)?.[1] ?? 0)
+    const behind = Number(/behind (\d+)/.exec(headLine)?.[1] ?? 0)
 
-      const aheadMatch = /ahead (\d+)/.exec(headLine)
-      const ahead = aheadMatch ? parseInt(aheadMatch[1], 10) : 0
-
-      const behindMatch = /behind (\d+)/.exec(headLine)
-      const behind = behindMatch ? parseInt(behindMatch[1], 10) : 0
-
-      let modifiedCount = 0
-      let stagedCount = 0
-      let untrackedCount = 0
-
-      for (const line of lines) {
-        const x = line[0]
-        const y = line[1]
-        if (x === '?' && y === '?') untrackedCount++
-        else {
-          if (x !== ' ' && x !== '?') stagedCount++
-          if (y !== ' ' && y !== '?') modifiedCount++
-        }
-      }
-
-      const clean = lines.length === 0
-
-      const commitRaw = await new Promise<string>((resolve) => {
-        execFile('git', ['log', '-1', '--format=%h|%s|%cr'], { cwd, timeout: 4000, windowsHide: true }, (err, stdout) => {
-          resolve(err ? '' : stdout.trim())
-        })
-      })
-
-      let lastCommit: GitRepoStatus['lastCommit']
-      if (commitRaw) {
-        const [hash, message, relativeTime] = commitRaw.split('|')
-        lastCommit = { hash: hash || '', message: message || '', relativeTime: relativeTime || '' }
-      }
-
-      return {
-        repoName,
-        branch,
-        clean,
-        modifiedCount,
-        stagedCount,
-        untrackedCount,
-        ahead,
-        behind,
-        lastCommit,
-      }
-    } catch {
-      return {
-        repoName,
-        branch: 'main',
-        clean: true,
-        modifiedCount: 0,
-        stagedCount: 0,
-        untrackedCount: 0,
-        ahead: 0,
-        behind: 0,
+    let modifiedCount = 0
+    let stagedCount = 0
+    let untrackedCount = 0
+    for (const line of lines) {
+      const x = line[0]
+      const y = line[1]
+      if (x === '?' && y === '?') untrackedCount++
+      else {
+        if (x !== ' ' && x !== '?') stagedCount++
+        if (y !== ' ' && y !== '?') modifiedCount++
       }
     }
+
+    const commit = await git(chosen, ['log', '-1', '--format=%h|%s|%cr'])
+    let lastCommit: GitRepoStatus['lastCommit']
+    if (commit.ok && commit.out.trim()) {
+      const [hash, ...rest] = commit.out.trim().split('|')
+      // The subject may itself hold a "|"; the time is always the last part.
+      const relativeTime = rest.pop() ?? ''
+      lastCommit = { hash: hash || '', message: rest.join('|'), relativeTime }
+    }
+
+    return { state: 'ready', repoName, branch, clean: lines.length === 0, modifiedCount, stagedCount, untrackedCount, ahead, behind, lastCommit }
   })
 }

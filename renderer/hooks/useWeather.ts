@@ -20,6 +20,9 @@ export interface Weather {
   wind: { speed: number; from: number }
   /** The hours ahead, in order. */
   hours: { at: number; temp: number; code: number; isDay: boolean }[]
+  humidity: number | null
+  precip: number | null
+  days: { at: number; high: number; low: number; code: number }[]
 }
 
 const REFRESH_MS = 30 * 60_000

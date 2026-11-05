@@ -19,7 +19,10 @@ export interface GitHubRepoCI {
 }
 
 export interface GitHubPulse {
+  /** A token is saved. Without one nothing is shown: there is no sample data. */
   configured: boolean
+  /** A token is saved but GitHub could not be read (bad token, offline). */
+  failed?: boolean
   login?: string
   totalStars: number
   myPRs: GitHubPR[]
@@ -35,11 +38,16 @@ export interface GitHubActivityDay {
 }
 
 export interface GitHubActivity {
+  configured: boolean
+  failed?: boolean
+  /** The contributions in the last year, as GitHub counts them. */
   totalContributions: number
   days: GitHubActivityDay[]
 }
 
 export interface GitRepoStatus {
+  /** ready: read the repository. unset: none chosen. not-a-repo: the folder is not one. no-git: Git is not installed. */
+  state: 'ready' | 'unset' | 'not-a-repo' | 'no-git'
   repoName: string
   branch: string
   clean: boolean

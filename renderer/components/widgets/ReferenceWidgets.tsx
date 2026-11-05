@@ -1,3 +1,4 @@
+import { upcomingItems, useEvents } from '../../hooks/useFeeds'
 import React, { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowRight, ArrowUpDown, Bluetooth, Check, Crop, Flag, Lock, Moon, Music, Pause, Play, RotateCcw, Search, SkipBack, SkipForward, Wifi, X } from 'lucide-react'
@@ -253,9 +254,10 @@ export const TasksCard: React.FC<{ tasks: TaskStore }> = ({ tasks }) => {
 }
 
 /** The date, and the next reminders as meetings: coloured titles over their times. */
-export const AgendaBar: React.FC<{ reminders: ReminderStore }> = ({ reminders }) => {
+export const AgendaBar: React.FC<{ reminders: ReminderStore; icsUrl?: string }> = ({ reminders, icsUrl }) => {
   const now = useNow()
-  const upcoming = reminders.reminders.filter((r) => r.at > now.getTime())
+  // Reminders and the calendar link's events together, soonest first.
+  const upcoming = upcomingItems(reminders, useEvents(icsUrl).data?.events ?? [], now.getTime())
   const shown = upcoming.slice(0, 2)
   return (
     <Bar>
@@ -270,8 +272,8 @@ export const AgendaBar: React.FC<{ reminders: ReminderStore }> = ({ reminders })
           ) : (
             shown.map((r, i) => (
               <div key={r.id} className="flex min-w-0 items-baseline gap-2 leading-[1.25]">
-                <span className="min-w-0 truncate text-[12.5px] font-semibold" style={{ color: i ? '#BF5AF2' : '#0A84FF' }}>{r.message || 'Reminder'}</span>
-                <span className="shrink-0 text-[11px] text-white/60">{untilLabel(r.at, now.getTime())}</span>
+                <span className="min-w-0 truncate text-[12.5px] font-semibold" style={{ color: i ? '#BF5AF2' : '#0A84FF' }}>{r.title}</span>
+                <span className="shrink-0 text-[11px] text-white/60">{r.when}</span>
               </div>
             ))
           )}
