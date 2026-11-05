@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
+import { FLICK_SPEED, calmTween, dockExit, dockOffset, instant, notch as spring, notchMomentum } from '../../lib/motion'
+import { rectsKey } from '../../lib/geometry'
 import { LockIcon, PowerIcon } from '../ui/DockIcons'
 import { DockSideContext, RailButton, railLabel, type DockSide } from './ViewSwitcher'
 
@@ -22,9 +24,6 @@ const LEAVE_MARGIN = 48
 /** Past the margin but not moving (a quick flick away, then stillness): how
  *  long before the notch lets go anyway. */
 const AWAY_STILL_MS = 700
-
-/** The notch's spring: snappy, barely overshoots. */
-const spring = { type: 'spring' as const, stiffness: 400, damping: 30 }
 
 /**
  * Motion animates numbers, not custom properties, so the notch radius cannot
@@ -206,7 +205,10 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   const showChrome = isOpen && (!isPinned || isHovered || byKeyboard)
   useEffect(() => onOpenChange?.(isOpen), [isOpen])
 
+  /** Set by a keyboard action (the shortcut, Esc): the next resize lands at once. */
+  const byKey = useRef(false)
   const closeKeyboard = () => {
+    byKey.current = true
     setByKeyboard(false)
     setIsHovered(false)
     window.bridge?.send('notch:keyboard', false)
@@ -221,6 +223,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
           closeKeyboard()
           return
         }
+        byKey.current = true
         setByKeyboard(true)
         window.bridge?.send('notch:keyboard', true)
         setTimeout(() => shellRef.current?.querySelector<HTMLElement>('button, [tabindex="0"], textarea, input')?.focus(), 450)
@@ -247,8 +250,41 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     })
   }, [])
 
+  // One driver for the shell's size, its corner radius and its bar height. They
+  // used to be four separate `animate` props; now one effect hands all four the
+  // same spring in the same tick, so they cannot drift apart, and a re-target
+  // starts from each value's live position and velocity (motion values keep both).
+  const targetW = isOpen ? expandedWidth : closedWidth
+  const targetH = isOpen ? expandedHeight : sliver ? BAR_TUCKED : closedHeight
+  const targetBar = isOpen ? BAR_OPEN : closedHeight
+  const targetRadius = isOpen ? radius.open : radius.closed
+  const widthMV = useMotionValue(targetW)
+  const heightMV = useMotionValue(targetH)
+  const barMV = useMotionValue(targetBar)
+  const radiusMV = useMotionValue(targetRadius)
+  /** Set when the pointer left with speed: the next close may overshoot a little. */
+  const flickClose = useRef(false)
+  const calm = useReducedMotion()
+  useEffect(() => {
+    // Only a close consumes the flag. If the notch stayed open (pinned, keepOpen)
+    // the flag is dropped, so it cannot leak into a later open or resize.
+    // A keyboard action lands at once; reduced motion is a short even tween, not a spring;
+    // a flick away may overshoot a little; anything else is the notch's own spring.
+    const transition = byKey.current ? instant : calm ? calmTween : flickClose.current && !isOpen ? notchMomentum : spring
+    byKey.current = false
+    flickClose.current = false
+    animate(widthMV, targetW, transition)
+    animate(heightMV, targetH, transition)
+    animate(barMV, targetBar, transition)
+    animate(radiusMV, targetRadius, transition)
+  }, [targetW, targetH, targetBar, targetRadius])
 
-  const setHover = (over: boolean) => setIsHovered(over)
+  // A pointer-driven change is never a keyboard one: it clears a flag a key press left behind
+  // (Esc while pinned changes nothing, so nothing consumed it).
+  const setHover = (over: boolean) => {
+    byKey.current = false
+    setIsHovered(over)
+  }
 
   /** Everything that belongs to the notch: itself, the dock, the apps tray, and
    *  any popover marked `data-notch-part` (the favourites picker). */
@@ -294,15 +330,26 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     if (!isHovered) return
     let last = 0
     let away: ReturnType<typeof setTimeout> | undefined
-    const close = () => setHover(false)
+    // Pointer speed in px/ms, smoothed over the last few moves. A fast exit
+    // carries momentum, so the notch may overshoot a little folding away; a
+    // slow drift or a pause closes critically damped.
+    let speed = 0
+    let prev: { x: number; y: number; t: number } | undefined
+    const close = (fast = false) => {
+      flickClose.current = fast
+      setHover(false)
+    }
     const unsubscribe = window.bridge?.on<{ x: number; y: number }>('notch:cursor', ({ x, y }) => {
+      const now = performance.now()
+      if (prev) speed = speed * 0.5 + (Math.hypot(x - prev.x, y - prev.y) / Math.max(1, now - prev.t)) * 0.5
+      prev = { x, y, t: now }
       const d = distance(x, y)
       if (d <= LEAVE_MARGIN) {
         clearTimeout(away)
         away = undefined
       } else if (away && d > last) {
         // Out past the margin before, and further now: going.
-        close()
+        close(speed > FLICK_SPEED)
       } else if (!away) {
         away = setTimeout(close, AWAY_STILL_MS)
       } else if (d < last) {
@@ -336,8 +383,11 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   const satelliteRightRef = useRef<HTMLDivElement>(null)
   const hasSatellites = Boolean(satellitesLeft || satellitesRight)
 
+  /** The last bounds sent, so an unchanged notch is not told to main four times a second. */
+  const lastBounds = useRef('')
+
   useEffect(() => {
-    const report = () => {
+    const report = (force = false) => {
       const element = shellRef.current
       if (!element) return
 
@@ -345,25 +395,30 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       const rects = parts()
         .map((el) => el.getBoundingClientRect())
         .map((rect) => ({ x: rect.left, y: rect.top, width: rect.width, height: rect.height }))
+      const key = rectsKey(rects)
+      // Main asks again on its own (a window made, a display changed): that always answers.
+      if (!force && key === lastBounds.current) return
+      lastBounds.current = key
       window.bridge?.send('notch:bounds', rects)
     }
+    const asked = () => report(true)
 
-    report()
-    window.addEventListener('notch:report-bounds', report)
+    report(true)
+    window.addEventListener('notch:report-bounds', asked)
 
     // The shell springs between sizes, so its bounds are only final once the
     // animation settles; an observer catches every frame of that.
-    const observer = new ResizeObserver(report)
+    const observer = new ResizeObserver(() => report())
     if (shellRef.current) observer.observe(shellRef.current)
     // The dock mounts and springs in a beat after opening; catch it once settled.
-    const late = setTimeout(report, 500)
+    const late = setTimeout(() => report(), 500)
     // Popovers open and close without resizing anything; a slow re-check while
     // open keeps them clickable.
     // The cards that open under a circle appear without resizing anything either.
-    const tick = isOpen || hasSatellites ? setInterval(report, 250) : undefined
+    const tick = isOpen || hasSatellites ? setInterval(() => report(), 250) : undefined
 
     return () => {
-      window.removeEventListener('notch:report-bounds', report)
+      window.removeEventListener('notch:report-bounds', asked)
       observer.disconnect()
       clearTimeout(late)
       clearInterval(tick)
@@ -382,9 +437,10 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       <motion.div
         key={`tray-${side}`}
         ref={ref}
-        initial={{ opacity: 0, scale: 0.94, ...(side === 'bottom' ? { y: -10 } : { x: side === 'right' ? -10 : 10 }) }}
+        initial={{ opacity: 0, scale: 0.94, ...dockOffset(side) }}
         animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
+        // Back the way it came: same spring, same origin, fading faster than it travels.
+        exit={{ opacity: 0, scale: 0.94, ...dockOffset(side), pointerEvents: 'none', transition: dockExit }}
         transition={{ ...spring, delay: 0.06 }}
         className={`pointer-events-auto relative isolate border ${side === 'bottom' ? 'rounded-[12px] px-3 py-1' : 'rounded-b-[12px] border-t-0 px-1 pb-1.5 pt-2'} ${
           notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)] border-[var(--card-border,rgba(255,255,255,0.08))]' : 'border-white/[0.1]'
@@ -406,14 +462,9 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       // pointer watch below, which follows a drag too: dragleave fires on every
       // child the drag crosses, so closing on it made the notch flicker.
       onDragEnter={onEnter}
-      initial={false}
-      animate={{
-        width: isOpen ? expandedWidth : closedWidth,
-        height: isOpen ? expandedHeight : sliver ? BAR_TUCKED : closedHeight,
-      }}
-      transition={spring}
+      // Size is driven by widthMV / heightMV (see the effect above).
       // The dock reads these: its buttons and icons grow, its label text does not.
-      style={{ willChange: 'width, height', '--dock-btn': `${24 * dockScale}px`, '--dock-icon': dockScale } as React.CSSProperties}
+      style={{ width: widthMV, height: heightMV, '--dock-btn': `${24 * dockScale}px`, '--dock-icon': dockScale } as unknown as React.CSSProperties}
       className={`relative select-none cursor-default ${className}`}
     >
 
@@ -438,19 +489,17 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       <motion.main
         ref={mainRef}
         onMouseEnter={onEnter}
-        initial={false}
-        animate={{
-          borderBottomLeftRadius: isOpen ? radius.open : radius.closed,
-          borderBottomRightRadius: isOpen ? radius.open : radius.closed,
-        }}
-        transition={spring}
         className={`squircle relative isolate w-full h-full text-white overflow-hidden flex flex-col
                    transition-colors duration-300 ${notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)]' : ''}`}
         style={{
           borderTopLeftRadius: 0,
           borderTopRightRadius: 0,
-          willChange: 'border-radius',
+          borderBottomLeftRadius: radiusMV,
+          borderBottomRightRadius: radiusMV,
           background: notchStyle === 'black' ? 'var(--notch-bg, #000000)' : CORNER_FILLS[notchStyle],
+          boxShadow: isOpen
+            ? '0 32px 80px -16px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.15)'
+            : '0 12px 32px -4px rgba(0,0,0,0.85), 0 0 0 0.5px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.12)',
         }}
       >
         {/* Glass: what the surface shows through, open or closed. */}
@@ -463,9 +512,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         <motion.div
           // No click-to-lock here: clicking the bar locked the notch open by
           // surprise. Locking is only the lock button on the dock.
-          initial={false}
-          animate={{ height: isOpen ? BAR_OPEN : closedHeight }}
-          transition={spring}
+          style={{ height: barMV }}
           className="shrink-0 flex items-center justify-between px-5 relative"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -514,16 +561,18 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
               <motion.div
                   key="rail-bottom"
                   ref={railBottomRef}
-                  initial={{ opacity: 0, scale: 0.92, y: -10 }}
+                  initial={{ opacity: 0, scale: 0.92, ...dockOffset('bottom') }}
                   animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }}
+                  exit={{ opacity: 0, scale: 0.92, ...dockOffset('bottom'), pointerEvents: 'none', transition: dockExit }}
                   transition={{ ...spring, delay: 0.04 }}
                   style={{
                     transformOrigin: 'top center',
                     ...({ background: CORNER_FILLS[notchStyle] }),
                   }}
-                  className={`pointer-events-auto relative isolate flex items-center gap-[3px] border h-[calc(var(--dock-btn,24px)_+_8px)] rounded-full px-1 ${
-                    notchStyle === 'black' ? 'bg-black border-white/[0.08]' : 'border-white/[0.1]'
+                  className={`pointer-events-auto relative isolate flex items-center gap-[3px] border h-[calc(var(--dock-btn,24px)_+_8px)] rounded-full px-1.5 backdrop-blur-2xl ${
+                    notchStyle === 'black'
+                      ? 'bg-[#101014]/90 border-white/[0.14] shadow-[0_16px_40px_-6px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.22)]'
+                      : 'border-white/[0.14] shadow-[0_16px_40px_-6px_rgba(0,0,0,0.85)]'
                   }`}
                 >
                   {notchStyle !== 'black' && <Backdrop kind={notchStyle} host={railBottomRef} />}
@@ -564,9 +613,9 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                 <motion.div
                 key={`rail-${side}`}
                 ref={side === 'left' ? railLeftRef : railRightRef}
-                initial={{ opacity: 0, scale: 0.92, x: side === 'right' ? -10 : 10 }}
+                initial={{ opacity: 0, scale: 0.92, ...dockOffset(side) }}
                 animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }}
+                exit={{ opacity: 0, scale: 0.92, ...dockOffset(side), pointerEvents: 'none', transition: dockExit }}
                 transition={{ ...spring, delay: 0.04 }}
                 style={{
                   transformOrigin: side === 'right' ? 'top left' : 'top right',

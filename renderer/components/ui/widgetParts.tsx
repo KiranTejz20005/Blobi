@@ -4,7 +4,7 @@ import { glide, press } from '../../lib/motion'
 
 /** The widget's name, in the colour of the app it belongs to. */
 export const Title: React.FC<{ color: string; children: React.ReactNode }> = ({ color, children }) => (
-  <span className="block truncate text-[13px] font-semibold leading-none" style={{ color }}>
+  <span className="t-body block truncate !font-semibold !leading-none" style={{ color }}>
     {children}
   </span>
 )

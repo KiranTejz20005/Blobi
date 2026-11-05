@@ -37,7 +37,7 @@ import type { WidgetData } from '../components/widgets/DeviceWidgets'
 import { SmartStack, STACK_WIDTH, WidgetsView, widgetsSize } from '../components/widgets/WidgetsView'
 import { AloneContext, TILE, TILE_GAP } from '../components/ui/tile'
 import { MAX_CARDS } from '../lib/glance'
-import { WIDGETS, type WidgetId, availableWidgets, homeCardCount, orderedWidgets, canGoHome, DEFAULT_CITIES, isSmallWidget, span, widgetSize } from '../lib/widgets'
+import { WIDGETS, type WidgetId, availableWidgets, homeCardCount, orderedWidgets, canGoHome, DEFAULT_CITIES, DEFAULT_COINS, isSmallWidget, span, widgetSize, type SizeKey } from '../lib/widgets'
 import { Widget } from '../components/widgets/DeviceWidgets'
 import { useStopwatch } from '../hooks/useStopwatch'
 import { onStoreChange } from '../lib/store'
@@ -588,9 +588,15 @@ export default function HomePage() {
     cities: settings.worldClocks ?? DEFAULT_CITIES,
     place: settings.weatherPlace,
     unit: settings.tempUnit ?? 'c',
+    icsUrl: settings.icsUrl || undefined,
+    cryptoCoins: settings.cryptoCoins ?? DEFAULT_COINS,
+    cryptoCurrency: settings.cryptoCurrency ?? 'usd',
+    newsFeed: settings.newsFeed || undefined,
+    focus: focusLog,
+    waterGoal: settings.waterGoal ?? 8,
   }
   // The stack only holds small widgets; with none switched on there is nothing to stack.
-  const showStack = (settings.showStack ?? false) && widgetIds.some(isSmallWidget)
+  const showStack = (settings.showStack ?? false) && widgetIds.some((id) => isSmallWidget(id, settings.widgetSizes))
   // The widgets picked for Home, as cards of their own: what fits after the cards before them.
   const baseCards = (showCompanion ? 1 : 0) + (media ? 1 : 0) + (settings.showFocus ? 1 : 0) + (showStack ? 1 : 0) + (settings.showStatus && (statusShown(privacy, battery) || statusPage === 'usage') ? 1 : 0)
   const homeShown = availableWidgets(settings.homeWidgets ?? [], { screenTime: screenTime.installed, agents: settings.showAgents === true })
@@ -753,7 +759,7 @@ export default function HomePage() {
       width: FOCUS_WIDTH,
       node: <FocusTile timer={timer} tasks={settings.showTasks ? tasks : undefined} minutes={settings.focusMinutes ?? 25} />,
     },
-    showStack && { key: 'stack', width: STACK_WIDTH, node: <SmartStack ids={widgetIds} data={widgetData} /> },
+    showStack && { key: 'stack', width: STACK_WIDTH, node: <SmartStack ids={widgetIds} data={widgetData} sizes={settings.widgetSizes} /> },
     ...homeShown.map((id) => ({ key: id as string, width: span(widgetSize(id).w), node: renderHome(id) })),
     // The bar's edge readings, while the notch is open: only when there are any.
     showStatus && { key: 'status', width: STATUS_WIDTH, node: <StatusTile privacy={privacy} battery={battery} page={statusPage} onPage={setStatusPage} /> },
@@ -802,12 +808,12 @@ export default function HomePage() {
     view === 'glance'
       ? { width: Math.max(320, glanceWidth, editing ? 460 : 0), height: GLANCE_HEIGHT + (editing ? DOCK_HEIGHT : 0) }
       : view === 'widgets'
-        ? widgetsSize(widgetIds)
+        ? widgetsSize(widgetIds, settings.widgetSizes)
       : view === 'files'
         ? { width: shelfWidth(shelfCount), height: CHROME_Y + SHELF_HEIGHT }
         : view === 'desk'
           ? { width: DESK_WIDTH, height: DESK_HEIGHT }
-        : view === 'agent-chat'
+        : view === 'agent-chat' || view === 'agent-diff'
           ? { width: AGENT_CHAT_WIDTH, height: CHROME_Y + AGENT_CHAT_HEIGHT }
         : view === 'capture'
           ? { width: CAPTURE_WIDTH, height: CHROME_Y + CAPTURE_HEIGHT }
@@ -999,7 +1005,7 @@ export default function HomePage() {
                       }}
                     />
                   ) : view === 'widgets' ? (
-                    <WidgetsView ids={widgetIds} data={widgetData} />
+                    <WidgetsView ids={widgetIds} data={widgetData} sizes={settings.widgetSizes} onResize={(id, size: SizeKey) => setSettings((s) => ({ ...s, widgetSizes: { ...s.widgetSizes, [id]: size } }))} />
                   ) : view === 'files' ? (
                     <FileStrip accent={accent} dragging={dragging} onCount={setShelfCount} />
                   ) : view === 'settings' ? (

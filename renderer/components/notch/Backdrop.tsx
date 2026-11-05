@@ -51,13 +51,28 @@ const release = () => {
 
 // ── The layer ───────────────────────────────────────────────────────────────
 
+/** Windows' "Transparency effects" off (prefers-reduced-transparency): Glass has to be solid. */
+const useSolid = () => {
+  const [solid, setSolid] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-transparency: reduce)')
+    setSolid(query.matches)
+    const onChange = () => setSolid(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return solid
+}
+
 export const Backdrop: React.FC<{ kind: 'glass'; host: React.RefObject<HTMLElement | null> }> = ({ kind, host }) => {
+  const solid = useSolid()
   const layer = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [live, setLive] = useState(false)
 
-  // Join the shared capture while mounted.
+  // Join the shared capture while mounted (not at all when the surface is solid: nothing to show it on).
   useEffect(() => {
+    if (solid) return
     let cancelled = false
     void acquire().then((stream) => {
       if (cancelled || !stream || !video.current) return
@@ -69,12 +84,13 @@ export const Backdrop: React.FC<{ kind: 'glass'; host: React.RefObject<HTMLEleme
       setLive(false)
       release()
     }
-  }, [kind])
+  }, [kind, solid])
 
   // Keep the layer aligned with the surface's place on screen while it
   // animates. Small surfaces (the closed bar, the dock) blur less, so what is
   // behind them stays recognisable instead of smearing into one colour.
   useEffect(() => {
+    if (solid) return
     let frame = 0
     let small: boolean | null = null
     const follow = () => {
@@ -97,7 +113,9 @@ export const Backdrop: React.FC<{ kind: 'glass'; host: React.RefObject<HTMLEleme
     }
     follow()
     return () => cancelAnimationFrame(frame)
-  }, [host])
+  }, [host, solid])
+
+  if (solid) return <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ borderRadius: 'inherit', background: 'rgb(20, 20, 24)' }} />
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" style={{ borderRadius: 'inherit' }}>

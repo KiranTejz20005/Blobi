@@ -485,7 +485,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
           event.stopPropagation()
           setPeek((prev) => !prev)
         }}
-        className="pointer-events-auto grid cursor-pointer place-items-center rounded-full border border-white/[0.1] bg-black hover:border-white/25 hover:bg-white/[0.05] active:scale-95 transition-colors shadow-[0_4px_16px_rgba(0,0,0,0.65)]"
+        className="pointer-events-auto grid cursor-pointer place-items-center rounded-full border border-white/[0.14] bg-black/95 backdrop-blur-2xl hover:border-white/30 hover:bg-white/[0.08] active:scale-95 transition-all shadow-[0_6px_20px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.18)]"
         style={{ width: SATELLITE_SIZE, height: SATELLITE_SIZE }}
       >
         {/* Swaps in place when what is running changes, rather than the circle being replaced. */}
@@ -508,7 +508,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
             exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: -4, filter: 'blur(6px)', transition: { duration: 0.14 } }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
             style={{ transformOrigin: side === 'right' ? 'top left' : 'top right' }}
-            className={`squircle pointer-events-auto absolute top-full z-30 mt-2.5 ${kind === 'agents' ? 'w-[280px]' : 'w-[230px]'} rounded-[20px] border border-white/[0.1] bg-black/92 backdrop-blur-2xl p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)] ${side === 'right' ? 'left-0' : 'right-0'}`}
+            className={`squircle pointer-events-auto absolute top-full z-30 mt-2.5 ${kind === 'agents' ? 'w-[285px]' : 'w-[235px]'} rounded-[20px] border border-white/[0.14] bg-[#0c0c10]/95 backdrop-blur-3xl p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] ${side === 'right' ? 'left-0' : 'right-0'}`}
           >
             {details}
           </motion.div>

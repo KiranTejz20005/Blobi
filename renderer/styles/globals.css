@@ -3,6 +3,27 @@
 @source '../components';
 
 /* ---------------------------------------------------------------------------
+   Type. Geist (sans) and Geist Mono, bundled so the notch looks the same on
+   every PC and works offline. Both are variable fonts: one file, every weight.
+   The system fonts stay in the stack as the fallback while the file loads.
+   --------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------------------------------------------------------------------------
    Corner radius, in one place.
 
    Change a value here and every surface that uses it follows — the widget
@@ -14,6 +35,18 @@
    file stays the single source.
    --------------------------------------------------------------------------- */
 @theme {
+  --font-sans: 'Geist', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+
+  /* Tracking is size-specific, never one value for all sizes: display text is
+     tightened as it grows, small text opens up a touch (Apple's optical sizing,
+     done by hand). Used by the t-* type utilities below. */
+  --tracking-display: -0.032em;
+  --tracking-title: -0.018em;
+  --tracking-body: -0.006em;
+  --tracking-caption: 0.004em;
+  --tracking-eyebrow: 0.07em;
+
   /* Widget cards — the panels inside the notch. */
   --radius-card: 20px;
 
@@ -68,6 +101,12 @@
        jiggle the layout as they tick. */
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss03';
+    /* Never fake a weight the font does not have; the variable font has them all. */
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    letter-spacing: var(--tracking-body);
   }
 
   /* The keyboard's place, wherever it lands. Never shown for a mouse click. */
@@ -254,4 +293,79 @@ nextjs-portal,
 .animate-airdrop-shimmer {
   background-size: 200% 100%;
   animation: airdrop-shimmer 2s linear infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   The type scale. Size, weight, leading and tracking move together as a set:
+   hierarchy comes from all four, not size alone. Use these in new components
+   instead of ad-hoc text-[13px] font-semibold tracking-tight pairs.
+   --------------------------------------------------------------------------- */
+@utility t-display {
+  /* A big reading: the clock, a temperature, a timer. */
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility t-headline {
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility t-title {
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+}
+
+@utility t-body {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 450;
+  letter-spacing: var(--tracking-body);
+}
+
+@utility t-callout {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@utility t-caption {
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: var(--tracking-caption);
+  color: var(--text-secondary);
+}
+
+@utility t-eyebrow {
+  /* A small label above a group or a reading. */
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+@utility t-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Asked for more contrast: secondary text gets brighter. */
+@media (prefers-contrast: more) {
+  .t-caption,
+  .t-eyebrow {
+    color: rgba(255, 255, 255, 0.85);
+  }
 }
