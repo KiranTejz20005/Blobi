@@ -1,8 +1,8 @@
 import React from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BatteryLow, Bluetooth, Camera, Check, Download, Folder, Hammer, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
 import { Ring as Gauge, Rolling } from '../ui/widgetParts'
-import { fromEdge, glide, pop } from '../../lib/motion'
+import { fromEdge, glide, notch as spring, pop } from '../../lib/motion'
 import { time12 } from '../../lib/time'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
 import type { TaskStore } from '../../hooks/useTasks'
@@ -17,10 +17,10 @@ import { formatScreenTime } from '../../hooks/useScreenTime'
 import type { AgentSession } from '../../hooks/useAgents'
 import { RateLimitPill } from './RateLimitPill'
 
-const spring = { type: 'spring' as const, stiffness: 380, damping: 32 }
-
-/** Three bars that only move while audio is playing. */
-const Pulse: React.FC = () => (
+/** Three bars that only move while audio is playing. Held still (mid-height) under reduced motion. */
+const Pulse: React.FC = () => {
+  const calm = useReducedMotion()
+  return (
   <div className="flex items-end gap-[2px] h-[10px]" aria-hidden>
     {[
       { h: ['25%', '85%', '35%', '25%'], d: 0.75, delay: 0 },
@@ -31,12 +31,13 @@ const Pulse: React.FC = () => (
       <motion.span
         key={index}
         className="w-[2px] rounded-full bg-[#34C759]"
-        animate={{ height: bar.h }}
-        transition={{ duration: bar.d, repeat: Infinity, ease: 'easeInOut', delay: bar.delay }}
+        animate={{ height: calm ? '55%' : bar.h }}
+        transition={calm ? { duration: 0 } : { duration: bar.d, repeat: Infinity, ease: 'easeInOut', delay: bar.delay }}
       />
     ))}
   </div>
-)
+  )
+}
 
 /**
  * Something that just happened, for the bar to show for a beat: a device
@@ -631,6 +632,7 @@ const BLUE = '#0A84FF'
  */
 const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
   const now = useNowSeconds().getTime()
+  const calm = useReducedMotion()
   const { recording, build, download } = activity
   let left: React.ReactNode
   let right: React.ReactNode
@@ -640,16 +642,19 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     left = (
       <span className="flex items-center gap-2">
         <span className="relative grid h-[10px] w-[10px] place-items-center">
+          {/* Reduced motion: a still halo instead of expanding rings. */}
           <motion.span
             className="absolute inset-0 rounded-full bg-[#FF453A]"
-            animate={{ scale: [1, 2.6], opacity: [0.65, 0] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
+            animate={calm ? { scale: 1.6, opacity: 0.25 } : { scale: [1, 2.6], opacity: [0.65, 0] }}
+            transition={calm ? { duration: 0 } : { duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
           />
-          <motion.span
-            className="absolute inset-0 rounded-full bg-[#FF453A]"
-            animate={{ scale: [1, 1.8], opacity: [0.4, 0] }}
-            transition={{ duration: 1.4, delay: 0.35, repeat: Infinity, ease: 'easeOut' }}
-          />
+          {!calm && (
+            <motion.span
+              className="absolute inset-0 rounded-full bg-[#FF453A]"
+              animate={{ scale: [1, 1.8], opacity: [0.4, 0] }}
+              transition={{ duration: 1.4, delay: 0.35, repeat: Infinity, ease: 'easeOut' }}
+            />
+          )}
           <span className="h-[7px] w-[7px] rounded-full bg-[#FF453A] shadow-[0_0_8px_#FF453A]" />
         </span>
         <span className="text-[12px] font-semibold tabular-nums leading-none text-[#FF453A]">{elapsed(recording.since, now)}</span>
@@ -666,8 +671,8 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     left = (
       <span className="flex items-center gap-2">
         <motion.span
-          animate={{ rotate: 360 }}
-          transition={{ duration: 2.5, repeat: Infinity, ease: 'linear' }}
+          animate={calm ? { rotate: 0 } : { rotate: 360 }}
+          transition={calm ? { duration: 0 } : { duration: 2.5, repeat: Infinity, ease: 'linear' }}
           className="text-[#0A84FF] shrink-0"
         >
           <Hammer size={14} strokeWidth={2.4} />
@@ -687,8 +692,8 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     left = (
       <span className="flex items-center gap-2">
         <motion.span
-          animate={{ y: [0, 2, 0] }}
-          transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+          animate={calm ? { y: 0 } : { y: [0, 2, 0] }}
+          transition={calm ? { duration: 0 } : { duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
           className="text-[#0A84FF] shrink-0"
         >
           <Download size={15} strokeWidth={2.4} />
@@ -767,6 +772,7 @@ const NotificationView: React.FC<{ moment: Moment }> = ({ moment }) => (
  * Concentric animated radar waves, file metadata, and direct action pills (Open / Folder).
  */
 const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
+  const calm = useReducedMotion()
   const isSent = moment.app === 'sent'
   const accentColor = isSent ? '#34C759' : '#0A84FF'
   const title = isSent ? 'AirDrop Sent' : 'AirDrop Received'
@@ -788,15 +794,17 @@ const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
           <motion.span
             className="absolute inset-0 rounded-full border"
             style={{ borderColor: `${accentColor}70` }}
-            animate={{ scale: [0.85, 1.45], opacity: [0.8, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
+            animate={calm ? { scale: 1.25, opacity: 0.5 } : { scale: [0.85, 1.45], opacity: [0.8, 0] }}
+            transition={calm ? { duration: 0 } : { duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
           />
-          <motion.span
-            className="absolute inset-0 rounded-full border"
-            style={{ borderColor: `${accentColor}40` }}
-            animate={{ scale: [0.85, 1.3], opacity: [0.7, 0] }}
-            transition={{ duration: 1.8, delay: 0.6, repeat: Infinity, ease: 'easeOut' }}
-          />
+          {!calm && (
+            <motion.span
+              className="absolute inset-0 rounded-full border"
+              style={{ borderColor: `${accentColor}40` }}
+              animate={{ scale: [0.85, 1.3], opacity: [0.7, 0] }}
+              transition={{ duration: 1.8, delay: 0.6, repeat: Infinity, ease: 'easeOut' }}
+            />
+          )}
           {/* Central glyph badge */}
           <div
             className="grid h-[28px] w-[28px] place-items-center rounded-full text-white shadow-md"
@@ -811,8 +819,8 @@ const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
               <Check size={14} strokeWidth={3} />
             ) : (
               <motion.div
-                animate={{ y: [0, 2, 0] }}
-                transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                animate={calm ? { y: 0 } : { y: [0, 2, 0] }}
+                transition={calm ? { duration: 0 } : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
               >
                 <Download size={14} strokeWidth={2.6} />
               </motion.div>

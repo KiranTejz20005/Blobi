@@ -41,6 +41,14 @@ export const WIDGETS = [
   { id: 'brightness', label: 'Brightness', w: 4, h: 1 },
   { id: 'network', label: 'Network speed', w: 4, h: 1 },
   { id: 'volume', label: 'Volume', w: 4, h: 1 },
+  { id: 'events', label: 'Events', w: 4, h: 2 },
+  { id: 'air', label: 'Air quality', w: 2, h: 2 },
+  { id: 'sun', label: 'Sunrise & sunset', w: 2, h: 2 },
+  { id: 'crypto', label: 'Crypto', w: 4, h: 2 },
+  { id: 'news', label: 'News', w: 4, h: 2 },
+  { id: 'focusstats', label: 'Focus', w: 2, h: 2 },
+  { id: 'habits', label: 'Habits', w: 4, h: 2 },
+  { id: 'water', label: 'Water', w: 2, h: 2 },
 ] as const
 
 export type WidgetId = (typeof WIDGETS)[number]['id']
@@ -52,16 +60,70 @@ export const orderedWidgets = (order: readonly WidgetId[] = []): WidgetId[] => {
 }
 export const DEFAULT_WIDGETS: WidgetId[] = orderedWidgets()
 
-export const widgetSize = (id: WidgetId) => {
-  const widget = WIDGETS.find((w) => w.id === id)
-  return { w: widget?.w ?? 2, h: widget?.h ?? 2 }
+/**
+ * Sizes, as on an iPhone: Small 2×2, Medium 4×2, Large 4×4, plus the two the
+ * widgets started with (a Bar, 4×1, and a Wide, 6×2). Every widget has the one
+ * it was drawn at (its native size) and may offer more; the user picks.
+ */
+export type SizeKey = 'S' | 'B' | 'M' | 'W' | 'L'
+export const SIZE_DIMS: Record<SizeKey, { w: number; h: number }> = {
+  S: { w: 2, h: 2 },
+  B: { w: 4, h: 1 },
+  M: { w: 4, h: 2 },
+  W: { w: 6, h: 2 },
+  L: { w: 4, h: 4 },
 }
+export const SIZE_NAMES: Record<SizeKey, string> = { S: 'Small', B: 'Bar', M: 'Medium', W: 'Wide', L: 'Large' }
+const SIZE_ORDER: SizeKey[] = ['S', 'B', 'M', 'W', 'L']
+
+const keyOf = (w: number, h: number): SizeKey => (SIZE_ORDER.find((k) => SIZE_DIMS[k].w === w && SIZE_DIMS[k].h === h) ?? 'S')
+
+/** The sizes a widget draws besides its native one. Only widgets whose layout
+ *  really changes at that size are listed: a bigger box is never just a stretch. */
+const EXTRA_SIZES: Partial<Record<WidgetId, SizeKey[]>> = {
+  clock: ['M', 'L'],
+  calendar: ['S', 'L'],
+  weather: ['S', 'L'],
+  system: ['M', 'L'],
+  batteries: ['M', 'L'],
+  storage: ['M', 'L'],
+  notes: ['M', 'L'],
+  events: ['S', 'L'],
+  githubgraph: ['L'],
+  air: ['M'],
+  sun: ['M'],
+  crypto: ['S', 'L'],
+  news: ['L'],
+  focusstats: ['M', 'L'],
+  habits: ['S', 'L'],
+  water: ['M'],
+}
+
+/** The widget's own size: what it was drawn at before sizes could be chosen. */
+export const nativeSize = (id: WidgetId): SizeKey => {
+  const widget = WIDGETS.find((w) => w.id === id)
+  return keyOf(widget?.w ?? 2, widget?.h ?? 2)
+}
+
+/** Every size on offer for a widget, smallest first. */
+export const sizesOf = (id: WidgetId): SizeKey[] => {
+  const all = new Set<SizeKey>([nativeSize(id), ...(EXTRA_SIZES[id] ?? [])])
+  return SIZE_ORDER.filter((k) => all.has(k))
+}
+
+/** The size the user picked for each widget; absent means native. */
+export type WidgetSizes = Partial<Record<WidgetId, SizeKey>>
+
+/** The size a widget is shown at: the user's pick if the widget still offers it, else native. */
+export const sizeFor = (id: WidgetId, chosen?: WidgetSizes): SizeKey => {
+  const pick = chosen?.[id]
+  return pick && sizesOf(id).includes(pick) ? pick : nativeSize(id)
+}
+
+export const widgetSize = (id: WidgetId, chosen?: WidgetSizes) => SIZE_DIMS[sizeFor(id, chosen)]
 export const widgetLabel = (id: WidgetId) => WIDGETS.find((widget) => widget.id === id)?.label ?? id
 /** The Smart Stack holds the small ones. */
-export const isSmallWidget = (id: WidgetId) => {
-  const { w, h } = widgetSize(id)
-  return w === 2 && h === 2
-}
+export const isSmallWidget = (id: WidgetId, chosen?: WidgetSizes) => sizeFor(id, chosen) === 'S'
 
 /** Any widget can be a Home card; a bar (one unit high) sits centred in the card's height. */
 export const canGoHome = (_id: WidgetId) => true
@@ -81,6 +143,40 @@ export const WORLD_CITIES = [
   { zone: 'Asia/Tokyo', label: 'Tokyo' },
   { zone: 'Australia/Sydney', label: 'Sydney' },
 ] as const
+
+/** Coins on offer for the Crypto widget: CoinGecko's id, and the ticker to show. */
+export const COINS = [
+  { id: 'bitcoin', label: 'Bitcoin' },
+  { id: 'ethereum', label: 'Ethereum' },
+  { id: 'solana', label: 'Solana' },
+  { id: 'ripple', label: 'XRP' },
+  { id: 'dogecoin', label: 'Dogecoin' },
+  { id: 'cardano', label: 'Cardano' },
+  { id: 'the-open-network', label: 'Toncoin' },
+  { id: 'litecoin', label: 'Litecoin' },
+  { id: 'chainlink', label: 'Chainlink' },
+  { id: 'polkadot', label: 'Polkadot' },
+] as const
+export const MAX_COINS = 6
+export const CURRENCIES = [
+  { id: 'usd', label: 'USD' },
+  { id: 'eur', label: 'EUR' },
+  { id: 'gbp', label: 'GBP' },
+  { id: 'inr', label: 'INR' },
+] as const
+
+/** News sources the user can pick without finding a feed address. Each is the publisher's own public RSS. */
+export const NEWS_SOURCES = [
+  { id: 'https://feeds.bbci.co.uk/news/world/rss.xml', label: 'BBC World' },
+  { id: 'https://feeds.npr.org/1001/rss.xml', label: 'NPR' },
+  { id: 'https://www.theguardian.com/world/rss', label: 'The Guardian' },
+  { id: 'https://hnrss.org/frontpage', label: 'Hacker News' },
+  { id: 'https://feeds.arstechnica.com/arstechnica/index', label: 'Ars Technica' },
+  { id: 'https://www.theverge.com/rss/index.xml', label: 'The Verge' },
+] as const
+
+/** The coins the Crypto widget follows until the user picks others. */
+export const DEFAULT_COINS = ['bitcoin', 'ethereum', 'solana']
 
 /** As many dials as fit a medium widget. */
 export const MAX_CITIES = 4

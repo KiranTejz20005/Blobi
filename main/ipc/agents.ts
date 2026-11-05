@@ -633,15 +633,26 @@ export function registerAgentsIpc() {
 
     settle(requestId, buildAnswerReply(eventName, Boolean(allow), input, given))
 
+    let matchedSession: Session | undefined
     for (const s of sessions.values()) {
-      if (s.pending?.id === requestId) {
+      if (s.pending?.id === requestId || requestId.startsWith(`${s.id}:`)) {
         s.pending = null
         s.state = allow ? 'working' : 'idle'
         s.updated = Date.now()
+        matchedSession = s
         break
       }
     }
     broadcast()
+
+    // Forward decision / answers to active Claude Code socket
+    if (matchedSession) {
+      const activeClaude = findActiveClaudeSession(matchedSession.id, matchedSession.cwd)
+      if (activeClaude) {
+        const choiceText = Object.values(given).flat().join(', ') || (allow ? 'Approved' : 'Denied')
+        void sendToClaudeSocket(activeClaude, choiceText)
+      }
+    }
   })
 
   ipcMain.handle('agents:get-diffs', (_event, sessionId: unknown) => {

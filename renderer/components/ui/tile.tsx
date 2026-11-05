@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState } from 'react'
 import { motion } from 'motion/react'
 import { body } from '../../lib/motion'
+import { useFitBox } from './sizeContext'
 
 /** Every card in the glance is this tall; widths vary by what it holds. */
 export const TILE = 136
@@ -46,11 +47,15 @@ interface TileProps {
  * them read as one set rather than things that happen to be side by side.
  * The width springs, so a card that grows pushes its neighbours smoothly.
  */
-export const Tile: React.FC<TileProps> = ({ width, height = TILE, glow, tinted, onClick, label, className = '', clip = true, children }) => {
+export const Tile: React.FC<TileProps> = ({ width: wantedWidth, height: wantedHeight = TILE, glow, tinted, onClick, label, className = '', clip = true, children }) => {
   // A div acting as a button, not a <button>: cards hold text fields, and a
   // Space or Enter typed in a field inside a real button clicks the button.
   const Component = motion.div
   const alone = useContext(AloneContext)
+  // In the Widgets tab the cell decides the size, whatever the widget asked for.
+  const fit = useFitBox()
+  const width = fit?.width ?? wantedWidth
+  const height = fit?.height ?? wantedHeight
   const [hovered, setHovered] = useState(false)
 
   const lit = hovered && onClick
@@ -96,7 +101,7 @@ export const Tile: React.FC<TileProps> = ({ width, height = TILE, glow, tinted, 
 
 /** The caption every card uses: sentence case and semibold, as a widget's title is. */
 export const TileLabel: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <span className={`block text-[11px] font-semibold leading-none text-white/55 ${className}`}>
+  <span className={`t-caption block !font-semibold !leading-none ${className}`}>
     {children}
   </span>
 )

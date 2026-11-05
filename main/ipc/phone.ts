@@ -7,11 +7,16 @@ import {
   getTransfers,
   registerOutboundFile,
   getDropDirectory,
+  toggleGlobalSharing,
 } from '../services/phoneRemoteServer'
 
 export function registerPhoneIpc() {
   ipcMain.handle('phone:get-info', async () => {
     return getPhoneRemoteInfo()
+  })
+
+  ipcMain.handle('phone:toggle-global-sharing', async (_event, enable: boolean) => {
+    return toggleGlobalSharing(enable)
   })
 
   ipcMain.handle('phone:regenerate-token', async () => {

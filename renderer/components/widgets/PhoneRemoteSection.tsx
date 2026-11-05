@@ -21,6 +21,9 @@ import {
   QrCode,
   Layers,
   HardDrive,
+  Globe,
+  Share2,
+  Zap,
 } from 'lucide-react'
 import { body, fluid, press } from '../../lib/motion'
 import type { PhoneRemoteInfo, AirDropTransfer } from '../../../shared/types/phone'
@@ -45,6 +48,8 @@ export const PhoneRemoteSection: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false)
   const [sending, setSending] = useState(false)
   const [activeFilter, setActiveFilter] = useState<'all' | 'media' | 'docs'>('all')
+  const [togglingGlobal, setTogglingGlobal] = useState(false)
+  const [copiedPublic, setCopiedPublic] = useState(false)
 
   const loadInfo = async () => {
     try {
@@ -85,6 +90,26 @@ export const PhoneRemoteSection: React.FC = () => {
     navigator.clipboard?.writeText(info.url)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  const handleCopyPublic = () => {
+    if (!info?.publicUrl) return
+    navigator.clipboard?.writeText(info.publicUrl)
+    setCopiedPublic(true)
+    setTimeout(() => setCopiedPublic(false), 2000)
+  }
+
+  const handleToggleGlobal = async () => {
+    setTogglingGlobal(true)
+    try {
+      const nextState = !info?.globalSharing
+      const data = await window.bridge?.invoke<PhoneRemoteInfo>('phone:toggle-global-sharing', nextState)
+      if (data) setInfo(data)
+    } catch (err: any) {
+      console.error('Failed to toggle global sharing:', err)
+    } finally {
+      setTogglingGlobal(false)
+    }
   }
 
   const handleRegenerate = async () => {
@@ -230,13 +255,17 @@ export const PhoneRemoteSection: React.FC = () => {
           {/* Central Continuity Beam & Dynamic Status */}
           <div className="hidden lg:flex flex-col items-center justify-center gap-1.5 px-4 flex-1 max-w-xs">
             <div className="relative flex items-center justify-center w-full">
-              <div className="h-[2px] w-full bg-gradient-to-r from-emerald-500/40 via-blue-500/60 to-purple-500/40 rounded-full" />
+              <div className={`h-[2px] w-full rounded-full ${info?.globalSharing ? 'bg-gradient-to-r from-blue-400 via-indigo-500 to-emerald-400 animate-pulse' : 'bg-gradient-to-r from-emerald-500/40 via-blue-500/60 to-purple-500/40'}`} />
               <div className="absolute flex items-center justify-center h-7 w-7 rounded-full bg-black/60 border border-blue-400/40 backdrop-blur-md shadow-[0_0_15px_rgba(10,132,255,0.4)]">
-                <Radio size={13} className="text-blue-400 animate-pulse" />
+                {info?.globalSharing ? (
+                  <Globe size={13} className="text-emerald-400 animate-pulse" />
+                ) : (
+                  <Radio size={13} className="text-blue-400 animate-pulse" />
+                )}
               </div>
             </div>
-            <span className="text-[10px] font-semibold text-white/60 uppercase tracking-widest">
-              AirDrop Local LAN Streaming
+            <span className="text-[10px] font-semibold text-white/60 uppercase tracking-widest text-center truncate">
+              {info?.globalSharing ? 'AirDrop Global Anycast Edge' : 'AirDrop Local LAN Streaming'}
             </span>
           </div>
 
@@ -502,72 +531,191 @@ export const PhoneRemoteSection: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={fluid}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            className="flex flex-col gap-4"
           >
-            {/* High-Contrast QR Code Card */}
-            <div className="flex flex-col items-center justify-center p-6 rounded-[26px] bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/[0.1] backdrop-blur-2xl text-center">
-              <div className="relative p-3.5 bg-white rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] mb-3">
-                {info?.qrDataUrl ? (
-                  <img
-                    src={info.qrDataUrl}
-                    alt="Scan pairing QR code"
-                    className="w-44 h-44 rounded-2xl block"
-                  />
-                ) : (
-                  <div className="w-44 h-44 bg-zinc-100 flex items-center justify-center text-zinc-400 text-xs">
-                    Generating QR…
+            {/* Global Sharing (Public Tunnel) Toggle Banner */}
+            <div className="p-5 rounded-[24px] bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-purple-500/10 border border-blue-400/25 backdrop-blur-2xl">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl border transition-all ${
+                      info?.globalSharing
+                        ? 'bg-gradient-to-tr from-blue-500 to-indigo-600 text-white border-blue-400/40 shadow-[0_0_20px_rgba(10,132,255,0.4)]'
+                        : 'bg-white/[0.06] border-white/10 text-white/50'
+                    }`}
+                  >
+                    <Globe size={22} className={info?.globalSharing ? 'animate-pulse' : ''} />
                   </div>
-                )}
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-bold text-white tracking-tight">Global AirDrop & Public Tunnel</h4>
+                      {info?.globalSharing ? (
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          Cloudflare Anycast Active
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-white/50">
+                          Local Wi-Fi Only
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-white/55 mt-0.5 max-w-xl">
+                      Share files with friends anywhere in the world (1,000+ km away) over high-speed HTTPS. Zero router configuration or port forwarding needed.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  {togglingGlobal && (
+                    <span className="text-[11px] text-blue-300 font-medium animate-pulse">
+                      Configuring edge tunnel…
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleToggleGlobal}
+                    disabled={togglingGlobal}
+                    className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                      info?.globalSharing ? 'bg-blue-500' : 'bg-white/20'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                        info?.globalSharing ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
-              <span className="text-xs font-bold text-white">Scan with Camera</span>
-              <span className="text-[11px] text-white/45 mt-0.5">
-                Instant pairing • No account or cloud login needed
-              </span>
-            </div>
 
-            {/* Network & Pairing Address Controls */}
-            <div className="flex flex-col justify-between p-6 rounded-[26px] bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/[0.1] backdrop-blur-2xl">
-              <div className="flex flex-col gap-3">
-                <span className="text-xs font-bold text-white/50 uppercase tracking-wider">
-                  Direct LAN Pairing URL
-                </span>
-
-                <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-black/50 border border-white/[0.12]">
-                  <span className="font-mono text-xs text-white/85 truncate select-all flex-1 pl-1">
-                    {info?.url ?? 'Waiting for network…'}
-                  </span>
+              {/* Active Public Tunnel URL Card */}
+              {info?.globalSharing && info.publicUrl && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  className="mt-4 pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 border border-blue-500/30 flex-1 min-w-0">
+                    <Globe size={14} className="text-blue-400 shrink-0" />
+                    <span className="font-mono text-xs text-white/90 truncate select-all flex-1">
+                      {info.publicUrl}
+                    </span>
+                  </div>
                   <motion.button
                     type="button"
                     whileTap={press}
-                    onClick={handleCopy}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0"
-                    title="Copy Link"
+                    onClick={handleCopyPublic}
+                    className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-xs font-semibold text-white shadow-md transition-all cursor-pointer shrink-0"
                   >
-                    {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                    {copiedPublic ? <Check size={14} className="text-white" /> : <Share2 size={14} />}
+                    <span>{copiedPublic ? 'Copied Public Link!' : 'Copy Link for Friend'}</span>
                   </motion.button>
-                </div>
+                </motion.div>
+              )}
+            </div>
 
-                <div className="flex flex-col gap-2.5 mt-2">
-                  <div className="flex items-center gap-2 text-xs text-white/60">
-                    <Wifi size={14} className="text-blue-400 shrink-0" />
-                    <span>Local IPv4: <strong className="font-mono text-white/90">{info?.ip}:{info?.port}</strong></span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-white/60">
-                    <ShieldCheck size={14} className="text-emerald-400 shrink-0" />
-                    <span>Cryptographic token handshake verification</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-white/60">
-                    <HardDrive size={14} className="text-purple-400 shrink-0" />
-                    <span>Zero Internet dependency · Pure Wi-Fi local bridge</span>
-                  </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* High-Contrast QR Code Card */}
+              <div className="flex flex-col items-center justify-center p-6 rounded-[26px] bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/[0.1] backdrop-blur-2xl text-center">
+                <div className="relative p-3.5 bg-white rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.8)] mb-3">
+                  {info?.globalSharing && info?.publicQrDataUrl ? (
+                    <img
+                      src={info.publicQrDataUrl}
+                      alt="Scan global pairing QR code"
+                      className="w-44 h-44 rounded-2xl block"
+                    />
+                  ) : info?.qrDataUrl ? (
+                    <img
+                      src={info.qrDataUrl}
+                      alt="Scan pairing QR code"
+                      className="w-44 h-44 rounded-2xl block"
+                    />
+                  ) : (
+                    <div className="w-44 h-44 bg-zinc-100 flex items-center justify-center text-zinc-400 text-xs">
+                      Generating QR…
+                    </div>
+                  )}
                 </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-white">Scan with Camera</span>
+                  {info?.globalSharing && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-blue-500/20 text-blue-400">
+                      Worldwide
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] text-white/45 mt-0.5">
+                  {info?.globalSharing
+                    ? 'Works on cellular 4G/5G or any Wi-Fi anywhere in the world'
+                    : 'Instant local pairing • Connect devices on the same Wi-Fi'}
+                </span>
               </div>
 
-              <div className="pt-4 border-t border-white/[0.08] mt-4 flex items-center justify-between text-xs text-white/50">
-                <span>Active Connected Devices</span>
-                <span className="font-bold text-emerald-400">
-                  {info?.clientCount ? `${info.clientCount} Phone(s) Online` : '0 Phones Paired'}
-                </span>
+              {/* Network & Pairing Address Controls */}
+              <div className="flex flex-col justify-between p-6 rounded-[26px] bg-gradient-to-b from-white/[0.06] to-white/[0.02] border border-white/[0.1] backdrop-blur-2xl">
+                <div className="flex flex-col gap-3">
+                  <span className="text-xs font-bold text-white/50 uppercase tracking-wider">
+                    {info?.globalSharing ? 'Global Public Edge URL' : 'Direct LAN Pairing URL'}
+                  </span>
+
+                  <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-black/50 border border-white/[0.12]">
+                    <span className="font-mono text-xs text-white/85 truncate select-all flex-1 pl-1">
+                      {info?.globalSharing && info?.publicUrl ? info.publicUrl : (info?.url ?? 'Waiting for network…')}
+                    </span>
+                    <motion.button
+                      type="button"
+                      whileTap={press}
+                      onClick={info?.globalSharing && info?.publicUrl ? handleCopyPublic : handleCopy}
+                      className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0"
+                      title="Copy Link"
+                    >
+                      {(info?.globalSharing ? copiedPublic : copied) ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                    </motion.button>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5 mt-2">
+                    {info?.globalSharing ? (
+                      <>
+                        <div className="flex items-center gap-2 text-xs text-white/70">
+                          <Globe size={14} className="text-emerald-400 shrink-0" />
+                          <span>Routing: <strong className="text-white/95">Cloudflare Anycast Edge Network</strong></span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-white/70">
+                          <ShieldCheck size={14} className="text-blue-400 shrink-0" />
+                          <span>End-to-end encrypted TLS 1.3 tunnel</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-white/70">
+                          <Zap size={14} className="text-amber-400 shrink-0" />
+                          <span>Gigabit streaming transfers worldwide</span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2 text-xs text-white/60">
+                          <Wifi size={14} className="text-blue-400 shrink-0" />
+                          <span>Local IPv4: <strong className="font-mono text-white/90">{info?.ip}:{info?.port}</strong></span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-white/60">
+                          <ShieldCheck size={14} className="text-emerald-400 shrink-0" />
+                          <span>Cryptographic token handshake verification</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-white/60">
+                          <HardDrive size={14} className="text-purple-400 shrink-0" />
+                          <span>Zero Internet dependency · Pure Wi-Fi local bridge</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-white/[0.08] mt-4 flex items-center justify-between text-xs text-white/50">
+                  <span>Active Connected Devices</span>
+                  <span className="font-bold text-emerald-400">
+                    {info?.clientCount ? `${info.clientCount} Phone(s) Online` : '0 Phones Paired'}
+                  </span>
+                </div>
               </div>
             </div>
           </motion.div>

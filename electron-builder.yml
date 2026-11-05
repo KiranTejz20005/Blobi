@@ -14,6 +14,11 @@ files:
       - package.json
       - app
       - "!app/**/*.map"
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter:
+      - cloudflared.exe
 # Updates: `latest.yml` is published beside the installer and the installed
 # app reads it (main/updater.ts). Keep appId unchanged, or an update installs
 # as a second app.

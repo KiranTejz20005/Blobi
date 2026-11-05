@@ -1,39 +1,44 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { body } from '../../lib/motion'
 import { AloneContext, TILE } from '../ui/tile'
 import { CHROME_X, CHROME_Y } from '../notch/NotchChassis'
-import { GAP, UNIT, WIDGETS, isSmallWidget, span, widgetSize, type WidgetId } from '../../lib/widgets'
+import { GAP, SIZE_DIMS, SIZE_NAMES, UNIT, WIDGETS, isSmallWidget, sizeFor, sizesOf, span, widgetLabel, widgetSize, type SizeKey, type WidgetId, type WidgetSizes } from '../../lib/widgets'
 import { Widget, type WidgetData } from './DeviceWidgets'
 
 /** The widest the view gets, in units (five small widgets); and the tallest, past which it scrolls. */
 const MAX_COLUMNS = 10
 const MAX_ROWS = 4
 
-const area = (ids: WidgetId[]) => ids.reduce((sum, id) => sum + widgetSize(id).w * widgetSize(id).h, 0)
+const area = (ids: WidgetId[], sizes?: WidgetSizes) => ids.reduce((sum, id) => sum + widgetSize(id, sizes).w * widgetSize(id, sizes).h, 0)
 
 /** Columns for the widgets on: as wide as the widest needs, and wide enough that they
  *  fit in four rows of units, no wider than five small widgets. */
-const columnsFor = (ids: WidgetId[]) => Math.min(MAX_COLUMNS, Math.max(2, ...ids.map((id) => widgetSize(id).w), Math.ceil(area(ids) / MAX_ROWS)))
+const columnsFor = (ids: WidgetId[], sizes?: WidgetSizes) => Math.min(MAX_COLUMNS, Math.max(2, ...ids.map((id) => widgetSize(id, sizes).w), Math.ceil(area(ids, sizes) / MAX_ROWS)))
 
 /** Exactly as big as what is switched on, the way the glance is. */
-export const widgetsSize = (ids: WidgetId[]) => {
+export const widgetsSize = (ids: WidgetId[], sizes?: WidgetSizes) => {
   if (!ids.length) return { width: 320, height: CHROME_Y + TILE }
-  const columns = columnsFor(ids)
+  const columns = columnsFor(ids, sizes)
   // Packing leaves some gaps, so a row more than the plain sum is allowed for.
-  const rows = Math.min(MAX_ROWS, Math.max(2, Math.ceil((area(ids) * 1.1) / columns)))
+  // A large widget is four rows tall on its own, so the view is never shorter than the tallest.
+  const tallest = Math.max(...ids.map((id) => widgetSize(id, sizes).h))
+  const rows = Math.min(MAX_ROWS, Math.max(2, tallest, Math.ceil((area(ids, sizes) * 1.1) / columns)))
   return { width: CHROME_X + span(columns), height: CHROME_Y + span(rows) }
 }
 
 /** The Widgets tab: a home screen's worth of small, medium and bar widgets on one grid.
  *  Every widget sits in its own cell, so none can run into another. */
-export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ ids, data }) => {
+export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData; sizes?: WidgetSizes; onResize?: (id: WidgetId, size: SizeKey) => void }> = ({ ids, data, sizes, onResize }) => {
   const calm = useReducedMotion()
   const [atEnd, setAtEnd] = useState(false)
-  const columns = columnsFor(ids)
-  const rows = Math.min(MAX_ROWS, Math.max(2, Math.ceil((area(ids) * 1.1) / columns)))
+  /** The widget whose size picker is open (right-click). */
+  const [picking, setPicking] = useState<WidgetId | null>(null)
+  const columns = columnsFor(ids, sizes)
+  const tallest = Math.max(2, ...ids.map((id) => widgetSize(id, sizes).h))
+  const rows = Math.min(MAX_ROWS, Math.max(2, tallest, Math.ceil((area(ids, sizes) * 1.1) / columns)))
   // More than the view shows: the row at the edge fades, which is what says it scrolls.
-  const scrolls = area(ids) > columns * rows
+  const scrolls = area(ids, sizes) > columns * rows
   return ids.length === 0 ? (
     <div className="grid h-full place-items-center text-center text-[13px] leading-snug text-white/60">
       No widgets on.
@@ -51,7 +56,8 @@ export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ i
     >
       <AnimatePresence initial={false} mode="popLayout">
         {ids.map((id) => {
-          const { w, h } = widgetSize(id)
+          const { w, h } = widgetSize(id, sizes)
+          const size = sizeFor(id, sizes)
           return (
             // min-w-0 and overflow hidden: whatever a widget holds stays inside its own cell.
             // The cell glides to its new place when widgets are added, removed or reordered;
@@ -63,15 +69,94 @@ export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ i
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : body}
-              className="min-h-0 min-w-0 overflow-hidden"
+              className="relative min-h-0 min-w-0 overflow-hidden"
               style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }}
+              onContextMenu={(event) => {
+                // Right-click here, tap-and-hold on a phone. Not inside a text field, which has its own menu.
+                if ((event.target as HTMLElement).closest('textarea, input')) return
+                event.preventDefault()
+                if (onResize && sizesOf(id).length > 1) setPicking(id)
+              }}
             >
-              <Widget id={id} data={data} />
+              <Widget id={id} data={data} size={size} />
+              <AnimatePresence>
+                {picking === id && onResize && (
+                  <SizePicker
+                    id={id}
+                    current={size}
+                    onPick={(next) => {
+                      onResize(id, next)
+                      setPicking(null)
+                    }}
+                    onClose={() => setPicking(null)}
+                  />
+                )}
+              </AnimatePresence>
             </motion.div>
           )
         })}
       </AnimatePresence>
     </div>
+  )
+}
+
+
+/** One size, drawn as the box it makes: wider and taller as the widget gets. */
+const SizeGlyph: React.FC<{ size: SizeKey }> = ({ size }) => {
+  const { w, h } = SIZE_DIMS[size]
+  return <span aria-hidden className="block rounded-[3px] border-[1.5px] border-current" style={{ width: w * 5 + 2, height: h * 5 + 2 }} />
+}
+
+/**
+ * Over a widget, the way iOS offers sizes: a scrim and one button per size it
+ * draws, the current one lit. Picking one changes the widget at once; a click
+ * elsewhere or Esc leaves it as it was.
+ */
+const SizePicker: React.FC<{ id: WidgetId; current: SizeKey; onPick: (size: SizeKey) => void; onClose: () => void }> = ({ id, current, onPick, onClose }) => {
+  const calm = useReducedMotion()
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <motion.div
+      className="squircle absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-card bg-black/80 p-2"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+      transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+      onClick={(event) => {
+        event.stopPropagation()
+        onClose()
+      }}
+      role="group"
+      aria-label={`${widgetLabel(id)} size`}
+    >
+      <span className="t-caption max-w-full truncate">{widgetLabel(id)}</span>
+      <div className="flex items-end gap-1.5">
+        {sizesOf(id).map((size) => (
+          <motion.button
+            key={size}
+            type="button"
+            aria-label={SIZE_NAMES[size]}
+            aria-pressed={size === current}
+            title={SIZE_NAMES[size]}
+            autoFocus={size === current}
+            whileTap={{ scale: calm ? 1 : 0.92 }}
+            transition={body}
+            onClick={(event) => {
+              event.stopPropagation()
+              onPick(size)
+            }}
+            className={`flex flex-col items-center gap-1 rounded-[10px] px-2 py-1.5 transition-colors duration-150 ${size === current ? 'bg-white text-black' : 'bg-white/[0.12] text-white hover:bg-white/[0.2]'}`}
+          >
+            <SizeGlyph size={size} />
+            <span className="text-[10px] font-semibold leading-none">{size === 'B' ? 'Bar' : size}</span>
+          </motion.button>
+        ))}
+      </div>
+    </motion.div>
   )
 }
 
@@ -87,8 +172,8 @@ const WHEEL_REST_MS = 280
  * and the dots at the side say where you are. The dots have a strip of their own
  * beyond the widget's content, so they never sit on top of it.
  */
-export const SmartStack: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ ids, data }) => {
-  const small = ids.filter(isSmallWidget)
+export const SmartStack: React.FC<{ ids: WidgetId[]; data: WidgetData; sizes?: WidgetSizes }> = ({ ids, data, sizes }) => {
+  const small = ids.filter((id) => isSmallWidget(id, sizes))
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const lastWheel = useRef(0)
@@ -131,7 +216,7 @@ export const SmartStack: React.FC<{ ids: WidgetId[]; data: WidgetData }> = ({ id
           >
             {/* One face for the whole stack: the widget inside draws none of its own. */}
             <AloneContext.Provider value>
-              <Widget id={small[current]} data={data} />
+              <Widget id={small[current]} data={data} size="S" />
             </AloneContext.Provider>
           </motion.div>
         </AnimatePresence>

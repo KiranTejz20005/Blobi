@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { AnimatePresence, Reorder, motion, useReducedMotion } from 'motion/react'
 import { GripVertical, Minus } from 'lucide-react'
-import { WIDGETS, type WidgetId } from '../../lib/widgets'
+import { SIZE_NAMES, WIDGETS, sizeFor, sizesOf, type SizeKey, type WidgetId, type WidgetSizes } from '../../lib/widgets'
 
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 34 }
 
@@ -18,6 +18,9 @@ interface Props {
   detail: (id: WidgetId) => string | undefined
   onHome: (ids: WidgetId[]) => void
   onAll: (ids: WidgetId[]) => void
+  /** The size picked for each widget in the Widgets tab. */
+  sizes?: WidgetSizes
+  onSize: (id: WidgetId, size: SizeKey) => void
 }
 
 const Handle = () => <GripVertical size={14} strokeWidth={2} className="shrink-0 text-white/35" aria-hidden />
@@ -26,7 +29,7 @@ const Handle = () => <GripVertical size={14} strokeWidth={2} className="shrink-0
  * The Widgets page: the widgets on Home above, every widget below. Drag a row from the
  * lower list up into Home to put it there; drag rows within either list to reorder.
  */
-export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, detail, onHome, onAll }) => {
+export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, detail, onHome, onAll, sizes, onSize }) => {
   const calm = useReducedMotion()
   const zone = useRef<HTMLDivElement>(null)
   const [hot, setHot] = useState(false)
@@ -114,6 +117,24 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
                 <div className="truncate">{labelOf(id)}</div>
                 {(off || detail(id)) && <div className="mt-0.5 text-[11px] leading-snug text-white/50">{detail(id)}</div>}
               </div>
+              {/* The sizes it draws: the one in use is lit. Only widgets with a choice show it. */}
+              {sizesOf(id).length > 1 && (
+                <div role="group" aria-label={`${labelOf(id)} size`} className="flex shrink-0 gap-0.5 rounded-full bg-black/30 p-0.5" onPointerDown={(event) => event.stopPropagation()}>
+                  {sizesOf(id).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      aria-label={SIZE_NAMES[size]}
+                      aria-pressed={sizeFor(id, sizes) === size}
+                      title={SIZE_NAMES[size]}
+                      onClick={() => onSize(id, size)}
+                      className={`grid h-[20px] min-w-[22px] place-items-center rounded-full px-1.5 text-[10.5px] font-semibold leading-none transition-colors duration-150 ${sizeFor(id, sizes) === size ? 'bg-white text-black' : 'text-white/60 hover:text-white'}`}
+                    >
+                      {size === 'B' ? 'Bar' : size}
+                    </button>
+                  ))}
+                </div>
+              )}
               <motion.button
                 type="button"
                 aria-label={`Add ${labelOf(id)} to Home`}

@@ -19,6 +19,41 @@ export const press = { type: 'spring' as const, stiffness: 600, damping: 32 }
 /** Apple Dynamic Island fluid morph: natural mass with organic liquid feel. */
 export const fluid = { type: 'spring' as const, stiffness: 380, damping: 30, mass: 0.8 }
 
+/**
+ * The notch shell and everything that travels with it (dock, tray, radius, bar).
+ * Critically damped (ratio ~0.95): a resize should settle, not wobble.
+ */
+export const notch = { type: 'spring' as const, stiffness: 400, damping: 38 }
+
+/**
+ * Same spring, under-damped (ratio ~0.65, about 7% overshoot: visible, not
+ * wobbly). Used only when the pointer left with momentum, a flick away:
+ * overshoot belongs to gestures that carried speed.
+ */
+export const notchMomentum = { type: 'spring' as const, stiffness: 400, damping: 26 }
+
+/**
+ * A surface hanging off the notch leaving: it retraces its entry path but snaps
+ * (system response), and stops taking the pointer at once. Faster than it came.
+ */
+export const dockExit = {
+  opacity: { duration: 0.1, ease: [0.23, 1, 0.32, 1] as const },
+  default: { duration: 0.16, ease: [0.23, 1, 0.32, 1] as const },
+}
+
+/** Reduced motion: the shell still changes size, but as a short, even tween, with no spring and no overshoot. */
+export const calmTween = { duration: 0.15, ease: [0.23, 1, 0.32, 1] as const }
+
+/** A keyboard action (the shortcut, Esc) lands at once: it is repeated hundreds of times a day, and animation only slows it. */
+export const instant = { duration: 0 }
+
+/** Pointer speed (px/ms) above which leaving counts as a flick. */
+export const FLICK_SPEED = 1.2
+
+/** Where a surface hanging off the notch starts and returns to: the edge it grew from. */
+export const dockOffset = (side: 'left' | 'right' | 'bottom') =>
+  side === 'bottom' ? { y: -10 } : { x: side === 'right' ? -10 : 10 }
+
 /** How a slot enters from the edge it belongs to. */
 export const fromEdge = (side: 'left' | 'right', travel = 12) => ({
   initial: { opacity: 0, scale: 0.75, x: side === 'left' ? -travel : travel },

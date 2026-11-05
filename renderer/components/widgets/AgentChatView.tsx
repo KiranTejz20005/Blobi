@@ -42,8 +42,8 @@ const formatTime = (ts: number) => {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
-export const AGENT_CHAT_WIDTH = 580
-export const AGENT_CHAT_HEIGHT = 430
+export const AGENT_CHAT_WIDTH = 620
+export const AGENT_CHAT_HEIGHT = 460
 
 interface AgentChatViewProps {
   session: AgentSession | null
@@ -66,27 +66,19 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'chat' | 'diff'>(initialTab)
   const [messages, setMessages] = useState<AgentMessage[]>([])
-  const [diffs, setDiffs] = useState<FileDiff[]>(
-    session?.diffs?.length ? session.diffs : session?.latestDiff ? [session.latestDiff] : []
-  )
+  const [diffs, setDiffs] = useState<FileDiff[]>([])
   const [selectedDiffIndex, setSelectedDiffIndex] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [answering, setAnswering] = useState(false)
   const [inputText, setInputText] = useState('')
+  const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
+  const [answering, setAnswering] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const isWorking = session?.state === 'working'
-  const isWaiting = session?.state === 'waiting'
-  const tint = session ? (SOURCE_COLOR[session.source] ?? '#0A84FF') : '#0A84FF'
-
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab)
-    }
+    setActiveTab(initialTab)
   }, [initialTab])
 
-  // Fetch chronological transcript
+  // Fetch live chat transcript
   const fetchTranscript = async () => {
     if (!session?.id) {
       setLoading(false)
@@ -235,37 +227,44 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
     )
   }
 
+  const tint = SOURCE_COLOR[session.source] || '#FF9500'
+  const isWaiting = session.state === 'waiting' || Boolean(pending)
+  const isWorking = session.state === 'working'
+
   return (
     <div
-      className="flex h-full w-full flex-col select-none overflow-hidden text-white bg-[#0e0e11]/95 backdrop-blur-3xl"
+      className="flex h-full w-full flex-col select-none overflow-hidden text-white bg-[#0e0e11]/98 backdrop-blur-3xl"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Apple-grade Glass Header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5 bg-black/40 backdrop-blur-2xl">
-        {/* Left: Back button + Provider info */}
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* Tier 1: Apple-grade Top Navigation Bar */}
+      <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-2.5 bg-black/50 backdrop-blur-2xl relative z-20">
+        {/* Left: Back button + Agent Identity */}
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <motion.button
             type="button"
             onClick={onBack}
-            whileTap={{ scale: 0.94 }}
-            className="group flex items-center gap-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] px-2.5 py-1 text-[11px] font-medium text-white/80 hover:text-white transition-all cursor-pointer"
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.92 }}
+            className="flex items-center gap-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] px-2.5 py-1 text-[11px] font-medium text-white/90 transition-all cursor-pointer shrink-0 shadow-xs"
           >
-            <ArrowLeft size={13} className="text-white/60 group-hover:text-white transition-colors" />
+            <ArrowLeft size={13} className="text-white/70" />
             <span>Back</span>
           </motion.button>
 
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="h-3.5 w-px bg-white/12 shrink-0" />
+
+          <div className="flex items-center gap-2 min-w-0 overflow-hidden">
             <span
               className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-black shadow-xs ring-1 ring-white/20"
               style={{ background: tint }}
             >
               <ClaudeGlyph size={12} state={isWaiting ? 'asking' : 'working'} color="#000000" />
             </span>
-            <div className="flex flex-col min-w-0">
-              <span className="truncate text-[12.5px] font-semibold leading-tight text-white max-w-[150px]">
+            <div className="flex flex-col min-w-0 overflow-hidden">
+              <span className="truncate text-[12px] font-semibold leading-tight text-white max-w-[170px]">
                 {session.title || session.name}
               </span>
-              <span className="flex items-center gap-1.5 text-[10px] text-white/45">
+              <span className="flex items-center gap-1 text-[10px] text-white/50 leading-none mt-0.5 truncate">
                 <span className="font-semibold" style={{ color: tint }}>
                   {SOURCE_NAME[session.source]}
                 </span>
@@ -276,7 +275,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
                       isWaiting ? 'bg-[#FF9500] animate-pulse' : isWorking ? 'bg-[#34C759] animate-pulse' : 'bg-white/40'
                     }`}
                   />
-                  <span>{isWaiting ? 'Needs you' : isWorking ? 'Running' : 'Done'}</span>
+                  <span>{isWaiting ? 'Needs you' : isWorking ? 'Working' : 'Done'}</span>
                 </span>
               </span>
             </div>
@@ -284,101 +283,109 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
         </div>
 
         {/* Center: Apple Segmented Control */}
-        <div className="flex items-center rounded-full bg-white/[0.06] p-0.5 border border-white/[0.08] shadow-inner">
-          <button
-            type="button"
-            onClick={() => setActiveTab('chat')}
-            className={`relative flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-              activeTab === 'chat' ? 'text-white' : 'text-white/50 hover:text-white/80'
-            }`}
-          >
-            {activeTab === 'chat' && (
-              <motion.div
-                layoutId="agentTabPill"
-                className="absolute inset-0 rounded-full bg-white/20 shadow-xs border border-white/10"
-                transition={appleSpring}
-              />
-            )}
-            <span className="relative z-10 flex items-center gap-1">
-              <MessageSquare size={11} />
-              <span>Chat</span>
-              {messages.length > 0 && (
-                <span className="rounded-full bg-white/15 px-1.5 py-0.2 text-[9px] font-bold text-white/80">
-                  {messages.length}
-                </span>
+        <div className="flex items-center justify-center shrink-0 mx-2 z-10">
+          <div className="flex items-center rounded-full bg-white/[0.08] p-0.5 border border-white/[0.1] shadow-inner">
+            <button
+              type="button"
+              onClick={() => setActiveTab('chat')}
+              className={`relative flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                activeTab === 'chat' ? 'text-white' : 'text-white/50 hover:text-white/80'
+              }`}
+            >
+              {activeTab === 'chat' && (
+                <motion.div
+                  layoutId="agentTabPill"
+                  className="absolute inset-0 rounded-full bg-white/20 shadow-xs border border-white/10"
+                  transition={appleSpring}
+                />
               )}
-            </span>
-          </button>
+              <span className="relative z-10 flex items-center gap-1">
+                <MessageSquare size={11} />
+                <span>Chat</span>
+                {messages.length > 0 && (
+                  <span className="rounded-full bg-white/15 px-1.5 py-0.2 text-[9px] font-bold text-white/80">
+                    {messages.length}
+                  </span>
+                )}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('diff')}
-            className={`relative flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-              activeTab === 'diff' ? 'text-white' : 'text-white/50 hover:text-white/80'
-            }`}
-          >
-            {activeTab === 'diff' && (
-              <motion.div
-                layoutId="agentTabPill"
-                className="absolute inset-0 rounded-full bg-white/20 shadow-xs border border-white/10"
-                transition={appleSpring}
-              />
-            )}
-            <span className="relative z-10 flex items-center gap-1">
-              <FileCode size={11} className={diffs.length > 0 ? 'text-emerald-400' : undefined} />
-              <span>Changes</span>
-              {diffs.length > 0 && (
-                <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-1.5 py-0.2 text-[9px] font-bold text-emerald-400">
-                  {diffs.length}
-                </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('diff')}
+              className={`relative flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                activeTab === 'diff' ? 'text-white' : 'text-white/50 hover:text-white/80'
+              }`}
+            >
+              {activeTab === 'diff' && (
+                <motion.div
+                  layoutId="agentTabPill"
+                  className="absolute inset-0 rounded-full bg-white/20 shadow-xs border border-white/10"
+                  transition={appleSpring}
+                />
               )}
-            </span>
-          </button>
+              <span className="relative z-10 flex items-center gap-1">
+                <FileCode size={11} className={diffs.length > 0 ? 'text-emerald-400' : undefined} />
+                <span>Changes</span>
+                {diffs.length > 0 && (
+                  <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-1.5 py-0.2 text-[9px] font-bold text-emerald-400">
+                    {diffs.length}
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
         </div>
 
-        {/* Right: Git Branch + Multi-Session switcher */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Right: Git Branch */}
+        <div className="flex items-center justify-end gap-1.5 flex-1 min-w-[60px] shrink-0">
           {session.git?.branch && (
-            <span className="flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/[0.08] px-2 py-0.5 text-[10px] text-white/65">
+            <span className="flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/[0.08] px-2.5 py-1 text-[10px] text-white/65 shadow-xs">
               <GitBranch size={10} className="text-[#0A84FF]" />
-              <span className="truncate max-w-[80px]">{session.git.branch}</span>
+              <span className="truncate max-w-[90px]">{session.git.branch}</span>
             </span>
-          )}
-
-          {sessions.length > 1 && onSelectSession && (
-            <div className="flex items-center gap-1 rounded-full bg-white/[0.06] p-0.5 border border-white/[0.08]">
-              {sessions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => onSelectSession(s)}
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
-                    s.id === session.id ? 'bg-white text-black font-semibold shadow-xs' : 'text-white/50 hover:text-white'
-                  }`}
-                >
-                  {s.name.slice(0, 8)}
-                </button>
-              ))}
-            </div>
           )}
         </div>
       </div>
+
+      {/* Tier 2: Multi-Session Strip (ONLY rendered when multiple sessions exist) */}
+      {sessions.length > 1 && onSelectSession && (
+        <div className="flex items-center gap-1.5 px-4 py-1.5 border-b border-white/[0.06] bg-black/30 overflow-x-auto [scrollbar-width:none]">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-white/35 mr-1 shrink-0">
+            Sessions:
+          </span>
+          {sessions.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onSelectSession(s)}
+              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-medium transition-all cursor-pointer shrink-0 ${
+                s.id === session.id
+                  ? 'bg-white text-black font-semibold shadow-xs'
+                  : 'bg-white/[0.06] text-white/60 hover:bg-white/[0.12] hover:text-white'
+              }`}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Main Content Area: Chat or Diff */}
       <AnimatePresence mode="wait" initial={false}>
         {activeTab === 'chat' ? (
           <motion.div
             key="tab-chat"
-            initial={{ opacity: 0, x: -10 }}
+            initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -10 }}
+            exit={{ opacity: 0, x: -8 }}
             transition={appleSpring}
             className="flex-1 flex flex-col min-h-0 overflow-hidden"
           >
             {/* Messages Feed */}
             <div
               ref={scrollRef}
-              className="flex-1 overflow-y-auto px-4 py-3 space-y-3 scroll-smooth overscroll-contain select-text"
+              className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5 scroll-smooth overscroll-contain select-text [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.15)_transparent]"
             >
               {loading && messages.length === 0 ? (
                 <div className="flex h-full items-center justify-center gap-2 text-white/40 text-[12px]">
@@ -398,7 +405,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
                     return (
                       <motion.div
                         key={msg.id || i}
-                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={appleSpring}
                         className="flex flex-col items-end"
@@ -416,27 +423,151 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
                   }
 
                   if (msg.role === 'tool') {
-                    const isQuestion = msg.text.startsWith('Question:') || msg.text.startsWith('AskUserQuestion:')
                     let displayText = msg.text
+                    let parsedQuestion: { question: string; header?: string; options?: { label: string; description?: string }[] } | null = null
 
-                    // Parse question payload
+                    // Parse question payload and interactive options
                     if (displayText.includes('{"questions":')) {
                       try {
                         const m = /\{"questions":\s*\[[\s\S]*\]\}/.exec(displayText)
                         if (m) {
                           const parsed = JSON.parse(m[0])
-                          const q = parsed.questions?.[0]?.question
-                          if (q) displayText = `Question: ${q}`
+                          const q0 = parsed.questions?.[0]
+                          if (q0 && q0.question) {
+                            parsedQuestion = q0
+                            displayText = `Question: ${q0.question}`
+                          }
                         }
                       } catch {}
                     }
 
+                    // Render Apple Question Card if question with options
+                    if (parsedQuestion) {
+                      return (
+                        <motion.div
+                          key={msg.id || i}
+                          initial={{ opacity: 0, y: 6, scale: 0.99 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={appleSpring}
+                          className="flex flex-col items-start w-full max-w-[94%] rounded-[16px] border border-[#FF9500]/35 bg-gradient-to-b from-[#FF9500]/15 to-[#FF9500]/05 p-3 shadow-md backdrop-blur-md"
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#FF9500]">
+                              <AlertCircle size={14} className="shrink-0" />
+                              <span>{parsedQuestion.header || 'Question from Agent'}</span>
+                            </div>
+                            <span className="rounded-full bg-[#FF9500]/20 px-2 py-0.5 text-[9.5px] font-bold text-[#FF9500]">
+                              Tap to answer
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[12.5px] font-medium text-white leading-snug">
+                            {parsedQuestion.question}
+                          </p>
+                          {parsedQuestion.options && parsedQuestion.options.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {parsedQuestion.options.slice(0, 6).map((opt) => (
+                                <motion.button
+                                  key={opt.label}
+                                  type="button"
+                                  whileHover={{ scale: 1.03 }}
+                                  whileTap={{ scale: 0.94 }}
+                                  onClick={() => {
+                                    if (pending && onDecide) {
+                                      onDecide(pending.id, true, { [parsedQuestion!.question]: opt.label })
+                                    } else {
+                                      void window.bridge?.invoke('agents:send', session.id, opt.label)
+                                    }
+                                  }}
+                                  className="rounded-[9px] bg-white/[0.14] hover:bg-white/[0.24] active:bg-white/[0.3] px-2.5 py-1 text-[11px] font-medium text-white transition-all cursor-pointer shadow-xs text-left"
+                                >
+                                  <span className="font-semibold">{opt.label}</span>
+                                  {opt.description && (
+                                    <span className="ml-1 text-white/50 text-[10px]">· {opt.description}</span>
+                                  )}
+                                </motion.button>
+                              ))}
+                            </div>
+                          )}
+                        </motion.div>
+                      )
+                    }
+
+                    // Filter out trivial noisy directory checks (cd, ls, pwd)
+                    const lowerText = displayText.toLowerCase()
+                    const isMinorShell =
+                      lowerText.startsWith('bash: cd ') ||
+                      lowerText.startsWith('bash: ls ') ||
+                      lowerText.startsWith('bash: pwd')
+                    if (isMinorShell) {
+                      return (
+                        <div key={msg.id || i} className="flex items-center gap-1.5 text-[10px] text-white/35 font-mono px-1">
+                          <Terminal size={10} className="text-white/25" />
+                          <span className="truncate">{displayText}</span>
+                        </div>
+                      )
+                    }
+
                     // Check if tool edited a file present in diffs
-                    const matchingDiffIndex = diffs.findIndex((d) =>
-                      displayText.toLowerCase().includes(d.fileName.toLowerCase()) ||
-                      displayText.toLowerCase().includes(d.path.toLowerCase())
-                    )
+                    const isFileEdit =
+                      lowerText.startsWith('edited ') ||
+                      lowerText.startsWith('edit ') ||
+                      lowerText.startsWith('write ') ||
+                      lowerText.startsWith('created ')
+                    const matchingDiffIndex = isFileEdit
+                      ? diffs.findIndex((d) => lowerText.includes(d.fileName.toLowerCase()))
+                      : -1
                     const matchingDiff = matchingDiffIndex >= 0 ? diffs[matchingDiffIndex] : null
+
+                    // If it's a file edit with a matching diff, render only ONE clean Apple Diff card
+                    if (matchingDiff) {
+                      // Avoid duplicate consecutive diff cards for the same file
+                      const prevMsg = i > 0 ? messages[i - 1] : null
+                      if (
+                        prevMsg &&
+                        prevMsg.role === 'tool' &&
+                        prevMsg.text.toLowerCase().includes(matchingDiff.fileName.toLowerCase())
+                      ) {
+                        return null
+                      }
+
+                      return (
+                        <motion.div
+                          key={msg.id || i}
+                          initial={{ opacity: 0, y: 6, scale: 0.99 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={appleSpring}
+                          className="flex items-center justify-between gap-3 w-full rounded-[14px] bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.1] px-3.5 py-2 transition-all shadow-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="grid h-7 w-7 place-items-center rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 shrink-0">
+                              <FileCode size={14} />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-[12.5px] font-semibold text-white truncate">
+                                {matchingDiff.fileName}
+                              </span>
+                              <span className="text-[10px] text-white/50 font-mono">
+                                <span className="text-emerald-400 font-semibold">+{matchingDiff.added}</span>{' '}
+                                <span className="text-rose-400 font-semibold">−{matchingDiff.removed}</span> lines
+                              </span>
+                            </div>
+                          </div>
+                          <motion.button
+                            type="button"
+                            whileHover={{ scale: 1.04 }}
+                            whileTap={{ scale: 0.94 }}
+                            onClick={() => {
+                              setSelectedDiffIndex(matchingDiffIndex)
+                              setActiveTab('diff')
+                            }}
+                            className="flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/25 px-2.5 py-1 text-[11px] font-semibold text-white transition-all shadow-xs cursor-pointer"
+                          >
+                            <span>Review Diff</span>
+                            <ChevronRight size={12} />
+                          </motion.button>
+                        </motion.div>
+                      )
+                    }
 
                     return (
                       <motion.div
@@ -446,53 +577,10 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
                         transition={appleSpring}
                         className="flex flex-col items-start w-full max-w-[92%]"
                       >
-                        <div
-                          className={`flex items-center gap-2 w-full rounded-[12px] border px-3 py-1.5 text-[11.5px] ${
-                            isQuestion
-                              ? 'border-[#FF9500]/30 bg-[#FF9500]/10 text-white font-medium shadow-xs'
-                              : 'border-white/[0.08] bg-black/40 font-mono text-white/70'
-                          }`}
-                        >
-                          {isQuestion ? (
-                            <AlertCircle size={13} className="shrink-0 text-[#FF9500]" />
-                          ) : (
-                            <Terminal size={12} className="shrink-0 text-white/40" />
-                          )}
+                        <div className="flex items-center gap-2 w-full rounded-[12px] border border-white/[0.08] bg-black/40 px-3 py-1.5 text-[11px] font-mono text-white/70">
+                          <Terminal size={11} className="shrink-0 text-white/40" />
                           <span className="truncate flex-1">{displayText}</span>
                         </div>
-
-                        {/* Interactive Diff Review Card inside Chat Feed */}
-                        {matchingDiff && (
-                          <div className="flex items-center justify-between gap-3 w-full rounded-[12px] bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.09] px-3 py-2 mt-1.5 transition-colors">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="grid h-6 w-6 place-items-center rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 shrink-0">
-                                <FileCode size={13} />
-                              </div>
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[12px] font-semibold text-white truncate">
-                                  {matchingDiff.fileName}
-                                </span>
-                                <span className="text-[10px] text-white/50 font-mono">
-                                  <span className="text-emerald-400 font-semibold">+{matchingDiff.added}</span>{' '}
-                                  <span className="text-rose-400 font-semibold">−{matchingDiff.removed}</span> lines
-                                </span>
-                              </div>
-                            </div>
-                            <motion.button
-                              type="button"
-                              whileHover={{ scale: 1.04 }}
-                              whileTap={{ scale: 0.94 }}
-                              onClick={() => {
-                                setSelectedDiffIndex(matchingDiffIndex)
-                                setActiveTab('diff')
-                              }}
-                              className="flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/25 px-2.5 py-1 text-[10.5px] font-semibold text-white transition-all shadow-xs cursor-pointer"
-                            >
-                              <span>Review Diff</span>
-                              <ChevronRight size={12} />
-                            </motion.button>
-                          </div>
-                        )}
                       </motion.div>
                     )
                   }
@@ -501,7 +589,7 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
                   return (
                     <motion.div
                       key={msg.id || i}
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={appleSpring}
                       className="flex flex-col items-start"
@@ -625,9 +713,9 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
         ) : (
           <motion.div
             key="tab-diff"
-            initial={{ opacity: 0, x: 10 }}
+            initial={{ opacity: 0, x: 8 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 10 }}
+            exit={{ opacity: 0, x: 8 }}
             transition={appleSpring}
             className="flex-1 flex flex-col min-h-0 overflow-hidden"
           >

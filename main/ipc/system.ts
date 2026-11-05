@@ -42,6 +42,23 @@ export function registerSystemIpc() {
     }
   })
 
+  /** Every drive with a letter, for the larger Storage widgets. Probes A–Z with statfs, no shell. */
+  ipcMain.handle('system:disks', async () => {
+    const found: { name: string; total: number; free: number }[] = []
+    await Promise.all(
+      'CDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(async (letter) => {
+        try {
+          const stats = await fs.promises.statfs(`${letter}:\\`)
+          const total = stats.blocks * stats.bsize
+          if (total > 0) found.push({ name: `${letter}:`, total, free: stats.bavail * stats.bsize })
+        } catch {
+          // No such drive, or an empty card reader.
+        }
+      }),
+    )
+    return found.sort((a, b) => a.name.localeCompare(b.name))
+  })
+
   /** How full the drive Windows is on is, for the Storage widget. */
   ipcMain.handle('system:disk', async () => {
     const root = path.parse(os.homedir()).root
