@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import * as net from 'node:net'
-import * as crypto from 'node:crypto'
 import type { AgentChatMessage } from './agents'
 
 export interface ActiveClaudeSession {
@@ -94,26 +93,27 @@ export async function sendToClaudeSocket(session: ActiveClaudeSession, text: str
 
     try {
       const client = net.connect(session.messagingSocketPath, () => {
-        // 1. Auth frame
+        let payload = ''
+        // 1. Auth frame (required by Claude Code inbox protocol)
         if (session.peerToken) {
-          client.write(JSON.stringify({ type: 'auth', token: session.peerToken }) + '\n')
+          payload += JSON.stringify({ type: 'auth', token: session.peerToken }) + '\n'
         }
 
-        // 2. User message frame
-        const frame = {
-          msgV: 1,
-          type: 'user',
-          msg_id: crypto.randomUUID(),
-          priority: 'next',
-          message: {
-            role: 'user',
-            content: text,
-          },
-        }
+        // 2. User message frame (atomic wire format verified against Claude Code inbox engine)
+        payload +=
+          JSON.stringify({
+            type: 'user',
+            message: {
+              role: 'user',
+              content: text,
+            },
+          }) + '\n'
 
-        client.write(JSON.stringify(frame) + '\n', () => {
+        client.write(payload, () => {
           setTimeout(() => {
-            try { client.end() } catch {}
+            try {
+              client.end()
+            } catch {}
             finish(true)
           }, 150)
         })
@@ -125,7 +125,9 @@ export async function sendToClaudeSocket(session: ActiveClaudeSession, text: str
 
       // Safety timeout
       setTimeout(() => {
-        try { client.destroy() } catch {}
+        try {
+          client.destroy()
+        } catch {}
         finish(false)
       }, 3000)
     } catch {
