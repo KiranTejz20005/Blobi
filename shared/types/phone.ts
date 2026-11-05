@@ -6,6 +6,10 @@ export interface PhoneRemoteInfo {
   token: string
   qrDataUrl: string
   clientCount: number
+  globalSharing?: boolean
+  publicUrl?: string | null
+  publicQrDataUrl?: string | null
+  tunnelProvider?: 'cloudflare' | 'ssh' | null
 }
 
 export interface PhoneDecisionPayload {

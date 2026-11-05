@@ -15,6 +15,7 @@ import { BrowserWindow } from 'electron'
 import QRCode from 'qrcode'
 import { getLocalIp, getPairingUrl } from '../../shared/phone'
 import type { PhoneRemoteInfo, AirDropTransfer } from '../../shared/types/phone'
+import { startPublicTunnel, stopPublicTunnel, getPublicTunnelInfo } from './tunnelService'
 
 export type { AirDropTransfer }
 
@@ -239,8 +240,8 @@ function getIconBuffer(size: 192 | 512): Buffer {
 
 /** PWA Service Worker for standalone caching and install prompts */
 const SERVICE_WORKER_JS = `
-const CACHE_NAME = 'notch-remote-v2';
-const STATIC_ASSETS = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon.svg'];
+const CACHE_NAME = 'notch-remote-v3';
+const STATIC_ASSETS = ['/manifest.json', '/icon-192.png', '/icon-512.png', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -259,8 +260,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Pass-through real-time SSE stream & API calls
-  if (url.pathname === '/events' || url.pathname.startsWith('/api/')) {
+  // Pass-through real-time SSE stream, API calls, and HTML navigation
+  if (url.pathname === '/events' || url.pathname.startsWith('/api/') || url.pathname === '/') {
     event.respondWith(fetch(event.request));
     return;
   }
@@ -2417,6 +2418,7 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
         progName.innerText = file.name;
         progSpeed.innerText = '0% • Connecting…';
         barFill.style.width = '0%';
+        barFill.style.background = '';
 
         showIslandTransfer(file.name, 0);
 
@@ -2430,8 +2432,8 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
         let startTime = Date.now();
 
         xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const percent = Math.round((e.loaded / e.total) * 100);
+          if (e.lengthComputable && e.total > 0) {
+            const percent = Math.min(99, Math.round((e.loaded / e.total) * 100));
             const now = Date.now();
             const elapsed = (now - startTime) / 1000;
             const speedBytesPerSec = elapsed > 0 ? (e.loaded / elapsed) : 0;
@@ -2443,37 +2445,49 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
           }
         };
 
-        xhr.onload = () => {
-          progSpeed.innerText = '100% • Done';
-          barFill.style.width = '100%';
-          if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
-
-          showAirDropToast({
-            type: 'sent',
-            title: 'Sent to Windows PC',
-            fileName: file.name,
-            size: file.size
-          });
-
-          setTimeout(() => {
-            progBox.style.display = 'none';
-            updateDynamicIslandState(activeAgents);
-            resolve();
-          }, 700);
-        };
-
-        xhr.onerror = () => {
-          progSpeed.innerText = 'Upload failed';
+        const handleFail = (msg) => {
+          progSpeed.innerText = msg || 'Upload failed';
           barFill.style.background = 'var(--apple-red)';
+          if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
           setTimeout(() => {
             progBox.style.display = 'none';
             barFill.style.background = '';
             updateDynamicIslandState(activeAgents);
             resolve();
-          }, 1500);
+          }, 2000);
         };
 
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            progSpeed.innerText = '100% • Saved to PC';
+            barFill.style.width = '100%';
+            if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+
+            showAirDropToast({
+              type: 'sent',
+              title: 'Sent to Windows PC',
+              fileName: file.name,
+              size: file.size
+            });
+
+            setTimeout(() => {
+              progBox.style.display = 'none';
+              updateDynamicIslandState(activeAgents);
+              resolve();
+            }, 700);
+          } else {
+            handleFail('Upload error (' + xhr.status + ')');
+          }
+        };
+
+        xhr.onerror = () => handleFail('Network error');
+        xhr.ontimeout = () => handleFail('Upload timed out');
+        xhr.onabort = () => handleFail('Upload aborted');
+
         xhr.open('POST', uploadUrl, true);
+        xhr.timeout = 600000; // 10 minutes max
+        xhr.setRequestHeader('x-notch-token', serverToken);
+        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
         xhr.send(file);
       });
     }
@@ -2591,8 +2605,10 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
       };
     }
 
-    loadTransfers();
-    connectSSE();
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTransfers();
+      setTimeout(connectSSE, 200);
+    });
   </script>
 </body>
 </html>`
@@ -2610,6 +2626,18 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
       const clientToken = url.searchParams.get('token')
       const cookies = parseCookies(req.headers.cookie)
       const effectiveToken = clientToken || cookies['notch_remote_token'] || (req.headers['x-notch-token'] as string)
+
+      // Global CORS handling for cross-origin mobile clients and Cloudflare Tunnels
+      res.setHeader('Access-Control-Allow-Origin', '*')
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE')
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-notch-token, Range')
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges')
+
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204)
+        res.end()
+        return
+      }
 
       // Service Worker & Static Icon routes (accessible for PWA caching)
       if (url.pathname === '/sw.js') {
@@ -2677,25 +2705,42 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
 
       // Root path: Mobile Web Application (sets auth cookie)
       if (url.pathname === '/') {
+        const isHttps = req.headers['x-forwarded-proto'] === 'https' || (req.socket as any)?.encrypted
+        const cookieStr = isHttps
+          ? `notch_remote_token=${token}; Path=/; Max-Age=31536000; SameSite=None; Secure`
+          : `notch_remote_token=${token}; Path=/; Max-Age=31536000; SameSite=Lax`
+
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
-          'Set-Cookie': `notch_remote_token=${token}; Path=/; Max-Age=31536000; SameSite=Lax`,
+          'Set-Cookie': cookieStr,
         })
         res.end(renderMobileApp(token))
         return
       }
 
-      // SSE Events Stream: Real-time agent status pushing
+      // SSE Events Stream: Real-time agent status pushing (unbuffered for Cloudflare)
       if (url.pathname === '/events') {
         res.writeHead(200, {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-          Connection: 'keep-alive',
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'Connection': 'keep-alive',
+          'X-Accel-Buffering': 'no',
+          'Access-Control-Allow-Origin': '*',
         })
+        res.write(': connected\n\n')
         res.write(`data: ${JSON.stringify(phoneHandlers.getAgentSessionsSnapshot ? phoneHandlers.getAgentSessionsSnapshot() : [])}\n\n`)
         sseClients.push(res)
 
+        const pingInterval = setInterval(() => {
+          try {
+            res.write(': ping\n\n')
+          } catch {
+            clearInterval(pingInterval)
+          }
+        }, 15000)
+
         req.on('close', () => {
+          clearInterval(pingInterval)
           sseClients = sseClients.filter((c) => c !== res)
         })
         return
@@ -2770,7 +2815,7 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
         req.pipe(outStream)
 
         outStream.on('finish', () => {
-          const stat = fs.statSync(targetPath)
+          const stat = fs.existsSync(targetPath) ? fs.statSync(targetPath) : { size: 0 }
           const fileId = crypto.randomUUID()
           const transferItem: AirDropTransfer = {
             id: fileId,
@@ -2785,11 +2830,17 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
           addTransfer(transferItem)
           broadcastTransfer(transferItem)
 
-          res.writeHead(200, { 'Content-Type': 'application/json' })
+          res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': '*',
+          })
           res.end(JSON.stringify({ success: true, file: transferItem }))
         })
 
         outStream.on('error', (err) => {
+          try {
+            if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath)
+          } catch {}
           res.writeHead(500, { 'Content-Type': 'application/json' })
           res.end(JSON.stringify({ error: err.message }))
         })
@@ -2797,10 +2848,19 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
         req.on('error', (err) => {
           outStream.destroy()
           try {
-            fs.unlinkSync(targetPath)
+            if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath)
           } catch {}
           res.writeHead(500, { 'Content-Type': 'application/json' })
           res.end(JSON.stringify({ error: err.message }))
+        })
+
+        req.on('close', () => {
+          if (!req.complete) {
+            outStream.destroy()
+            try {
+              if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath)
+            } catch {}
+          }
         })
         return
       }
@@ -2877,6 +2937,7 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
 }
 
 export function stopPhoneRemoteServer() {
+  stopPublicTunnel()
   if (server) {
     for (const client of sseClients) {
       try {
@@ -2912,6 +2973,24 @@ export async function getPhoneRemoteInfo(): Promise<PhoneRemoteInfo> {
     },
   })
 
+  const tunnel = getPublicTunnelInfo()
+  let publicUrl: string | null = null
+  let publicQrDataUrl: string | null = null
+
+  if (tunnel.active && tunnel.url) {
+    publicUrl = `${tunnel.url}/?token=${token}`
+    try {
+      publicQrDataUrl = await QRCode.toDataURL(publicUrl, {
+        margin: 1,
+        width: 220,
+        color: {
+          dark: '#000000',
+          light: '#ffffff',
+        },
+      })
+    } catch {}
+  }
+
   return {
     enabled: isRunning,
     url,
@@ -2920,5 +2999,21 @@ export async function getPhoneRemoteInfo(): Promise<PhoneRemoteInfo> {
     token,
     qrDataUrl,
     clientCount: sseClients.length,
+    globalSharing: tunnel.active,
+    publicUrl,
+    publicQrDataUrl,
+    tunnelProvider: tunnel.provider,
   }
+}
+
+export async function toggleGlobalSharing(enable: boolean): Promise<PhoneRemoteInfo> {
+  if (enable) {
+    if (!isRunning) {
+      await startPhoneRemoteServer()
+    }
+    await startPublicTunnel(port)
+  } else {
+    stopPublicTunnel()
+  }
+  return getPhoneRemoteInfo()
 }
