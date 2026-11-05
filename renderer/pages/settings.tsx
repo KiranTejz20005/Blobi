@@ -100,7 +100,11 @@ export default function SettingsPage() {
       >
         <div className="flex items-center gap-2.5">
           <div className="squircle grid h-[26px] w-[26px] place-items-center rounded-[8px] bg-gradient-to-tr from-white/15 to-white/5 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
-            <Sliders size={13} strokeWidth={2.4} className="text-white" />
+            <img
+              src="/images/logo.png"
+              alt="Blobi"
+              className="h-full w-full rounded-[7px] object-cover"
+            />
           </div>
           <span className="text-[13px] font-semibold tracking-tight text-white/95">Blobi</span>
           <span className="text-[11.5px] font-medium text-white/40">· System Settings</span>

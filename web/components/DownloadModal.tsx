@@ -81,7 +81,22 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                   <Download className="w-4 h-4 text-blue-600 animate-pulse" />
                   <span>Download Initiated!</span>
                 </div>
-                <p className="text-xs text-blue-800 leading-relaxed">
+                <div className="rounded-xl bg-white/70 border border-blue-200 p-3 mt-2 text-left space-y-2">
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-blue-800">Installation Onboarding</div>
+                  <div className="text-xs text-blue-950 flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
+                    <span>Launch <strong>Blobi-Setup-v1.0.exe</strong> from downloads.</span>
+                  </div>
+                  <div className="text-xs text-blue-950 flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
+                    <span>Follow the 1-click installer wizard.</span>
+                  </div>
+                  <div className="text-xs text-blue-950 flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
+                    <span>Hover over the top of your screen to unveil Blobi!</span>
+                  </div>
+                </div>
+                <p className="text-xs text-blue-800 leading-relaxed mt-2">
                   Your installer (<strong>Blobi-Setup-v1.0.exe</strong>) has started downloading. Run the setup file to install the floating Dynamic Island on Windows 10 or 11.
                 </p>
               </motion.div>

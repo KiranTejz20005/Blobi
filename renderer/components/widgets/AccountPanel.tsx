@@ -162,7 +162,11 @@ export const AccountPanel: React.FC<{ isStandalone?: boolean }> = ({ isStandalon
           <div className="flex items-start gap-3.5">
             {/* Minimalist Apple Squircle Glyph */}
             <div className="squircle grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] bg-white/[0.08] text-white border border-white/10 shadow-sm">
-              {isPro ? <Crown size={22} strokeWidth={2.2} /> : <Sparkles size={20} strokeWidth={2} />}
+              <img
+                src="/images/logo.png"
+                alt="Blobi"
+                className="h-full w-full rounded-[12px] object-cover"
+              />
             </div>
 
             <div className="min-w-0">

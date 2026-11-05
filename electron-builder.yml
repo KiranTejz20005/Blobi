@@ -39,6 +39,9 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   differentialPackage: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico
   # Shown before installing; the user must accept it to continue.
   license: resources/license.txt
 # The Store package. Identity values from Partner Center →

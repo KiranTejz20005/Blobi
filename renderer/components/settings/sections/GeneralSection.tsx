@@ -32,7 +32,12 @@ const UpdateRow: React.FC = () => {
   }[update.status]
   const busy = update.status === 'checking' || update.status === 'downloading' || update.status === 'dev'
   return (
-    <Row title={`Version ${update.version}`} detail={detail}>
+    <Row
+      title={`Blobi v${update.version}`}
+      detail={detail}
+      icon={<img src="/images/logo.png" alt="Blobi" className="h-full w-full rounded-[8px] object-cover" />}
+      tint="bg-transparent"
+    >
       {update.status !== 'store' && update.status !== 'ready' && (
         <PillButton disabled={busy} onClick={() => void window.bridge?.invoke('update:check')}>
             Check for updates
