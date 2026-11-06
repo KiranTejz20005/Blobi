@@ -34,7 +34,7 @@ jobs:
         run: npm test
 
       - name: Build Windows installer and publish to GitHub Releases
-        run: npx nextron build -- --win nsis --publish always
+        run: npx nextron build --win --publish always --config electron-builder.release.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

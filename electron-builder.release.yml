@@ -1,0 +1,5 @@
+# GitHub Actions: NSIS installer only (AppX is built locally for Microsoft Store).
+extends: electron-builder.yml
+win:
+  target:
+    - nsis
