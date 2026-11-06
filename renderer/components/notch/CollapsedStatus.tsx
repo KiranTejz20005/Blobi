@@ -2,7 +2,7 @@ import React from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BatteryLow, Bluetooth, Camera, Check, Download, Folder, Hammer, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
 import { Ring as Gauge, Rolling } from '../ui/widgetParts'
-import { barSlot, contentReveal, easeOut, fromEdge, glide, notch as spring, pop, textSwap } from '../../lib/motion'
+import { barSlot, contentReveal, easeOut, fromEdge, glide, pop, textSwap } from '../../lib/motion'
 import { AnimatedPhrase } from './AnimatedPhrase'
 import { ScrollingText } from './ScrollingText'
 import { syncedLyricLine, useLivePosition, useLyrics } from '../../hooks/useLyrics'
@@ -368,7 +368,7 @@ const Right: React.FC<{
   const calm = useReducedMotion()
   const dots = [privacy.camera && CAMERA, privacy.mic && MIC].filter(Boolean) as string[]
   const low = Boolean(battery?.supported && !battery.charging && battery.level <= LOW_LEVEL)
-  const slot = barSlot(calm)
+  const slot = barSlot(calm ?? false)
 
   return (
     <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -426,7 +426,7 @@ const clock = (ms: number) => {
 /** Closed-bar now playing: art, scrolling title, one synced lyric line, thin progress. */
 const PlayingStatus: React.FC<{ nowPlaying: NowPlaying }> = ({ nowPlaying }) => {
   const calm = useReducedMotion()
-  const slot = barSlot(calm)
+  const slot = barSlot(calm ?? false)
   const lyrics = useLyrics(nowPlaying, true)
   const { position, duration } = useLivePosition(nowPlaying, true)
   const line = syncedLyricLine(lyrics?.synced ?? null, position)
@@ -477,7 +477,7 @@ const PlayingStatus: React.FC<{ nowPlaying: NowPlaying }> = ({ nowPlaying }) => 
  */
 const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avatar, right, screenMs, limits, privacy, battery }) => {
   const calm = useReducedMotion()
-  const slot = barSlot(calm)
+  const slot = barSlot(calm ?? false)
   // Music keeps the bar; a focus session beside it moves to the circle next to the notch.
   const playing = Boolean(nowPlaying?.isPlaying)
   const paused = !timer.isRunning && timer.remainingMs > 0 && !timer.finished

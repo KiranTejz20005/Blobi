@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react'
 import Head from 'next/head'
-import { Download, Upload, Sliders } from 'lucide-react'
+import { Download, Upload } from 'lucide-react'
 import { SettingsPanel, DEFAULT_SETTINGS, type Settings } from '../components/widgets/SettingsPanel'
 import { applyTheme } from '../lib/themes'
 import { useAiLimits } from '../hooks/useAiLimits'

@@ -20,7 +20,7 @@ import {
   Maximize2,
   Sparkles,
 } from 'lucide-react'
-import type { DesktopCompanionItem, CompanionTask, CompanionComment } from '../../main/services/companionStore'
+import type { DesktopCompanionItem } from '../../main/services/companionStore'
 
 export default function DesktopCompanionPage() {
   const [companionId, setCompanionId] = useState<string>('primary')

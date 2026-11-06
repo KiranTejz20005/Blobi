@@ -1,5 +1,5 @@
 import React from 'react'
-import { ExternalLink, Github, Heart, Shield } from 'lucide-react'
+import { Code2, ExternalLink, Heart, Shield } from 'lucide-react'
 import { motion } from 'motion/react'
 
 const REPO = 'https://github.com/KiranTejz20005/NotchForYou'
@@ -37,7 +37,7 @@ export const AccountPanel: React.FC<{ isStandalone?: boolean }> = ({ isStandalon
           className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-left transition-colors hover:bg-white/[0.06]"
         >
           <span className="flex items-center gap-3 text-[13px] font-medium text-white">
-            <Github size={18} className="text-white/70" />
+            <Code2 size={18} className="text-white/70" />
             Source on GitHub
           </span>
           <ExternalLink size={14} className="text-white/35" />
