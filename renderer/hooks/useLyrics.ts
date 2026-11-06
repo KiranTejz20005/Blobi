@@ -10,6 +10,24 @@ export interface Lyrics {
 /** SMTC reports seconds from most players; a few report milliseconds. Normalised to seconds. */
 const seconds = (value: number, duration: number) => (duration > 36000 ? value / 1000 : value)
 
+/** Index of the lyric line currently being sung. */
+export const activeLyricIndex = (lines: { t: number }[], position: number) => {
+  let active = -1
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].t <= position + 0.2) active = i
+    else break
+  }
+  return active
+}
+
+/** One synced line for compact bar display. */
+export const syncedLyricLine = (lines: { t: number; text: string }[] | null, position: number): string | null => {
+  if (!lines?.length) return null
+  const idx = Math.max(0, activeLyricIndex(lines, position))
+  const text = lines[idx]?.text?.trim()
+  return text || null
+}
+
 /**
  * The lyrics of the track playing, once asked for. `enabled` is the person opening the
  * lyrics view: nothing is looked up before that. `undefined` while it loads, null when

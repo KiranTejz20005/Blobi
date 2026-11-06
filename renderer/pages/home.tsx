@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
-import { Mic } from 'lucide-react'
+import { Bell, Mic } from 'lucide-react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
 import { useAgents, useFinishedAgent, type AgentSession } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
 import { NotchChassis, CHROME_X, CHROME_Y, PAD } from '../components/notch/NotchChassis'
 import { AmbientVideo } from '../components/notch/AmbientVideo'
-import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, NO_ACTIVITY, splitLive, agentsActive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
+import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, PLAYING_WIDTH, NO_ACTIVITY, splitLive, agentsActive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
+import { NotificationBadge, NotificationCenterPanel } from '../components/notch/NotificationCenterPanel'
+import { useNotificationHistory } from '../hooks/useNotificationHistory'
 import { SatelliteView } from '../components/notch/Satellite'
 import type { ActivityEvent } from '../lib/activity'
 import { ViewRail, RailButton, type ViewDefinition } from '../components/notch/ViewSwitcher'
@@ -526,6 +528,8 @@ export default function HomePage() {
   const appsSide = wantedApps !== dockSideNow && free.includes(wantedApps) ? wantedApps : free.find((side) => side !== dockSideNow)!
 
   const isPlayingAudio = Boolean(nowPlaying?.isPlaying)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const { items: notifItems, dismiss: dismissNotif, clear: clearNotifs } = useNotificationHistory()
   // The style only changes the background: the glow follows the album (when
   // that setting is on) and the readings stay white, whatever the material.
   const orbTint = '255, 255, 255'
@@ -857,7 +861,21 @@ export default function HomePage() {
             expandedHeight={size.height}
             dockSide={dockSideNow}
             keepOpen={holdOpen || view === 'agent-chat' || view === 'agent-diff'}
-            closedWidth={flow.active ? 380 : moment?.kind === 'file-received' ? 370 : moment?.kind === 'notification' ? NOTIFICATION_WIDTH : moment ? MOMENT_WIDTH : live.main ? AGENTS_WIDTH : 240}
+            closedWidth={
+              flow.active
+                ? 380
+                : moment?.kind === 'file-received'
+                  ? 370
+                  : moment?.kind === 'notification'
+                    ? NOTIFICATION_WIDTH
+                    : moment
+                      ? MOMENT_WIDTH
+                      : live.main
+                        ? AGENTS_WIDTH
+                        : isPlayingAudio
+                          ? PLAYING_WIDTH
+                          : 240
+            }
             satellitesLeft={circlesOn('left')}
             satellitesRight={circlesOn('right')}
             closedHeight={moment?.kind === 'notification' ? NOTIFICATION_HEIGHT : moment?.kind === 'file-received' ? 52 : undefined}
@@ -904,6 +922,24 @@ export default function HomePage() {
                 >
                   <Mic size={15} className={flow.active ? 'text-purple-400' : undefined} />
                 </RailButton>
+                <div className="relative">
+                  <RailButton
+                    label="Notifications"
+                    active={notifOpen}
+                    layoutId="rail-notifications"
+                    onClick={() => setNotifOpen((open) => !open)}
+                  >
+                    <Bell size={15} />
+                    <NotificationBadge count={notifItems.length} />
+                  </RailButton>
+                  <NotificationCenterPanel
+                    open={notifOpen}
+                    onClose={() => setNotifOpen(false)}
+                    items={notifItems}
+                    onDismiss={dismissNotif}
+                    onClear={clearNotifs}
+                  />
+                </div>
                 {view === 'glance' && (
                   <RailButton label={editing ? 'Done editing Home' : 'Edit Home'} active={editing} layoutId="rail-edit" onClick={() => setEditingHome((e) => !e)}>
                     {editing ? <CheckIcon /> : <PencilIcon />}

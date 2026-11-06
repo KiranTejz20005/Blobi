@@ -466,7 +466,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
 
   // The circle leaves the notch and returns into it along the same path.
   const gap = SATELLITE_SIZE + 12
-  const hidden = { opacity: 0, scale: 0.25, x: side === 'right' ? -gap : gap }
+  const hidden = { opacity: 0, scale: 0.88, x: side === 'right' ? -gap : gap }
 
   return (
     <div className="relative">

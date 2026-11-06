@@ -197,7 +197,15 @@ npm run dev --prefix web
 ```bash
 npm test
 ```
-*Executes all 18 unit, integration, and security tests covering DPAPI encryption, early-bird slot concurrency, HMAC replay protection, and widget layouts.*
+*Executes all 103 automated tests (licensing, agents, widgets, phone remote, and more).*
+
+---
+
+## Get Blobi
+
+**Windows 10/11:** download the latest installer from **[GitHub Releases](https://github.com/KiranTejz20005/NotchForYou/releases/latest)** (`NotchForYou Setup *.exe`).
+
+Open-source builds from **v1.1.0** include all in-app features locally with no Pro license check. Releases are published when a semver tag (for example `1.1.0`) is pushed; see `.github/workflows/release.yml`.
 
 ---
 
@@ -236,5 +244,5 @@ Yes. Signing in with your purchased account email in the desktop application syn
 ---
 
 <div align="center">
-  <sub>Blobi is proprietary software. Copyright &copy; 2026 Devezio.tech. All rights reserved.</sub>
+  <sub>Copyright &copy; 2026 Devezio.tech. Desktop app released under the <a href="LICENSE">MIT License</a>.</sub>
 </div>

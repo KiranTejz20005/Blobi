@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
-import { FLICK_SPEED, calmTween, dockExit, dockOffset, instant, notch as spring, notchMomentum } from '../../lib/motion'
+import { FLICK_SPEED, calmTween, contentReveal, dockEnter, dockExit, dockOffset, easeOut, instant, notch as spring, notchMomentum } from '../../lib/motion'
 import { rectsKey } from '../../lib/geometry'
 import { LockIcon, PowerIcon } from '../ui/DockIcons'
 import { DockSideContext, RailButton, railLabel, type DockSide } from './ViewSwitcher'
@@ -441,7 +441,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
         // Back the way it came: same spring, same origin, fading faster than it travels.
         exit={{ opacity: 0, scale: 0.94, ...dockOffset(side), pointerEvents: 'none', transition: dockExit }}
-        transition={{ ...spring, delay: 0.06 }}
+        transition={dockEnter(0.06)}
         className={`pointer-events-auto relative isolate border ${side === 'bottom' ? 'rounded-[12px] px-3 py-1' : 'rounded-b-[12px] border-t-0 px-1 pb-1.5 pt-2'} ${
           notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)] border-[var(--card-border,rgba(255,255,255,0.08))]' : 'border-white/[0.1]'
         }`}
@@ -513,7 +513,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
           // No click-to-lock here: clicking the bar locked the notch open by
           // surprise. Locking is only the lock button on the dock.
           style={{ height: barMV }}
-          className="shrink-0 flex items-center justify-between px-5 relative"
+          className="relative flex shrink-0 items-center justify-between px-5"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {!sliver && (typeof children === 'function' ? children(isOpen) : children)}
@@ -523,11 +523,10 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         <AnimatePresence>
           {isOpen && expandedContent && (
             <motion.div
-              // No blur: a filter repaints the whole content every frame and stuttered.
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ ...spring, opacity: { duration: 0.15 } }}
+              initial={{ opacity: 0, y: 6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4, scale: 0.97, transition: { opacity: { duration: 0.1, ease: easeOut }, default: { duration: 0.14, ease: easeOut } } }}
+              transition={{ ...contentReveal, opacity: { duration: 0.18, ease: easeOut } }}
               // Laid out once at the open size, centred, and only uncovered as
               // the shell springs around it. Sized by the shell instead, it was
               // laid out and repainted on every frame of the spring.
@@ -540,6 +539,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                 height: expandedHeight - BAR_OPEN,
                 padding: `${PAD_TOP}px ${PAD}px ${PAD}px`,
                 willChange: 'opacity, transform',
+                transformOrigin: 'top center',
               }}
             >
               {expandedContent}
@@ -564,7 +564,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                   initial={{ opacity: 0, scale: 0.92, ...dockOffset('bottom') }}
                   animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
                   exit={{ opacity: 0, scale: 0.92, ...dockOffset('bottom'), pointerEvents: 'none', transition: dockExit }}
-                  transition={{ ...spring, delay: 0.04 }}
+                  transition={dockEnter(0.04)}
                   style={{
                     transformOrigin: 'top center',
                     ...({ background: CORNER_FILLS[notchStyle] }),

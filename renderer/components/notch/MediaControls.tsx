@@ -1,13 +1,10 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
-import { pop } from '../../lib/motion'
+import { glyphSwap, press } from '../../lib/motion'
 
 /** Filled, not stroked: at this size a stroked play triangle reads as a wire. */
 const glyph = { fill: 'currentColor', strokeWidth: 0 } as const
-
-/** The notch's spring. Snappy enough to feel physical, damped enough not to wobble. */
-const spring = { type: 'spring' as const, stiffness: 400, damping: 30 }
 
 interface ControlButtonProps {
   label: string
@@ -26,7 +23,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({ label, solid, onClick, ch
       onClick?.()
     }}
     whileTap={{ scale: 0.9 }}
-    transition={spring}
+    transition={press}
     className={`grid place-items-center rounded-full transition-colors ${
       solid ? 'w-10 h-10 bg-white text-black hover:bg-white/90' : 'w-9 h-9 text-white/60 hover:text-white'
     } focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2`}
@@ -57,10 +54,10 @@ export const MediaControls: React.FC<MediaControlsProps> = ({
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={isPlaying ? 'pause' : 'play'}
-          initial={{ opacity: 0, scale: 0.72 }}
+          initial={{ opacity: 0, scale: 0.88 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.72 }}
-          transition={pop}
+          exit={{ opacity: 0, scale: 0.88 }}
+          transition={glyphSwap}
           className="grid place-items-center"
         >
           {isPlaying ? (

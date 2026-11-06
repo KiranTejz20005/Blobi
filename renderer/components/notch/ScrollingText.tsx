@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react'
 interface ScrollingTextProps {
   children: string
   className?: string
-  /** Pixels per second. Slow enough to read, quick enough to get round. */
+  /** Pixels per second along the scroll segment. */
   speed?: number
   /** Seconds held still at each end before moving again. */
   pause?: number
@@ -12,19 +12,27 @@ interface ScrollingTextProps {
 /**
  * Scrolls its text only when the text is actually too wide.
  *
- * A marquee that runs regardless is noise — most track titles fit, and moving
- * them for no reason makes the notch feel restless. The width is measured
- * after layout and the animation is only attached if it overflows.
+ * Edge fades mask the ends so motion reads as continuous marquee, not a hard
+ * clip. CSS keyframes keep this on the compositor; reduced motion holds still.
  */
 export const ScrollingText: React.FC<ScrollingTextProps> = ({
   children,
   className = '',
-  speed = 30,
-  pause = 1.6,
+  speed = 28,
+  pause = 2,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLSpanElement>(null)
   const [distance, setDistance] = useState(0)
+  const [reducedMotion, setReducedMotion] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const apply = () => setReducedMotion(mq.matches)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [])
 
   useEffect(() => {
     const container = containerRef.current
@@ -38,25 +46,35 @@ export const ScrollingText: React.FC<ScrollingTextProps> = ({
 
     measure()
 
-    // Re-measure when the notch resizes between views.
     const observer = new ResizeObserver(measure)
     observer.observe(container)
     return () => observer.disconnect()
   }, [children])
 
-  const duration = distance / speed
+  const scrollDuration = distance > 0 ? distance / speed : 0
+  const cycle = scrollDuration * 2 + pause * 2
+  const scrolling = distance > 0 && !reducedMotion
 
   return (
-    <div ref={containerRef} className={`relative overflow-hidden ${className}`}>
+    <div
+      ref={containerRef}
+      className={`relative overflow-hidden ${className}`}
+      style={
+        scrolling
+          ? {
+              maskImage: 'linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%)',
+            }
+          : undefined
+      }
+    >
       <span
         ref={textRef}
         className="inline-block whitespace-nowrap will-change-transform"
         style={
-          distance > 0
+          scrolling
             ? {
-                // Keyframes rather than Motion: this runs on the compositor and
-                // needs no React re-render per frame.
-                animation: `notch-marquee ${duration * 2 + pause * 2}s linear infinite`,
+                animation: `notch-marquee ${cycle}s ease-in-out infinite`,
                 ['--marquee-distance' as string]: `-${distance}px`,
               }
             : undefined

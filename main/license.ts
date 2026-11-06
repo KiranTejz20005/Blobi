@@ -15,6 +15,7 @@ import { execFile } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { OPEN_SOURCE } from '../shared/config/openSource'
 import { PRICING_CONFIG } from '../shared/config/pricing'
 import type {
   PlanType,
@@ -137,6 +138,19 @@ export class DesktopLicenseService {
    * Returns the current Pro licensing state.
    */
   getState(): DesktopLicenseState {
+    if (OPEN_SOURCE) {
+      return {
+        plan: 'pro_lifetime',
+        isPro: true,
+        userEmail: null,
+        userId: null,
+        source: null,
+        isOfflineGrace: false,
+        graceExpiresAt: null,
+        deviceId: this.state.deviceId,
+        lastCheckedAt: null,
+      }
+    }
     return { ...this.state }
   }
 
@@ -144,6 +158,7 @@ export class DesktopLicenseService {
    * Checks whether Pro features are unlocked.
    */
   isProUnlocked(): boolean {
+    if (OPEN_SOURCE) return true
     if (!this.state.isPro) return false
 
     // If currently offline, check grace period

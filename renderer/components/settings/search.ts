@@ -45,7 +45,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
   // Phone, Account, Screen time
   { title: 'Phone Remote', section: 'phone', keywords: 'mobile browser qr approve permissions terminal' },
-  { title: 'Account & Pro license', section: 'account', keywords: 'lifetime devices sign in pricing' },
+  { title: 'About Blobi', section: 'account', keywords: 'open source github contributors local' },
   { title: 'Screen time', section: 'usage', keywords: 'apps usage report week' },
 
   // Look

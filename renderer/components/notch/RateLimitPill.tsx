@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'motion/react'
 import { RotateCw, Sparkles, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { type ProviderLimits, formatReset, refreshAiLimits } from '../../hooks/useAiLimits'
 import { quotaColor, windowName, windowBadge } from '../../../shared/rateLimit'
-
-const spring = { type: 'spring' as const, stiffness: 400, damping: 28 }
+import { glide, pop, press } from '../../lib/motion'
+import { Rolling } from '../ui/widgetParts'
 
 interface RateLimitPillProps {
   limits: ProviderLimits[]
@@ -78,6 +78,7 @@ export const RateLimitPill: React.FC<RateLimitPillProps> = ({ limits, className 
         onClick={() => setIsOpen((prev) => !prev)}
         className="group relative flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 backdrop-blur-md transition-all cursor-pointer select-none"
         whileTap={{ scale: 0.96 }}
+        transition={press}
       >
         {/* Pulsing indicator dot */}
         <span className="relative flex h-2 w-2 items-center justify-center">
@@ -96,7 +97,7 @@ export const RateLimitPill: React.FC<RateLimitPillProps> = ({ limits, className 
           {sessionLimit ? (
             <span className="flex items-center gap-0.5">
               <span className="text-white/50 text-[10px] font-medium">{windowBadge(sessionLimit.label)}</span>
-              <span style={{ color: quotaColor(sessionLimit.used) }}>{Math.round(sessionLimit.used)}%</span>
+              <Rolling value={`${Math.round(sessionLimit.used)}%`} style={{ color: quotaColor(sessionLimit.used) }} />
             </span>
           ) : null}
 
@@ -105,7 +106,7 @@ export const RateLimitPill: React.FC<RateLimitPillProps> = ({ limits, className 
           {rollingLimit ? (
             <span className="flex items-center gap-0.5">
               <span className="text-white/50 text-[10px] font-medium">{windowBadge(rollingLimit.label)}</span>
-              <span style={{ color: quotaColor(rollingLimit.used) }}>{Math.round(rollingLimit.used)}%</span>
+              <Rolling value={`${Math.round(rollingLimit.used)}%`} style={{ color: quotaColor(rollingLimit.used) }} />
             </span>
           ) : null}
 
@@ -121,8 +122,9 @@ export const RateLimitPill: React.FC<RateLimitPillProps> = ({ limits, className 
           <motion.div
             initial={{ opacity: 0, y: 6, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.97 }}
-            transition={spring}
+            exit={{ opacity: 0, y: 4, scale: 0.97, transition: { duration: 0.12 } }}
+            transition={pop}
+            style={{ transformOrigin: 'top right' }}
             className="absolute top-full right-0 mt-2 z-50 w-72 rounded-2xl p-3.5 bg-[#121214]/92 backdrop-blur-2xl border border-white/15 shadow-[0_16px_40px_rgba(0,0,0,0.65)] text-left select-none pointer-events-auto"
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
@@ -177,11 +179,11 @@ export const RateLimitPill: React.FC<RateLimitPillProps> = ({ limits, className 
                         {/* Progress Bar Track */}
                         <div className="h-1.5 w-full bg-white/[0.08] rounded-full overflow-hidden">
                           <motion.div
-                            className="h-full rounded-full"
+                            className="h-full w-full origin-left rounded-full"
                             style={{ backgroundColor: color }}
-                            initial={{ width: 0 }}
-                            animate={{ width: `${Math.min(100, Math.max(2, used))}%` }}
-                            transition={{ duration: 0.5, ease: 'easeOut' }}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: Math.min(1, Math.max(0.02, used / 100)) }}
+                            transition={glide}
                           />
                         </div>
 

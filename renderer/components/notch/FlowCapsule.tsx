@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check, X, Mic, Loader2 } from 'lucide-react'
 import type { FlowPhase } from '../../../shared/types/flow'
-
-const spring = { type: 'spring' as const, stiffness: 420, damping: 30 }
+import { AnimatedPhrase } from './AnimatedPhrase'
+import { calmTween, contentReveal, glyphSwap, press, textSwap } from '../../lib/motion'
 
 interface FlowCapsuleProps {
   phase: FlowPhase
@@ -14,6 +14,16 @@ interface FlowCapsuleProps {
   onCancel: () => void
 }
 
+const phaseLabel = (phase: FlowPhase) =>
+  phase === 'listening' ? 'Flow Voice' : phase === 'transcribing' ? 'Transcribing…' : phase === 'done' ? 'Pasted!' : 'Dictation'
+
+const phaseHint = (phase: FlowPhase, transcript: string, error?: string | null) => {
+  if (error) return error
+  if (transcript) return `"${transcript}"`
+  if (phase === 'listening') return 'Speak now… (Ctrl+Shift+Space to finish)'
+  return ''
+}
+
 export const FlowCapsule: React.FC<FlowCapsuleProps> = ({
   phase,
   transcript,
@@ -22,7 +32,8 @@ export const FlowCapsule: React.FC<FlowCapsuleProps> = ({
   onDone,
   onCancel,
 }) => {
-  // Listen for Esc and Enter keys
+  const calm = useReducedMotion()
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -38,93 +49,115 @@ export const FlowCapsule: React.FC<FlowCapsuleProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onCancel, onDone, phase])
 
+  const label = phaseLabel(phase)
+  const hint = phaseHint(phase, transcript, error)
+
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.94, y: -6 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.94, y: -6 }}
-      transition={spring}
-      className="relative flex items-center justify-between w-full h-full px-3 py-1 select-none pointer-events-auto"
+      initial={{ opacity: 0, y: -6, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -4, scale: 0.96, transition: { duration: 0.12 } }}
+      transition={contentReveal}
+      className="relative flex h-full w-full select-none items-center justify-between px-3 py-1 pointer-events-auto"
     >
-      {/* Left indicator + Audio Waveform */}
-      <div className="flex items-center gap-2 min-w-0">
-        {phase === 'listening' ? (
-          <div className="flex items-center gap-1">
-            <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500" />
-            </span>
-            {/* Waveform bars */}
-            <div className="flex items-center gap-[2.5px] h-3.5 px-1" aria-hidden>
-              {[0.4, 0.8, 1.2, 0.7, 0.9, 0.5].map((multiplier, i) => {
-                const height = Math.max(3, Math.min(14, audioLevel * 14 * multiplier))
-                return (
-                  <motion.span
-                    key={i}
-                    className="w-[2px] rounded-full bg-gradient-to-t from-purple-500 to-indigo-400"
-                    animate={{ height: `${height}px` }}
-                    transition={{ duration: 0.08, ease: 'linear' }}
-                  />
-                )
-              })}
-            </div>
-          </div>
-        ) : phase === 'transcribing' ? (
-          <div className="flex items-center gap-1.5 text-indigo-400">
-            <Loader2 size={13} className="animate-spin" />
-          </div>
-        ) : phase === 'done' ? (
-          <div className="flex items-center gap-1.5 text-emerald-400">
-            <div className="h-4 w-4 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/40">
-              <Check size={10} strokeWidth={3} />
-            </div>
-          </div>
-        ) : (
-          <Mic size={13} className="text-white/50" />
-        )}
-
-        {/* Phase Text & Live Transcript */}
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-          <span className="text-[11.5px] font-semibold text-white/90 whitespace-nowrap">
-            {phase === 'listening' ? 'Flow Voice' : phase === 'transcribing' ? 'Transcribing…' : phase === 'done' ? 'Pasted!' : 'Dictation'}
-          </span>
-
-          <span className="text-[11px] text-white/50 truncate max-w-[280px]">
-            {error ? (
-              <span className="text-amber-400">{error}</span>
-            ) : transcript ? (
-              `"${transcript}"`
-            ) : phase === 'listening' ? (
-              'Speak now… (Ctrl+Shift+Space to finish)'
+      <div className="flex min-w-0 items-center gap-2">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={phase}
+            initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.88 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
+            transition={glyphSwap}
+            className="flex shrink-0 items-center"
+          >
+            {phase === 'listening' ? (
+              <div className="flex items-center gap-1">
+                <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                  {!calm && (
+                    <motion.span
+                      className="absolute inline-flex h-full w-full rounded-full bg-purple-400/70"
+                      animate={{ scale: [1, 1.55], opacity: [0.55, 0] }}
+                      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeOut' }}
+                    />
+                  )}
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-purple-500" />
+                </span>
+                <div className="flex h-3.5 items-center gap-[2.5px] px-1" aria-hidden>
+                  {[0.4, 0.8, 1.2, 0.7, 0.9, 0.5].map((multiplier, i) => {
+                    const height = Math.max(3, Math.min(14, audioLevel * 14 * multiplier))
+                    return (
+                      <motion.span
+                        key={i}
+                        className="w-[2px] rounded-full bg-gradient-to-t from-purple-500 to-indigo-400"
+                        animate={{ height: `${height}px` }}
+                        transition={{ duration: 0.07, ease: 'linear' }}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            ) : phase === 'transcribing' ? (
+              <Loader2 size={13} className="animate-spin text-indigo-400" />
+            ) : phase === 'done' ? (
+              <motion.div
+                initial={calm ? false : { scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={glyphSwap}
+                className="flex h-4 w-4 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/20"
+              >
+                <Check size={10} strokeWidth={3} className="text-emerald-400" />
+              </motion.div>
             ) : (
-              ''
+              <Mic size={13} className="text-white/50" />
             )}
-          </span>
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+          <AnimatedPhrase phrase={label} className="whitespace-nowrap text-[11.5px] font-semibold text-white/90" />
+          {hint ? (
+            <AnimatedPhrase
+              phrase={hint}
+              className={`max-w-[280px] truncate text-[11px] ${error ? 'text-amber-400' : 'text-white/50'}`}
+            />
+          ) : null}
         </div>
       </div>
 
-      {/* Right Action Buttons */}
-      <div className="flex items-center gap-1 shrink-0 ml-2">
-        {phase === 'listening' && (
-          <>
-            <button
-              type="button"
-              onClick={onDone}
-              title="Finish & Paste (Enter)"
-              className="p-1 rounded-full text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition-colors cursor-pointer"
+      <div className="ml-2 flex shrink-0 items-center gap-1">
+        <AnimatePresence initial={false}>
+          {phase === 'listening' && (
+            <motion.div
+              key="actions"
+              initial={{ opacity: 0, transform: 'translateX(6px)' }}
+              animate={{ opacity: 1, transform: 'translateX(0)' }}
+              exit={{ opacity: 0, transform: 'translateX(6px)' }}
+              transition={calm ? calmTween : textSwap}
+              className="flex items-center gap-1"
             >
-              <Check size={13} strokeWidth={2.5} />
-            </button>
-            <button
-              type="button"
-              onClick={onCancel}
-              title="Cancel (Esc)"
-              className="p-1 rounded-full text-white/40 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-            >
-              <X size={13} strokeWidth={2.5} />
-            </button>
-          </>
-        )}
+              <motion.button
+                type="button"
+                onClick={onDone}
+                title="Finish & Paste (Enter)"
+                whileTap={{ scale: 0.9 }}
+                transition={press}
+                className="cursor-pointer rounded-full p-1 text-emerald-400 transition-colors hover:bg-emerald-500/20 hover:text-emerald-300"
+              >
+                <Check size={13} strokeWidth={2.5} />
+              </motion.button>
+              <motion.button
+                type="button"
+                onClick={onCancel}
+                title="Cancel (Esc)"
+                whileTap={{ scale: 0.9 }}
+                transition={press}
+                className="cursor-pointer rounded-full p-1 text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <X size={13} strokeWidth={2.5} />
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   )

@@ -2,6 +2,23 @@
 
 Meaningful changes made during V1 hardening. Newest first.
 
+## 1.1.0: Open source island features
+
+### Added
+- **Notification center** on the dock rail: recent Windows toasts buffered in the main process, dismiss and clear-all, linked to the existing closed-bar notification moment.
+- **Compact now playing** on the closed pill: album art, scrolling title, one LRCLIB-synced lyric line, and a thin progress readout (280px bar width while playing).
+- **Open-source desktop mode** (`shared/config/openSource.ts`): all features unlocked locally; Settings **About** replaces Account & Pro (GitHub, local-first copy).
+- **Motion and bar typography**: shared tokens in `renderer/lib/motion.ts`, `AnimatedPhrase`, improved `ScrollingText` and `Rolling`, reduced-motion paths.
+- **GitHub Actions release** workflow: push a semver tag (e.g. `1.1.0`) to build the Windows NSIS installer and publish to GitHub Releases.
+- **MIT License** at repo root.
+
+### Changed
+- Desktop companion: persistent companion store, richer desktop companion window, companion task tests.
+- Settings search/nav labels for About.
+
+### Version
+- Bumped `package.json` to `1.1.0`.
+
 ## Unreleased: design revamp
 
 ### Added

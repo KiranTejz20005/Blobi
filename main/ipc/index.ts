@@ -26,6 +26,7 @@ import { registerGitHubIpc } from './github'
 import { registerFlowIpc } from './flow'
 import { registerPhoneIpc } from './phone'
 import { registerFeedsIpc } from './feeds'
+import { registerNotificationsIpc } from './notifications'
 
 export function registerIpc() {
   registerStoreIpc()
@@ -56,5 +57,6 @@ export function registerIpc() {
   registerFlowIpc()
   registerPhoneIpc()
   registerFeedsIpc()
+  registerNotificationsIpc()
 }
 

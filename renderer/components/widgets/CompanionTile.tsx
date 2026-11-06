@@ -697,6 +697,59 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
     setHearts((n) => n + 1)
     if (done === tasks.tasks.length) setConfetti((n) => n + 1)
   }, [done])
+
+  // Welcome celebration when a companion returns home from desktop
+  useEffect(() => {
+    const unsub = window.bridge?.on('companion:returned-home', () => {
+      setHearts((n) => n + 2)
+    })
+    return () => {
+      if (unsub) unsub()
+    }
+  }, [])
+
+  // Drag-out detection: allow user to pull companion out of notch onto Windows desktop
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null)
+  const isDraggingOut = Boolean(dragOffset && Math.hypot(dragOffset.x, dragOffset.y) > 25)
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return
+    const startX = e.clientX
+    const startY = e.clientY
+    let movedPastThreshold = false
+
+    const handlePointerMove = (moveEvt: PointerEvent) => {
+      const dx = moveEvt.clientX - startX
+      const dy = moveEvt.clientY - startY
+      const dist = Math.hypot(dx, dy)
+      if (dist > 8) {
+        setDragOffset({ x: dx, y: dy })
+      }
+      if (dist > 30) {
+        movedPastThreshold = true
+      }
+    }
+
+    const handlePointerUp = (upEvt: PointerEvent) => {
+      document.removeEventListener('pointermove', handlePointerMove)
+      document.removeEventListener('pointerup', handlePointerUp)
+      setDragOffset(null)
+
+      if (movedPastThreshold) {
+        const dropX = (upEvt.screenX || upEvt.clientX) - 75
+        const dropY = (upEvt.screenY || upEvt.clientY) - 75
+        void window.bridge?.invoke('companion:spawn', {
+          avatar,
+          x: dropX,
+          y: dropY,
+        })
+        setHearts((n) => n + 1)
+      }
+    }
+
+    document.addEventListener('pointermove', handlePointerMove)
+    document.addEventListener('pointerup', handlePointerUp)
+  }
   const hour = now.getHours()
   const idle = !playing && !timer.isRunning && tasks.tasks.every((task) => task.done)
   // In time mode the companion keeps the clock's hours: asleep through the
@@ -745,7 +798,12 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
         onMouseEnter={() => setEngaged(true)}
         onMouseLeave={() => setEngaged(false)}
       >
-        <div ref={box} className="relative mr-3 grid h-full w-[96px] shrink-0 place-items-center group/avatar">
+        <div
+          ref={box}
+          onPointerDown={handlePointerDown}
+          className="relative mr-3 grid h-full w-[96px] shrink-0 place-items-center group/avatar cursor-grab active:cursor-grabbing"
+          title="Drag down to desktop to place anywhere on Windows"
+        >
           <button
             type="button"
             onClick={(e) => {
@@ -757,9 +815,26 @@ export const CompanionTile: React.FC<CompanionTileProps> = ({
           >
             <Monitor size={11} strokeWidth={2.4} />
           </button>
-          {/* Never takes clicks: its canvas draws well past its box, over the
-              task list, and the eyes follow a synthetic pointer anyway. */}
-          <div className="pointer-events-none relative z-10 grid place-items-center">
+
+          <span className="absolute -bottom-0.5 z-20 text-[8.5px] font-medium text-white/70 bg-black/70 backdrop-blur-sm px-1.5 py-0.2 rounded-full border border-white/10 opacity-0 group-hover/avatar:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+            Drag to desktop
+          </span>
+
+          {isDraggingOut && (
+            <div className="absolute -bottom-5 z-30 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9px] font-bold shadow-lg animate-pulse whitespace-nowrap pointer-events-none">
+              Drop on desktop!
+            </div>
+          )}
+
+          {/* Avatar container */}
+          <div
+            className="pointer-events-none relative z-10 grid place-items-center transition-transform"
+            style={
+              isDraggingOut && dragOffset
+                ? { transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) scale(1.08)` }
+                : undefined
+            }
+          >
             {avatar === 'photo' ? (
               photo && <img src={photo} alt="" className="h-[68px] w-[68px] rounded-full object-cover shadow-[0_0_0_1px_rgba(255,255,255,0.1)]" />
             ) : (
