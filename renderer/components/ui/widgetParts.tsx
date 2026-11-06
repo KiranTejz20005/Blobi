@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { glide, press } from '../../lib/motion'
+import { calmTween, glide, press, textSwap } from '../../lib/motion'
 
 /** The widget's name, in the colour of the app it belongs to. */
 export const Title: React.FC<{ color: string; children: React.ReactNode }> = ({ color, children }) => (
@@ -37,29 +37,36 @@ export const Ring: React.FC<{ size: number; share: number; color: string; stroke
   )
 }
 
-const digit = { type: 'spring' as const, stiffness: 420, damping: 30 }
-
 /**
  * A number that rolls when it changes, one digit at a time, the way iOS's
  * numeric text transition does: only the digits that changed move.
  */
 export const Rolling: React.FC<{ value: string; className?: string; style?: React.CSSProperties }> = ({ value, className = '', style }) => {
   const [mounted, setMounted] = useState(false)
+  const [calm, setCalm] = useState(false)
   useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const apply = () => setCalm(mq.matches)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [])
+  const transition = calm ? calmTween : textSwap
   const characters = [...value]
   return (
     <span className={`inline-flex overflow-hidden tabular-nums ${className}`} style={style} aria-label={value} role="text">
       {characters.map((character, i) => (
         // Keyed from the right, so 99 → 100 slides the new digit in on the left.
-        <AnimatePresence key={characters.length - i} mode="popLayout" initial={false}>
+        <AnimatePresence key={i} mode="popLayout" initial={false}>
           <motion.span
             key={character}
             aria-hidden
             className="inline-block"
-            initial={mounted ? { y: '70%', opacity: 0 } : false}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '-70%', opacity: 0 }}
-            transition={digit}
+            initial={mounted && !calm ? { transform: 'translateY(72%)', opacity: 0 } : false}
+            animate={{ transform: 'translateY(0)', opacity: 1 }}
+            exit={calm ? { opacity: 0 } : { transform: 'translateY(-72%)', opacity: 0 }}
+            transition={transition}
           >
             {character}
           </motion.span>

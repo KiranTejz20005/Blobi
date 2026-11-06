@@ -55,10 +55,36 @@ export const dockOffset = (side: 'left' | 'right' | 'bottom') =>
   side === 'bottom' ? { y: -10 } : { x: side === 'right' ? -10 : 10 }
 
 /** How a slot enters from the edge it belongs to. */
-export const fromEdge = (side: 'left' | 'right', travel = 12) => ({
-  initial: { opacity: 0, scale: 0.75, x: side === 'left' ? -travel : travel },
+export const fromEdge = (side: 'left' | 'right', travel = 10) => ({
+  initial: { opacity: 0, scale: 0.92, x: side === 'left' ? -travel : travel },
   animate: { opacity: 1, scale: 1, x: 0 },
 })
 
 /** Stagger for a row of cards or items entering together. */
 export const stagger = (index: number, step = 0.035) => index * step
+
+/** Strong ease-out for opacity-only exits (Island banner dismiss). */
+export const easeOut = [0.23, 1, 0.32, 1] as const
+
+/**
+ * Short label or digit swap: critically damped, under 300ms perceived settle.
+ * Maps to Apple's response ~0.28s, damping 1.0.
+ */
+export const textSwap = { type: 'spring' as const, bounce: 0, duration: 0.28 }
+
+/** Glyphs and icons swapping in place (play/pause, phase pills). */
+export const glyphSwap = { type: 'spring' as const, bounce: 0, duration: 0.22 }
+
+/** Content under the notch shell: arrives just after the morph begins. */
+export const contentReveal = { type: 'spring' as const, bounce: 0, duration: 0.32 }
+
+/** Dock / tray circles: slight delay so the shell leads, attachments follow. */
+export const dockEnter = (delay = 0.04) => ({ ...notch, delay })
+
+/** Collapsed bar slots: no width animation — opacity + small horizontal slide only. */
+export const barSlot = (calm: boolean) => ({
+  initial: calm ? { opacity: 0 } : { opacity: 0, transform: 'translateX(-8px)' },
+  animate: { opacity: 1, transform: 'translateX(0)' },
+  exit: calm ? { opacity: 0 } : { opacity: 0, transform: 'translateX(-8px)' },
+  transition: calm ? calmTween : pop,
+})
