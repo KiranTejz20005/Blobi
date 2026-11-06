@@ -2,6 +2,15 @@
 
 Meaningful changes made during V1 hardening. Newest first.
 
+## 1.1.1: GitHub Release installer fix
+
+### Fixed
+- **Release CI:** timezone-stable sun test; `postinstall` for native modules; NSIS-only publish (Store `.appx` stays local/Partner Center).
+- **GitHub Releases:** tag push now produces `NotchForYou Setup *.exe` and `latest.yml`.
+
+### Version
+- Bumped `package.json` to `1.1.1`.
+
 ## 1.1.0: Open source island features
 
 ### Added
