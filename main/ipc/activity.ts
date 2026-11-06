@@ -17,6 +17,7 @@ import { app, BrowserWindow } from 'electron'
 import { type ChildProcess, spawn } from 'child_process'
 import fs from 'fs'
 import path from 'path'
+import { pushNotification } from '../services/notificationHistory'
 import { ACTIVITY_SCRIPT } from './activityScript'
 
 export type ActivityEvent =
@@ -42,6 +43,9 @@ let watcher: fs.FSWatcher | null = null
 let poll: ReturnType<typeof setInterval> | undefined
 
 const emit = (event: ActivityEvent) => {
+  if (event.kind === 'notification') {
+    pushNotification({ app: event.app, title: event.title, body: event.body })
+  }
   for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send('activity:event', event)
 }
 

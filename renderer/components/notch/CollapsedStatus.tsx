@@ -2,7 +2,10 @@ import React from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BatteryLow, Bluetooth, Camera, Check, Download, Folder, Hammer, Hourglass, Sun, Mic, Moon, Volume1, Volume2, VolumeX, Wifi, Zap } from 'lucide-react'
 import { Ring as Gauge, Rolling } from '../ui/widgetParts'
-import { fromEdge, glide, notch as spring, pop } from '../../lib/motion'
+import { barSlot, contentReveal, easeOut, fromEdge, glide, notch as spring, pop, textSwap } from '../../lib/motion'
+import { AnimatedPhrase } from './AnimatedPhrase'
+import { ScrollingText } from './ScrollingText'
+import { syncedLyricLine, useLivePosition, useLyrics } from '../../hooks/useLyrics'
 import { time12 } from '../../lib/time'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
 import type { TaskStore } from '../../hooks/useTasks'
@@ -104,9 +107,11 @@ const Slot: React.FC<{ side: 'left' | 'right'; delay?: number; className?: strin
 )
 
 const Word: React.FC<{ color?: string; muted?: boolean; children: React.ReactNode }> = ({ color, muted, children }) => (
-  <span className={`truncate text-[13px] font-semibold leading-none ${muted ? 'text-white/60' : 'text-white'}`} style={color ? { color } : undefined}>
-    {children}
-  </span>
+  <AnimatedPhrase
+    phrase={String(children)}
+    className={`truncate text-[13px] font-semibold leading-none ${muted ? 'text-white/60' : 'text-white'}`}
+    style={color ? { color } : undefined}
+  />
 )
 
 /** A thin level bar that glides to its value: the volume pill's slider. Red when muted. */
@@ -327,11 +332,11 @@ export const LOW_LEVEL = 0.2
 const DateBadge: React.FC = () => {
   const now = useNow()
   const weekday = now.toLocaleDateString('en-US', { weekday: 'short' })
-  const day = now.getDate()
+  const day = String(now.getDate())
   return (
-    <span className="flex items-baseline gap-[3px] whitespace-nowrap font-semibold tabular-nums text-white/80">
-      <span className="text-[12px]">{weekday}</span>
-      <span className="text-[10.5px] font-medium text-white/55">{day}</span>
+    <span className="flex items-baseline gap-[3px] whitespace-nowrap">
+      <AnimatedPhrase phrase={weekday} className="t-bar-primary" />
+      <Rolling value={day} className="t-bar-secondary" />
     </span>
   )
 }
@@ -340,9 +345,9 @@ const DateBadge: React.FC = () => {
 const Clock: React.FC = () => {
   const { clock, meridiem } = time12(useNow())
   return (
-    <span className="flex items-baseline gap-[3px] whitespace-nowrap font-semibold tabular-nums text-white/90">
-      <span className="text-[12px]">{clock}</span>
-      <span className="text-[10.5px] font-medium text-white/55">{meridiem}</span>
+    <span className="flex items-baseline gap-[3px] whitespace-nowrap">
+      <Rolling value={clock} className="t-bar-primary" />
+      <AnimatedPhrase phrase={meridiem} className="t-bar-secondary" />
     </span>
   )
 }
@@ -360,8 +365,10 @@ const Right: React.FC<{
   privacy: PrivacyState
   battery?: BatteryState
 }> = ({ right, screenMs, timeOnLeft, limits, privacy, battery }) => {
+  const calm = useReducedMotion()
   const dots = [privacy.camera && CAMERA, privacy.mic && MIC].filter(Boolean) as string[]
   const low = Boolean(battery?.supported && !battery.charging && battery.level <= LOW_LEVEL)
+  const slot = barSlot(calm)
 
   return (
     <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -382,15 +389,12 @@ const Right: React.FC<{
           <motion.span
             key="battery"
             aria-label="Battery low"
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: 'auto' }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={spring}
-            className="flex items-center gap-1 overflow-hidden whitespace-nowrap text-[11px] font-semibold tabular-nums"
+            {...slot}
+            className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold tabular-nums"
             style={{ color: LOW }}
           >
             <BatteryLow size={12} strokeWidth={2.2} />
-            {Math.round(battery.level * 100)}%
+            <Rolling value={`${Math.round(battery.level * 100)}%`} />
           </motion.span>
         )}
         {dots.map((color) => (
@@ -401,10 +405,10 @@ const Right: React.FC<{
                 ? `Microphone in use${privacy.micApps.length ? `: ${privacy.micApps.join(', ')}` : ''}`
                 : `Camera in use${privacy.cameraApps.length ? `: ${privacy.cameraApps.join(', ')}` : ''}`
             }
-            initial={{ scale: 0, opacity: 0 }}
+            initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+            exit={{ scale: 0.85, opacity: 0 }}
+            transition={pop}
             className="h-[6px] w-[6px] shrink-0 rounded-full"
             style={{ background: color }}
           />
@@ -419,14 +423,61 @@ const clock = (ms: number) => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+/** Closed-bar now playing: art, scrolling title, one synced lyric line, thin progress. */
+const PlayingStatus: React.FC<{ nowPlaying: NowPlaying }> = ({ nowPlaying }) => {
+  const calm = useReducedMotion()
+  const slot = barSlot(calm)
+  const lyrics = useLyrics(nowPlaying, true)
+  const { position, duration } = useLivePosition(nowPlaying, true)
+  const line = syncedLyricLine(lyrics?.synced ?? null, position)
+  const label = nowPlaying.title.trim() || nowPlaying.artist.trim() || 'Playing'
+  const progress = duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0
+
+  return (
+    <motion.div key="playing" {...slot} className="flex min-w-0 max-w-[168px] flex-col gap-0.5">
+      <div className="flex min-w-0 items-center gap-2">
+        {nowPlaying.thumbnailUrl ? (
+          <motion.img
+            layout
+            src={nowPlaying.thumbnailUrl}
+            alt=""
+            initial={{ opacity: 0, transform: 'scale(0.88)' }}
+            animate={{ opacity: 1, transform: 'scale(1)' }}
+            transition={pop}
+            className="h-[18px] w-[18px] shrink-0 rounded-[5px] object-cover ring-1 ring-white/15 shadow-sm"
+          />
+        ) : (
+          <Pulse />
+        )}
+        <ScrollingText className="t-bar-primary min-w-0 flex-1 text-[11.5px] font-semibold text-white/90" speed={24}>
+          {label}
+        </ScrollingText>
+      </div>
+      {line && (
+        <AnimatedPhrase phrase={line} className="t-bar-secondary truncate text-[10px] font-medium text-white/55" />
+      )}
+      <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/[0.08]" aria-hidden>
+        <motion.div
+          className="h-full rounded-full bg-white/45"
+          initial={false}
+          animate={{ scaleX: progress }}
+          transition={{ ease: 'linear', duration: calm ? 0 : 0.25 }}
+          style={{ transformOrigin: 'left center', width: '100%' }}
+        />
+      </div>
+    </motion.div>
+  )
+}
+
 /**
  * What the notch says when it is closed.
  *
  * One thing at a time, most urgent first: a focus session running, then
- * music (just the art and a pulse — the title was a status line nobody read),
- * then what is left to do.
+ * music (art, title, synced lyric line), then what is left to do.
  */
 const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avatar, right, screenMs, limits, privacy, battery }) => {
+  const calm = useReducedMotion()
+  const slot = barSlot(calm)
   // Music keeps the bar; a focus session beside it moves to the circle next to the notch.
   const playing = Boolean(nowPlaying?.isPlaying)
   const paused = !timer.isRunning && timer.remainingMs > 0 && !timer.finished
@@ -445,14 +496,7 @@ const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avat
       <div className="flex min-w-0 items-center gap-2">
         <AnimatePresence mode="popLayout">
           {idle && (
-            <motion.div
-              key={timeOnLeft ? 'time' : 'date'}
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={spring}
-              className="overflow-hidden"
-            >
+            <motion.div key={timeOnLeft ? 'time' : 'date'} {...slot} className="min-w-0">
               {timeOnLeft ? <Clock /> : <DateBadge />}
             </motion.div>
           )}
@@ -460,14 +504,7 @@ const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avat
 
         <AnimatePresence mode="popLayout">
           {focusing && (
-            <motion.div
-              key="focus"
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={spring}
-              className="flex items-center gap-1.5 overflow-hidden"
-            >
+            <motion.div key="focus" {...slot} className="flex min-w-0 items-center gap-1.5">
               {/* The session as a ring, the same shape as the card it came from. */}
               <svg viewBox="0 0 12 12" className="h-[11px] w-[11px] shrink-0 -rotate-90">
                 <circle cx="6" cy="6" r="4.5" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
@@ -484,38 +521,30 @@ const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avat
                   transition={{ ease: 'linear', duration: 0.3 }}
                 />
               </svg>
-              <span className={`text-[12px] font-semibold tabular-nums whitespace-nowrap transition-colors ${paused ? 'text-white/45' : 'text-white/80'}`}>
-                {clock(timer.remainingMs)}
-              </span>
-              {paused && (
-                <span className="rounded-full bg-white/[0.08] px-1 py-0.2 text-[8.5px] font-bold text-white/50 tracking-wider">
-                  PAUSED
-                </span>
-              )}
+              <Rolling
+                value={clock(timer.remainingMs)}
+                className={`text-[12px] font-semibold whitespace-nowrap transition-colors ${paused ? 'text-white/45' : 'text-white/80'}`}
+              />
+              <AnimatePresence initial={false}>
+                {paused && (
+                  <motion.span
+                    key="paused"
+                    initial={{ opacity: 0, transform: 'scale(0.92)' }}
+                    animate={{ opacity: 1, transform: 'scale(1)' }}
+                    exit={{ opacity: 0, transform: 'scale(0.92)' }}
+                    transition={textSwap}
+                    className="rounded-full bg-white/[0.08] px-1 py-0.2 text-[8.5px] font-bold text-white/50 tracking-wider"
+                  >
+                    PAUSED
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </motion.div>
           )}
         </AnimatePresence>
 
         <AnimatePresence mode="popLayout">
-          {isPlaying && (
-            <motion.div
-              key="playing"
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              transition={spring}
-              className="flex items-center gap-2 min-w-0 overflow-hidden"
-            >
-              {nowPlaying?.thumbnailUrl && (
-                <img
-                  src={nowPlaying.thumbnailUrl}
-                  alt=""
-                  className="h-[18px] w-[18px] shrink-0 rounded-[5px] object-cover ring-1 ring-white/15 shadow-sm"
-                />
-              )}
-              <Pulse />
-            </motion.div>
-          )}
+          {isPlaying && nowPlaying && <PlayingStatus nowPlaying={nowPlaying} />}
         </AnimatePresence>
       </div>
 
@@ -542,10 +571,11 @@ const MomentView: React.FC<{ moment: Moment }> = ({ moment }) => {
       className="flex min-w-0 flex-1 items-center justify-between gap-3"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.16 } }}
+      exit={{ opacity: 0, transition: { duration: 0.12, ease: easeOut } }}
+      transition={contentReveal}
     >
       <Slot side="left" delay={0.05}>{left}</Slot>
-      <Slot side="right" delay={0.14} className="shrink-0">{right}</Slot>
+      <Slot side="right" delay={0.12} className="shrink-0">{right}</Slot>
     </motion.div>
   )
 }
@@ -607,6 +637,8 @@ export const activityActive = (a?: Activity) => Boolean(a && (a.recording || a.b
 /** The closed notch's size while it shows a notification: two lines, like the Island's banner. */
 export const NOTIFICATION_WIDTH = 380
 export const NOTIFICATION_HEIGHT = 64
+/** Closed pill when showing compact now playing (title + lyric). */
+export const PLAYING_WIDTH = 280
 
 const elapsed = (since: number, now: number) => {
   const total = Math.max(0, Math.floor((now - since) / 1000))
@@ -657,7 +689,7 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
           )}
           <span className="h-[7px] w-[7px] rounded-full bg-[#FF453A] shadow-[0_0_8px_#FF453A]" />
         </span>
-        <span className="text-[12px] font-semibold tabular-nums leading-none text-[#FF453A]">{elapsed(recording.since, now)}</span>
+        <Rolling value={elapsed(recording.since, now)} className="text-[12px] font-semibold leading-none text-[#FF453A]" />
       </span>
     )
     right = (
@@ -682,7 +714,7 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     )
     right = (
       <span className="flex items-center gap-2">
-        <span className="text-[12px] font-semibold tabular-nums leading-none text-white/80">{elapsed(build.since, now)}</span>
+        <Rolling value={elapsed(build.since, now)} className="text-[12px] font-semibold leading-none text-white/80" />
         <Spinner color={BLUE} />
       </span>
     )
@@ -703,7 +735,7 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
     )
     right = (
       <span className="flex items-center gap-2">
-        <span className="text-[12px] font-semibold tabular-nums leading-none text-white/80">{megabytes(d.bytes)}</span>
+        <Rolling value={megabytes(d.bytes)} className="text-[12px] font-semibold leading-none text-white/80" />
         <Spinner color={BLUE} />
       </span>
     )
@@ -759,10 +791,12 @@ const NotificationView: React.FC<{ moment: Moment }> = ({ moment }) => (
     </motion.span>
     <motion.span className="flex min-w-0 flex-1 flex-col gap-[3px]" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ ...pop, delay: 0.1 }}>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-[13px] font-semibold leading-none text-white">{moment.name}</span>
+        <AnimatedPhrase phrase={moment.name} className="truncate text-[13px] font-semibold leading-none text-white" />
         <span className="shrink-0 text-[11px] font-medium leading-none text-white/45">now</span>
       </span>
-      {moment.body && <span className="line-clamp-2 text-[12px] leading-[1.25] text-white/80">{moment.body}</span>}
+      {moment.body && (
+        <AnimatedPhrase phrase={moment.body} className="line-clamp-2 text-[12px] leading-[1.25] text-white/80" />
+      )}
     </motion.span>
   </motion.div>
 )
@@ -831,7 +865,7 @@ const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
         {/* Text descriptions */}
         <div className="flex min-w-0 flex-col justify-center">
           <div className="flex items-center gap-1.5 leading-none">
-            <span className="text-[12px] font-semibold text-white tracking-tight">{title}</span>
+            <AnimatedPhrase phrase={title} className="text-[12px] font-semibold text-white tracking-tight" />
             <span
               className="rounded-full px-1.5 py-0.5 text-[8.5px] font-bold tracking-wide"
               style={{
@@ -843,8 +877,10 @@ const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
             </span>
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-white/70 leading-none">
-            <span className="truncate max-w-[150px] font-medium text-white/90">{moment.name}</span>
-            {moment.detail && <span className="shrink-0 text-white/45">• {moment.detail}</span>}
+            <AnimatedPhrase phrase={moment.name} className="truncate max-w-[150px] font-medium text-white/90" />
+            {moment.detail && (
+              <AnimatedPhrase phrase={`• ${moment.detail}`} className="shrink-0 text-white/45" />
+            )}
           </div>
         </div>
       </div>
