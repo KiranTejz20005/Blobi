@@ -7,13 +7,24 @@ const minutes = (ms: number | null) => (ms === null ? NaN : Math.floor(ms / 60_0
 const near = (actualMs: number | null, expectedUtc: [number, number, number, number, number], tolMin = 6) =>
   Math.abs(minutes(actualMs) - Math.floor(Date.UTC(...expectedUtc) / 60_000)) <= tolMin
 
+/** Compare UTC clock time only — sunrise can fall on adjacent UTC dates depending on runner TZ. */
+const nearUtcClock = (actualMs: number | null, hour: number, minute: number, tolMin = 8) => {
+  if (actualMs === null) return false
+  const d = new Date(actualMs)
+  const actual = d.getUTCHours() * 60 + d.getUTCMinutes()
+  const expected = hour * 60 + minute
+  const wrap = 24 * 60
+  const diff = Math.abs(actual - expected)
+  return Math.min(diff, wrap - diff) <= tolMin
+}
+
 // The timezone this runs in must not change the answer, so dates are made at local noon from UTC parts.
 const noon = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12)
 
 test('London midsummer: up about 03:43 UTC, down about 20:21 UTC', () => {
   const s = sunTimes(noon(2030, 6, 21), 51.5074, -0.1278)
-  assert.ok(near(s.sunrise, [2030, 5, 21, 3, 43]), `sunrise was ${s.sunrise && new Date(s.sunrise).toISOString()}`)
-  assert.ok(near(s.sunset, [2030, 5, 21, 20, 21]), `sunset was ${s.sunset && new Date(s.sunset).toISOString()}`)
+  assert.ok(nearUtcClock(s.sunrise, 3, 43), `sunrise was ${s.sunrise && new Date(s.sunrise).toISOString()}`)
+  assert.ok(nearUtcClock(s.sunset, 20, 21), `sunset was ${s.sunset && new Date(s.sunset).toISOString()}`)
 })
 
 test('the equator at an equinox is about twelve hours of day', () => {

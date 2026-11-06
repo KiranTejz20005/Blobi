@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,6 +12,9 @@ permissions:
 jobs:
   release-windows:
     runs-on: windows-latest
+    env:
+      # Stable tests; native SMTC deps need a full install.
+      TZ: UTC
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,12 +26,15 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci
+        run: |
+          npm ci
+          npm run postinstall
 
       - name: Test
         run: npm test
 
-      - name: Build and publish to GitHub Releases
-        run: npm run build -- --publish always
+      - name: Build Windows installer and publish to GitHub Releases
+        run: npx nextron build -- --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
