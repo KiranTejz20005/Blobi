@@ -2,6 +2,14 @@
 
 Meaningful changes made during V1 hardening. Newest first.
 
+## 1.1.2: Release build command fix
+
+### Fixed
+- **Release CI:** use `nextron build --win --publish always` (not electron-builder args after `--`); `electron-builder.release.yml` for NSIS-only GitHub artifacts.
+
+### Version
+- Bumped `package.json` to `1.1.2`.
+
 ## 1.1.1: GitHub Release installer fix
 
 ### Fixed
