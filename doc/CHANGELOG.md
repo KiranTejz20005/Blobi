@@ -2,6 +2,14 @@
 
 Meaningful changes made during V1 hardening. Newest first.
 
+## 1.1.3: Production typecheck fixes for CI release
+
+### Fixed
+- Renderer build errors blocking GitHub Release (lucide icon name, unused imports, `useReducedMotion` nullability for `barSlot`).
+
+### Version
+- Bumped `package.json` to `1.1.3`.
+
 ## 1.1.2: Release build command fix
 
 ### Fixed
