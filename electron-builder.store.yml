@@ -1,0 +1,40 @@
+# Local Microsoft Store AppX (Partner Center). Not used by GitHub Release CI.
+# Standalone on purpose: electron-builder concatenates win.target when using extends.
+appId: com.devezio.desknotch
+productName: Blobi
+copyright: Copyright © 2026 Devezio.tech
+compression: maximum
+electronLanguages:
+  - en-US
+afterPack: scripts/after-pack.cjs
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - from: .
+    filter:
+      - package.json
+      - app
+      - '!app/**/*.map'
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter:
+      - cloudflared.exe
+publish: null
+win:
+  target:
+    - target: appx
+      arch:
+        - x64
+  icon: resources/icon.ico
+appx:
+  identityName: Devezio.NotchForYou
+  publisher: CN=F35F3C2B-A4E0-4061-BA7F-5EB9B3EE1446
+  publisherDisplayName: Devezio
+  applicationId: Blobi
+  displayName: Blobi
+  backgroundColor: '#111113'
+  languages:
+    - en-US
+  addAutoLaunchExtension: true

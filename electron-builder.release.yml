@@ -1,5 +1,46 @@
-# GitHub Actions: NSIS installer only (AppX is built locally for Microsoft Store).
-extends: electron-builder.yml
+# GitHub Releases: NSIS installer only.
+# Do NOT `extends` electron-builder.yml for win.target — electron-builder
+# concatenates target arrays, so AppX from the parent would still build and
+# often publish first (or alone), leaving releases without a usable Setup .exe.
+appId: com.devezio.desknotch
+productName: Blobi
+copyright: Copyright © 2026 Devezio.tech
+compression: maximum
+electronLanguages:
+  - en-US
+afterPack: scripts/after-pack.cjs
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - from: .
+    filter:
+      - package.json
+      - app
+      - '!app/**/*.map'
+extraResources:
+  - from: resources/bin
+    to: bin
+    filter:
+      - cloudflared.exe
+artifactName: ${productName}-Setup-${version}.${ext}
+publish:
+  provider: github
+  owner: KiranTejz20005
+  repo: NotchForYou
+  vPrefixedTagName: false
+  releaseType: release
 win:
   target:
-    - nsis
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  differentialPackage: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico
+  license: resources/license.txt

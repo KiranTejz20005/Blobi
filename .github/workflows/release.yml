@@ -33,8 +33,45 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build Windows installer and publish to GitHub Releases
+      # NSIS-only config (electron-builder.release.yml). Do not extend the base
+      # win.target list — AppX would still build and can publish without a Setup .exe.
+      - name: Build Windows NSIS installer and publish to GitHub Releases
         run: npx nextron build --win --publish always --config electron-builder.release.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify Setup .exe exists
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path dist -Filter 'Blobi-Setup-*.exe' -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $exe) {
+            Get-ChildItem -Path dist -Recurse -File | Select-Object FullName, Length | Format-Table | Out-String | Write-Host
+            throw 'NSIS Setup .exe was not produced in dist/'
+          }
+          Write-Host "Found installer: $($exe.FullName) ($([math]::Round($exe.Length/1MB,1)) MB)"
+          "INSTALLER_PATH=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # electron-builder publish can race or skip if a release already exists;
+      # force the installer + latest.yml onto the tag release.
+      - name: Ensure .exe and latest.yml are on the GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { (Get-Content package.json | ConvertFrom-Json).version }
+          $exe = $env:INSTALLER_PATH
+          $yml = Join-Path 'dist' 'latest.yml'
+          if (-not (Test-Path $yml)) { throw "latest.yml missing at $yml (required for auto-update)" }
+
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title $tag --notes "Blobi $tag — download Blobi-Setup-$tag.exe below." --verify-tag
+          }
+
+          gh release upload $tag $exe $yml --clobber
+          $assets = gh release view $tag --json assets --jq '.assets[].name'
+          Write-Host "Release $tag assets:`n$assets"
+          if ($assets -notmatch '\.exe') { throw "Release $tag still has no .exe after upload" }
