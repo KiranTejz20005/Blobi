@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- NotchForYou: a laptop whose screen has a notch cut into its top edge.
+  <!-- Blobi: a laptop whose screen has a notch cut into its top edge.
        Two flat colours, simple geometry, so it stays crisp from 16 px up. -->
   <rect width="512" height="512" rx="112" fill="#111113"/>
 

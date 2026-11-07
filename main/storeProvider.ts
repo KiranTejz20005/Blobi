@@ -27,7 +27,7 @@ export interface PurchaseProvider {
 
 /**
  * Dodo Payments Provider (Used for Website / GitHub releases).
- * Opens the hosted checkout on the official NotchForYou website.
+ * Opens the hosted checkout on the official Blobi website.
  */
 export class DodoPurchaseProvider implements PurchaseProvider {
   readonly id = 'dodo' as const

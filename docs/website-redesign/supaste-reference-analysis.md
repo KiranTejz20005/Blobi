@@ -85,9 +85,9 @@
 
 ---
 
-## 4. Mapping: Supaste Reference to NotchForYou Sections
+## 4. Mapping: Supaste Reference to Blobi Sections
 
-| Supaste Reference Section | Visual Archetype | NotchForYou Corresponding Section | Content Preserved |
+| Supaste Reference Section | Visual Archetype | Blobi Corresponding Section | Content Preserved |
 |---|---|---|---|
 | **Sticky Frosted Navbar** | Floating pill with logo, navigation links, and primary download pill | **Notch Navbar** | Brand logo, Feature links, Free/Pro links, FAQ link, Download CTA button, Info modal trigger |
 | **Centered Hero with Large Headline & Floating Mockup** | 2-line punchy editorial headline, muted subtext, dual CTA, platform badge, centered realistic desktop mockup with floating pills | **Notch Hero** | Headline "Apple Dynamic Island. Crafted for Windows.", Subtitle, Download Free / Lifetime Pro CTAs, platform specs ("Windows 10 & 11", "One-Time ₹99", "Zero Subscriptions") |

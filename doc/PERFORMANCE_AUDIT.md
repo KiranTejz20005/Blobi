@@ -18,7 +18,7 @@ These numbers are noise for the release budget. They are kept so a later compari
 
 ### Production build (`nextron build`), idle
 
-**Not measured.** The build succeeded and the unpacked app (`dist/win-unpacked/NotchForYou.exe`) starts, then exits on its own with code 0 within seconds, with no output. The packaged app's window loads `app://./home` correctly, so the cause is somewhere else in startup. Until that is fixed, idle CPU and memory for the release build cannot be measured.
+**Not measured.** The build succeeded and the unpacked app (`dist/win-unpacked/Blobi.exe`) starts, then exits on its own with code 0 within seconds, with no output. The packaged app's window loads `app://./home` correctly, so the cause is somewhere else in startup. Until that is fixed, idle CPU and memory for the release build cannot be measured.
 
 ## Budget against the brief
 

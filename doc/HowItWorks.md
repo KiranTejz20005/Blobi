@@ -1,6 +1,6 @@
-# How NotchForYou talks to Windows
+# How Blobi talks to Windows
 
-This file explains every place NotchForYou reaches outside itself into Windows: reading what music is playing, noticing a screenshot, seeing that the microphone is on, and so on. Settings and tasks are left out; they are just a JSON file on disk.
+This file explains every place Blobi reaches outside itself into Windows: reading what music is playing, noticing a screenshot, seeing that the microphone is on, and so on. Settings and tasks are left out; they are just a JSON file on disk.
 
 **New to Electron?** Read *Start here* first. **Already know it?** Skip to *For engineers*: the architecture, the cost of every background task, the security model, and every design decision with the alternative it beat. It explains, from zero, the ideas every section below relies on. Each numbered section then opens with a short **In plain words** summary before the details, so you can read just those on a first pass.
 
@@ -22,7 +22,7 @@ A normal website runs in a browser tab and is not allowed to touch your computer
 
 Think of a restaurant.
 
-| | Restaurant | NotchForYou | Folder |
+| | Restaurant | Blobi | Folder |
 |---|---|---|---|
 | **Renderer** | The dining room: what guests see. Waiters take orders but never cook. | The notch you see: React components, animations, buttons. It is a browser tab, so it **cannot** touch Windows. | [renderer/](renderer/) |
 | **Main** | The kitchen: guests never see it, but it can use the stove, the knives, the fridge. | A Node.js program with full access: files, the registry, running PowerShell, the window itself. | [main/](main/) |
@@ -62,7 +62,7 @@ That is the whole pattern. Every feature below is some version of **the page ask
 
 ### How main actually talks to Windows
 
-Main is Node.js, which can already read files and start programs. For the rest, NotchForYou uses four tools, and **no native modules** (no C++ code that has to be compiled against Electron):
+Main is Node.js, which can already read files and start programs. For the rest, Blobi uses four tools, and **no native modules** (no C++ code that has to be compiled against Electron):
 
 1. **Electron's own APIs**, which wrap Windows for you: `shell.openPath` (open a file with its app), `shell.trashItem` (Recycle Bin), `nativeImage` (thumbnails), `setIgnoreMouseEvents` (click-through).
 2. **Node's `fs`**, for files and folders, including `fs.watch`, which Windows backs with a real "tell me when this folder changes" API.
@@ -218,7 +218,7 @@ The rule it follows: **nothing slow or blocking runs on main's event loop**, bec
 
 _Reading now-playing from Windows' SMTC list in a worker thread, and controlling it by sending system media keys through a long-lived PowerShell._
 
-> **In plain words:** Windows keeps one list of "what is playing right now" that every music and video app reports to. NotchForYou listens to that list to show the song, and presses the keyboard's own media keys (play, next…) to control it, so it works with any player.
+> **In plain words:** Windows keeps one list of "what is playing right now" that every music and video app reports to. Blobi listens to that list to show the song, and presses the keyboard's own media keys (play, next…) to control it, so it works with any player.
 
 Two directions: **reading** what's playing (continuous) and **controlling** it (on click). They use different mechanisms, because the library we read with can only observe.
 
@@ -460,7 +460,7 @@ sequenceDiagram
 
 _`fs.watch` on the Screenshots folder, the size-stable check, and what the Keep / Discard / Drag actions do._
 
-> **In plain words:** Windows saves every screenshot into a folder. NotchForYou watches that folder, and when a new picture appears it opens the notch on it so you can drag it somewhere, keep it, or throw it away.
+> **In plain words:** Windows saves every screenshot into a folder. Blobi watches that folder, and when a new picture appears it opens the notch on it so you can drag it somewhere, keep it, or throw it away.
 
 Windows 11's Snipping Tool (Win+Shift+S, Print Screen) saves every capture to `Pictures\Screenshots`. Watching that folder catches them as real files, for the cost of a folder watch: no polling.
 
@@ -569,7 +569,7 @@ Code: [useHeadphones.ts](renderer/hooks/useHeadphones.ts), [useBattery.ts](rende
 
 _Reading UserAssist (focus-time tallies, ROT13-encoded), resolving names and icons via a C# helper in PowerShell, and launching via `shell:AppsFolder`._
 
-> **In plain words:** Windows secretly counts how long you use each app (that is where the Start menu's "Most used" comes from). NotchForYou reads that count, asks Windows for each app's real name and icon, and launches an app the same way the Start menu does.
+> **In plain words:** Windows secretly counts how long you use each app (that is where the Start menu's "Most used" comes from). Blobi reads that count, asks Windows for each app's real name and icon, and launches an app the same way the Start menu does.
 
 **Most used** is Windows' own count. Explorer keeps a tally per app under `UserAssist` (the Start menu's "Most used" is built from it). Each value's name is the app, **ROT13-encoded**, and its 72-byte data holds the launch count (bytes 4–7) and **time in focus in ms** (bytes 12–15).
 
@@ -637,7 +637,7 @@ Defined at [main/ipc/media.ts:14](main/ipc/media.ts#L14).
 
 ## Known limits, in one place
 
-_What NotchForYou cannot guarantee, and why: focus rules, polling gaps, name-matching, and platform constraints._
+_What Blobi cannot guarantee, and why: focus rules, polling gaps, name-matching, and platform constraints._
 
 - **Focus can be refused.** `SetForegroundWindow` is subject to Windows' focus-stealing rules. When refused, the target flashes on the taskbar. There is no reliable way around this without the target's cooperation.
 - **Media keys go to the "current" player.** With two players open, Windows decides which one, not us.
@@ -681,7 +681,7 @@ _Definitions for every term used in this file: Electron, IPC, SMTC, AUMID, UserA
 | **UserAssist** | A registry key where Explorer counts how often, and how long, you use each app. |
 | **ConsentStore** | The registry record of which apps used the microphone or camera, and when. |
 | **ROT13** | A trivial letter shift (A↔N, B↔O…) Windows uses to scramble UserAssist names. |
-| **Native module** | Compiled C/C++ code loaded by Node; powerful but has to be rebuilt for each Electron version. NotchForYou uses none. |
+| **Native module** | Compiled C/C++ code loaded by Node; powerful but has to be rebuilt for each Electron version. Blobi uses none. |
 | **Worker thread** | A second JavaScript thread in main, so slow work (media) never freezes the notch. |
 | **Click-through** | A window that lets mouse clicks pass to whatever is underneath it. |
 | **Hit test** | Checking whether the mouse is over the notch, to decide who gets the click. |

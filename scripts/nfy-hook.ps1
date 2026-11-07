@@ -3,7 +3,7 @@ param(
   [string]$Message
 )
 
-$pipeName = "notchforyou"
+$pipeName = "blobi"
 $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", $pipeName, [System.IO.Pipes.PipeDirection]::InOut)
 
 try {
@@ -19,7 +19,7 @@ try {
     Write-Output $response
   }
 } catch {
-  Write-Error "Could not connect to NotchForYou pipe \\.\pipe\$pipeName: $_"
+  Write-Error "Could not connect to Blobi pipe \\.\pipe\$pipeName: $_"
 } finally {
   if ($pipe.IsConnected) {
     $pipe.Close()

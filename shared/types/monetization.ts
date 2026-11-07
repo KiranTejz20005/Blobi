@@ -1,5 +1,5 @@
 /**
- * NotchForYou Monetization & Licensing Shared Types
+ * Blobi Monetization & Licensing Shared Types
  * Used across Web, Backend API, and Windows Desktop App.
  */
 

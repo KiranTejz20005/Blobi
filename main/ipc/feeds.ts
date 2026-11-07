@@ -36,7 +36,7 @@ export const safeUrl = (raw: unknown): URL | null => {
   }
 }
 
-const headers = () => ({ 'User-Agent': `NotchForYou/${app.getVersion()} github.com/KiranTejz20005/NotchForYou`, Accept: '*/*' })
+const headers = () => ({ 'User-Agent': `Blobi/${app.getVersion()} github.com/KiranTejz20005/NotchForYou`, Accept: '*/*' })
 
 /** The body of `url` as text, refusing anything over MAX_BYTES. */
 const getText = async (url: URL | string) => {

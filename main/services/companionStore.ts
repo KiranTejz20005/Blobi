@@ -64,7 +64,7 @@ const getStoreFile = () => {
     }
   }
   if (!dir) {
-    dir = path.join(os.tmpdir(), 'notchforyou-companions')
+    dir = path.join(os.tmpdir(), 'blobi-companions')
   }
   return path.join(dir, 'desktop-companions.json')
 }

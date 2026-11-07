@@ -1,7 +1,7 @@
 /**
  * Standalone Mobile Companion APK Builder / Packaging Script
  *
- * This script guides and assists developers in packaging NotchForYou Remote
+ * This script guides and assists developers in packaging Blobi Remote
  * into a standalone Android APK (.apk) or configuring Android WebAPK PWA.
  *
  * Usage:
@@ -13,7 +13,7 @@ const path = require('path');
 const os = require('os');
 
 console.log('====================================================');
-console.log('   NotchForYou · Mobile Companion & APK Generator   ');
+console.log('   Blobi · Mobile Companion & APK Generator   ');
 console.log('====================================================\n');
 
 function findLocalIp() {

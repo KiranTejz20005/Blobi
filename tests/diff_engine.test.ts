@@ -4,7 +4,7 @@ import { fromEdit, fromNew, buildFileDiff, fileName } from '../shared/diffEngine
 
 describe('Diff Engine & Hunk Builder Suite', () => {
   it('1. fileName correctly extracts basename across POSIX and Windows paths', () => {
-    assert.equal(fileName('c:\\projects\\NotchForYou\\src\\App.tsx'), 'App.tsx')
+    assert.equal(fileName('c:\\projects\\Blobi\\src\\App.tsx'), 'App.tsx')
     assert.equal(fileName('/home/user/code/index.js'), 'index.js')
     assert.equal(fileName('single.ts'), 'single.ts')
   })

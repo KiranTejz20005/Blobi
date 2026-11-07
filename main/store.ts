@@ -26,7 +26,7 @@ export interface StoreShape {
   reminders: unknown[]
   /** What is written on the Notes widget. */
   notes: string
-  /** Whether the user let NotchForYou read Claude Code's, Codex's and Cursor's
+  /** Whether the user let Blobi read Claude Code's, Codex's and Cursor's
    *  logins to fetch plan limits (ipc/limits.ts). null: not asked yet. */
   aiConsent: boolean | null
   /** Screen time per day ("2026-10-31"): the total and the ms per app name, kept 35 days (ipc/screentime.ts). */

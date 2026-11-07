@@ -329,10 +329,10 @@ let asking: Promise<boolean> | null = null
 const askConsent = async () => {
   const { response } = await dialog.showMessageBox({
     type: 'question',
-    title: 'NotchForYou',
+    title: 'Blobi',
     message: 'Show your Claude, Codex and Cursor usage?',
     detail:
-      'NotchForYou uses the sign-in Claude Code, Codex and Cursor already keep on this PC, only to ask Anthropic, OpenAI or Cursor for your usage. ' +
+      'Blobi uses the sign-in Claude Code, Codex and Cursor already keep on this PC, only to ask Anthropic, OpenAI or Cursor for your usage. ' +
       'Nothing is stored or sent anywhere else. You can turn this off in Settings.',
     buttons: ['Allow', 'Not now'],
     defaultId: 0,

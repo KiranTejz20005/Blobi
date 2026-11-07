@@ -9,7 +9,7 @@ const appDir = path.join(__dirname, '..', 'app')
 if (fs.existsSync(workerSrc)) {
   fs.mkdirSync(appDir, { recursive: true })
   fs.copyFileSync(workerSrc, path.join(appDir, 'smtc-worker.ts'))
-  console.log('[NotchForYou] Copied smtc-worker.ts to app/')
+  console.log('[Blobi] Copied smtc-worker.ts to app/')
 }
 
 const file = path.join(__dirname, '..', 'node_modules', 'nextron', 'bin', 'nextron.cjs')
@@ -74,9 +74,9 @@ if (s.includes('r.rendererSrcDir||`renderer`]);')) {
 if (!s.includes('NEXTRON_NO_RESTART')) {
   s = s.replace(
     'e.runOnly||(!a&&K(c),f(),a&&=!1)',
-    'e.runOnly||(a?(f(),a&&=!1):process.env.NEXTRON_NO_RESTART?console.log(`[NotchForYou] main rebuilt — restart skipped (NEXTRON_NO_RESTART=1)`):(K(c),f()))'
+    'e.runOnly||(a?(f(),a&&=!1):process.env.NEXTRON_NO_RESTART?console.log(`[Blobi] main rebuilt — restart skipped (NEXTRON_NO_RESTART=1)`):(K(c),f()))'
   )
 }
 
 fs.writeFileSync(file, s, 'utf8')
-console.log('[NotchForYou] Successfully patched nextron.cjs with process tree killer')
+console.log('[Blobi] Successfully patched nextron.cjs with process tree killer')

@@ -1,11 +1,11 @@
-# NotchForYou Website Reconstruction — Implementation Plan
+# Blobi Website Reconstruction — Implementation Plan
 
-## 1. Existing NotchForYou Section & Content Inventory
+## 1. Existing Blobi Section & Content Inventory
 
-The NotchForYou website contains complete, authentic product content that must be 100% preserved:
+The Blobi website contains complete, authentic product content that must be 100% preserved:
 
 1. **Floating Navigation (`Navbar.tsx`)**:
-   - Brand identity: Blobi / NotchForYou logo, name, tagline.
+   - Brand identity: Blobi / Blobi logo, name, tagline.
    - Links: Experience / Demo, Features, Pricing, FAQ.
    - Action buttons: "Download Free" modal trigger, "Info / Contact" modal trigger.
 2. **Hero Section (`Hero.tsx`)**:
@@ -66,12 +66,12 @@ The NotchForYou website contains complete, authentic product content that must b
    - Pure Supaste composition: Subtly tinted background `#f7f7f7` transition to white cards.
    - Editorial typography: Bold `Inter Display` headline with tight letter-spacing (`-0.03em`), paired with an elegant italic serif accent touch.
    - Centered copy and dual CTA pills (Dark Download button + Frosted Lifetime Pro button).
-   - Centered large desktop mockup showing the real NotchForYou application preview on a clean Windows desktop with floating pill overlays (Now Playing, Focus timer, AI agent thinking orb).
+   - Centered large desktop mockup showing the real Blobi application preview on a clean Windows desktop with floating pill overlays (Now Playing, Focus timer, AI agent thinking orb).
 3. **Trust & Award Badges**:
    - Clean horizontal row with verified CSS Design Awards, Product Hunt, and Windows Developer badge cards with subtle borders.
 4. **Interactive Feature Deep Dives**:
    - Large Supaste-style cards (`rounded-[32px] border border-[#e3e3e3] bg-white p-8 sm:p-12 shadow-[0_1px_3px_rgba(0,0,0,0.02),0_8px_24px_-4px_rgba(0,0,0,0.04)]`).
-   - Clean split layouts: Text on one side (title, tag pill, detailed description, key metrics) and authentic high-resolution NotchForYou screenshots on the other (using `home.png`, `focus.png`, `shelf.png`, `companion.png`, `widgets.png`, `settings.png`, `look.png`, `screen-time.png`).
+   - Clean split layouts: Text on one side (title, tag pill, detailed description, key metrics) and authentic high-resolution Blobi screenshots on the other (using `home.png`, `focus.png`, `shelf.png`, `companion.png`, `widgets.png`, `settings.png`, `look.png`, `screen-time.png`).
 5. **Editorial Benefit Testimonials**:
    - Full-width minimalist quote cards inspired by Supaste's reviewer highlights: 5-star ratings, large quote typography, verified user badges.
 6. **Audience Persona Grid**:
@@ -94,7 +94,7 @@ The NotchForYou website contains complete, authentic product content that must b
 - `Hero.tsx`: Upgrade typography, layout, desktop mockup composition, and animation.
 - `AwardBadges.tsx`: Style to match Supaste's crisp badge presentation.
 - `FeatureTags.tsx`: Refactor to Supaste's clean horizontal pill ribbon.
-- `FeatureVideoCard.tsx`: Refactor into Supaste's editorial feature cards with authentic NotchForYou screenshots.
+- `FeatureVideoCard.tsx`: Refactor into Supaste's editorial feature cards with authentic Blobi screenshots.
 - `Testimonial.tsx`: Reconstruct into Supaste's high-craft testimonial quote card.
 - `CustomCategoriesCard.tsx` & `InteractiveShelf.tsx`: Polish with Supaste surface tokens.
 - `AudienceGrid.tsx`: Style with Supaste's persona card aesthetic.
@@ -104,7 +104,7 @@ The NotchForYou website contains complete, authentic product content that must b
 - `DownloadModal.tsx` & `InfoModal.tsx`: Polish styling with Supaste modal dialog aesthetics.
 
 ### Components to Create / Refactor
-- `src/components/DesktopMockup.tsx`: High-fidelity Windows desktop frame with authentic NotchForYou screenshots, floating dynamic island notch, and floating contextual pills.
+- `src/components/DesktopMockup.tsx`: High-fidelity Windows desktop frame with authentic Blobi screenshots, floating dynamic island notch, and floating contextual pills.
 - `src/components/PreFooterCTA.tsx`: Distinctive closing CTA banner matching Supaste's bottom section.
 
 ---
@@ -137,7 +137,7 @@ The NotchForYou website contains complete, authentic product content that must b
 
 ## 6. Screenshot & Mockup Strategy
 
-- Utilize authentic NotchForYou screenshots copied from `resources/screenshots/`:
+- Utilize authentic Blobi screenshots copied from `resources/screenshots/`:
   - `public/assets/screenshots/preview.png` -> Hero desktop mockup.
   - `public/assets/screenshots/home.png` -> Feature 1 (Dynamic Island & Home tabs).
   - `public/assets/screenshots/focus.png` -> Feature 2 (Focus & Pomodoro Timer).

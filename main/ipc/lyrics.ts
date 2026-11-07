@@ -16,7 +16,7 @@ export interface Lyrics {
 }
 
 const TIMEOUT_MS = 6000
-const HEADERS = { 'User-Agent': 'NotchForYou (https://github.com/KiranTejz20005/NotchForYou)' }
+const HEADERS = { 'User-Agent': 'Blobi (https://github.com/KiranTejz20005/NotchForYou)' }
 
 /** What was asked, so a repeat is free. null is a confirmed miss; a failed request is not kept. */
 const cache = new Map<string, Lyrics | null>()

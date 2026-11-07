@@ -43,19 +43,19 @@ A walkthrough of everything added, fixed and removed in this round of work, so y
 
 If ScreenWise is **not installed**, both options are greyed out and a **Get ScreenWise** button opens its releases page. If someone picked Screen time and later uninstalls ScreenWise, the clock shows instead.
 
-**Why it works this way.** ScreenWise has no publisher/subscriber or API to connect to. It writes everything into a local SQLite database, `%APPDATA%\ScreenWise`. So NotchForYou simply **reads that file, read-only**, and runs the same "today" sum ScreenWise's own dashboard uses (active + idle time, apps hidden in ScreenWise left out, and ScreenWise's own "day starts at" hour respected). Nothing needs to change in ScreenWise.
+**Why it works this way.** ScreenWise has no publisher/subscriber or API to connect to. It writes everything into a local SQLite database, `%APPDATA%\ScreenWise`. So Blobi simply **reads that file, read-only**, and runs the same "today" sum ScreenWise's own dashboard uses (active + idle time, apps hidden in ScreenWise left out, and ScreenWise's own "day starts at" hour respected). Nothing needs to change in ScreenWise.
 
 **Where.**
 - `main/ipc/desktime.ts`: opens the database with Node's built-in `node:sqlite` (no new package), IPC `desktime:screen-time` and `desktime:download`.
 - `renderer/hooks/useScreenTime.ts`: asks once on start (to know if ScreenWise is installed) and every 60 s while a screen-time view is picked.
 
-**ScreenWise.** Your friend's app (formerly DeskTime) is now ScreenWise, downloaded from [bruhlabs.top/download](https://www.bruhlabs.top/download). NotchForYou only recognises ScreenWise:
+**ScreenWise.** Your friend's app (formerly DeskTime) is now ScreenWise, downloaded from [bruhlabs.top/download](https://www.bruhlabs.top/download). Blobi only recognises ScreenWise:
 
 - **Installed?** Windows' list of installed programs must contain **ScreenWise**.
 - **Data file**: `%APPDATA%\ScreenWise\screenwise.db`, or `%APPDATA%\ScreenWise\desktime.db` if the file kept the old name. If ScreenWise saves somewhere else, add that path to `DB_FILES` in `main/ipc/desktime.ts`.
 - **Get ScreenWise** opens `https://www.bruhlabs.top/download`.
 
-**Installed means installed.** NotchForYou checks Windows' list of installed programs, not just the database: uninstalling ScreenWise leaves its database behind in AppData, and reading that used to show old screen time for an app that was gone. The check runs at most once a minute, so installing ScreenWise unlocks the option within a minute.
+**Installed means installed.** Blobi checks Windows' list of installed programs, not just the database: uninstalling ScreenWise leaves its database behind in AppData, and reading that used to show old screen time for an app that was gone. The check runs at most once a minute, so installing ScreenWise unlocks the option within a minute.
 
 **Watch out.** ScreenWise saves to disk every 15 s, so the figure can lag slightly. If a future ScreenWise changes its database layout, the reading shows "—" instead of crashing.
 
@@ -101,7 +101,7 @@ If ScreenWise is **not installed**, both options are greyed out and a **Get Scre
 
 ## 5. Close button on the dock
 
-**What.** A **power** button sits right of the lock on the dock (bottom or side). It quits NotchForYou until you open it again from the Start menu.
+**What.** A **power** button sits right of the lock on the dock (bottom or side). It quits Blobi until you open it again from the Start menu.
 
 **Where.** `renderer/components/notch/NotchChassis.tsx` (`QuitButton`), `main/ipc/settings.ts` (`app:quit`).
 
@@ -114,7 +114,7 @@ If ScreenWise is **not installed**, both options are greyed out and a **Get Scre
 - **Folded card**: the next reminder's time, large, its message, and how long until it rings ("in 12 min").
 - **Tap to open**: your reminders on the left (hover one for its × to remove it), and a **New reminder** form on the right: a time picker, an optional message, quick **10 min / 30 min / 1 hour** buttons, then **Set**.
 - **When one is due**: the notch opens on its own, whatever it was showing. The companion rings (ripples pulse out, a bell swings on its shoulder) and the message sits beside it, centred, with **Got it** and **Snooze 5 min**. It stays open for a minute, longer while you hover.
-- **Missed while closed**: a reminder whose time passed while NotchForYou was not running rings as soon as it starts.
+- **Missed while closed**: a reminder whose time passed while Blobi was not running rings as soon as it starts.
 
 Anyone who had Tasks mode saved is moved to Reminder automatically.
 
@@ -245,7 +245,7 @@ The small dot and number ("1", "2") on the closed notch was the count of open ta
 
 ### Memory
 
-Measured on the installed app: about **510 MB** in total, of which Task Manager's "NotchForYou" group shows only ~250 MB. The PowerShell helpers are listed separately as "Windows PowerShell".
+Measured on the installed app: about **510 MB** in total, of which Task Manager's "Blobi" group shows only ~250 MB. The PowerShell helpers are listed separately as "Windows PowerShell".
 
 **A real leak, fixed.** The GPU sampler (a PowerShell reading every GPU engine, ~90 MB plus constant CPU) was meant to stop 6 s after the Usage card closed, but an earlier commit removed that stop, so it ran for the app's whole life. It stops again now, and keeps the last reading so the card isn't blank when reopened.
 
@@ -279,7 +279,7 @@ Measured on the installed app: about **510 MB** in total, of which Task Manager'
 
 **Where.**
 - `main/updater.ts`: the updater (package `electron-updater`).
-- `electron-builder.yml`: `publish` now points at `KiranTejz20005/NotchForYou`, with tags like `0.3.0` (no `v`), matching your existing releases.
+- `electron-builder.yml`: `publish` now points at `KiranTejz20005/Blobi`, with tags like `0.3.0` (no `v`), matching your existing releases.
 - `renderer/components/widgets/SettingsPanel.tsx`: the Updates row.
 
 **No environment variable is needed inside the app.** The repo is public, so installed copies can check it without a token. You only need a `GH_TOKEN` on your own PC when you publish (section 19).
@@ -309,7 +309,7 @@ Measured on the installed app: about **510 MB** in total, of which Task Manager'
 ## 19. How to release the next version
 
 1. In `package.json`, set `version` to **0.3.0**. It currently says `1.0.0`, while your GitHub releases are 0.1.0 and 0.2.0. Every release must be higher than the one before.
-2. Make a GitHub token once: GitHub → Settings → Developer settings → Personal access tokens. Either a classic token with the `repo` scope, or a fine-grained one with **Contents: Read and write** on `NotchForYou`. Keep it private; never put it in the code.
+2. Make a GitHub token once: GitHub → Settings → Developer settings → Personal access tokens. Either a classic token with the `repo` scope, or a fine-grained one with **Contents: Read and write** on `Blobi`. Keep it private; never put it in the code.
 3. Build and publish:
    - Git Bash: `GH_TOKEN=ghp_xxx npm run build -- --publish always`
    - cmd: `set GH_TOKEN=ghp_xxx` then `npm run build -- --publish always`
@@ -325,17 +325,17 @@ The same build also makes a **Store package** (`dist/*.appx`) next to the GitHub
 **One-time setup**
 
 1. Create a free individual developer account at [Microsoft Partner Center](https://partner.microsoft.com/dashboard) (Apps and games).
-2. Reserve the name **NotchForYou** (Apps and games → New product → MSIX or PWA app).
+2. Reserve the name **Blobi** (Apps and games → New product → MSIX or PWA app).
 3. Open the app → **Product management → Product identity**. Copy these three values into `electron-builder.yml` under `appx`, replacing the `REPLACE_WITH_…` placeholders exactly:
    - `Package/Identity/Name` → `identityName`
    - `Package/Identity/Publisher` → `publisher` (starts with `CN=`)
    - `Package/Properties/PublisherDisplayName` → `publisherDisplayName`
 4. For the listing you will need: a description, 1+ screenshots, a category (Productivity), the age-rating questionnaire, and a **privacy policy URL**. Use `PRIVACY.md` on GitHub: `https://github.com/KiranTejz20005/NotchForYou/blob/master/PRIVACY.md`.
-5. When asked about the **runFullTrust** capability, explain that NotchForYou is a desktop (Electron) app packaged for the Store.
+5. When asked about the **runFullTrust** capability, explain that Blobi is a desktop (Electron) app packaged for the Store.
 
 **Each release**
 
-1. Build as usual (step 3 above). `dist/` now also holds `NotchForYou <version>.appx`.
+1. Build as usual (step 3 above). `dist/` now also holds `Blobi <version>.appx`.
 2. Partner Center → your app → **Start update** (or the first submission) → Packages → upload the `.appx` → submit.
 3. Certification usually takes 1–3 days; Store users then get the update automatically.
 
@@ -386,12 +386,12 @@ Ideas that came up but were left for later:
 
 ## 22. After 1.0: rename, fixes and releases
 
-### The app is called NotchForYou
+### The app is called Blobi
 
-Renamed from "NotchForYou" in the product name, the installer, the Store display name, the window title, the "Close NotchForYou" label, the README and these docs. Links and repo paths keep `NotchForYou`, because that is the GitHub repo's name.
+Renamed from "Blobi" in the product name, the installer, the Store display name, the window title, the "Close Blobi" label, the README and these docs. Links and repo paths keep `Blobi`, because that is the GitHub repo's name.
 
 - Existing users lose nothing: Windows ignores capitalisation in folder names, so saved settings are still found, and the app ID is unchanged, so updates keep working.
-- The fullscreen watcher recognises the notch's own window by its title. That check was changed to `NotchForYou` too; otherwise the notch would treat itself as "the app in front".
+- The fullscreen watcher recognises the notch's own window by its title. That check was changed to `Blobi` too; otherwise the notch would treat itself as "the app in front".
 
 ### Top bar no longer locks
 
@@ -419,7 +419,7 @@ These must match Partner Center exactly, or the Store rejects the package.
 
 **Why.** The packaged app and `npm run dev` load the `electron-updater` package in two different ways. The packaged app loads it as a real ES module, where the named import `autoUpdater` does not exist; dev loads it through webpack, where there is no default export. The first fix only made dev work, and 1.0.0 was published without launching the packaged build.
 
-**Fix.** `main/updater.ts` imports the whole package and reads `autoUpdater` from whichever form is there. 1.0.1 was checked by launching the packaged app itself (`dist/win-unpacked/NotchForYou.exe`): it loaded the notch page and logged no main-process error.
+**Fix.** `main/updater.ts` imports the whole package and reads `autoUpdater` from whichever form is there. 1.0.1 was checked by launching the packaged app itself (`dist/win-unpacked/Blobi.exe`): it loaded the notch page and logged no main-process error.
 
 **Release state on GitHub.**
 
@@ -431,7 +431,7 @@ These must match Partner Center exactly, or the Store rejects the package.
 
 **Two lessons for every release:**
 - **Launch the packaged app before publishing.** Dev mode passing is not enough.
-- **Testing from a VS Code terminal:** VS Code sets `ELECTRON_RUN_AS_NODE=1`, which makes `NotchForYou.exe` run as plain Node and exit at once without an error. Unset it first (in Git Bash: `env -u ELECTRON_RUN_AS_NODE ./NotchForYou.exe`).
+- **Testing from a VS Code terminal:** VS Code sets `ELECTRON_RUN_AS_NODE=1`, which makes `Blobi.exe` run as plain Node and exit at once without an error. Unset it first (in Git Bash: `env -u ELECTRON_RUN_AS_NODE ./Blobi.exe`).
 
 ### The `doc/` folder was deleted and restored
 
@@ -443,7 +443,7 @@ During the 1.0.1 work the whole `doc/` folder was deleted by mistake, and the 1.
 
 **Published**
 - GitHub release **1.0.1** is live and is the first version that updates itself.
-- `master` on GitHub has the NotchForYou code up to 1.0.1, and `PRIVACY.md`.
+- `master` on GitHub has the Blobi code up to 1.0.1, and `PRIVACY.md`.
 
 **Done on your PC, not yet committed**
 - ScreenWise rename and the "installed means installed" check.
@@ -451,6 +451,6 @@ During the 1.0.1 work the whole `doc/` folder was deleted by mistake, and the 1.
 
 **Still to do**
 1. Commit and push the changes above.
-2. Build the next version for the Store: raise `version` in `package.json` (1.0.2 or higher), `npm run build`, then upload `dist/NotchForYou <version>.appx` in Partner Center. The 1.0.0 `.appx` has the launch crash; do not submit it.
+2. Build the next version for the Store: raise `version` in `package.json` (1.0.2 or higher), `npm run build`, then upload `dist/Blobi <version>.appx` in Partner Center. The 1.0.0 `.appx` has the launch crash; do not submit it.
 3. Fill in the Store submission (pricing, properties, age rating, listing with screenshots) and submit for certification.
 4. Test an update end to end: with 1.0.1 installed, publish 1.0.2 and use **Check for updates** in Settings.

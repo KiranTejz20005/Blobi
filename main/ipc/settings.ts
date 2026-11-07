@@ -30,7 +30,7 @@ export function registerSettingsIpc() {
     return app.getLoginItemSettings({ path: process.execPath }).openAtLogin
   })
 
-  /** Close NotchForYou until the user opens it again. */
+  /** Close Blobi until the user opens it again. */
   ipcMain.on('app:quit', () => app.quit())
 }
 
@@ -38,7 +38,7 @@ export function registerSettingsIpc() {
 export function registerSettingsFileIpc() {
   ipcMain.handle('settings:export', async (_event, json: unknown) => {
     if (typeof json !== 'string') return false
-    const { canceled, filePath } = await dialog.showSaveDialog({ title: 'Export layout', defaultPath: 'NotchForYou layout.json', filters: [{ name: 'Layout', extensions: ['json'] }] })
+    const { canceled, filePath } = await dialog.showSaveDialog({ title: 'Export layout', defaultPath: 'Blobi layout.json', filters: [{ name: 'Layout', extensions: ['json'] }] })
     if (canceled || !filePath) return false
     await writeFile(filePath, json, 'utf8')
     return true

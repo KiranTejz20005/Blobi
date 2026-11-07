@@ -1,5 +1,5 @@
 /**
- * Centralized Server-Side Pricing & Product Configuration for NotchForYou.
+ * Centralized Server-Side Pricing & Product Configuration for Blobi.
  *
  * Rules:
  * - First 25 successfully paid lifetime Pro purchases: ₹99 each.

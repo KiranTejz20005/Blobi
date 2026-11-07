@@ -11,7 +11,7 @@ const CALM = { jumpEvery: 0, turn: 0.7 } as const
 /** A companion's own colour, whichever kind it is. */
 export const companionColor = (type: CompanionType) => (isPal(type) ? PAL_COLOR[type] : botAvatarPalette[type])
 
-/** One companion, drawn by the package or by NotchForYou's own pals. */
+/** One companion, drawn by the package or by Blobi's own pals. */
 export const Companion: React.FC<{ type: CompanionType; size: number; state?: PalState; interactive?: boolean; paused?: boolean }> = ({ type, size, state = 'default', interactive, paused }) =>
   isPal(type) ? (
     <Pal type={type} size={size} state={state} interactive={interactive} paused={paused} />
