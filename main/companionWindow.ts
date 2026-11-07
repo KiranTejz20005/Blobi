@@ -238,6 +238,11 @@ export function registerCompanionIpc() {
     }
   })
 
+  ipcMain.handle('companion:close', (_event, companionId = 'primary') => {
+    closeCompanionWindow(companionId)
+    return true
+  })
+
   ipcMain.handle('companion:fly-home', (_event, companionId = 'primary') => {
     closeCompanionWindow(companionId)
     for (const win of BrowserWindow.getAllWindows()) {

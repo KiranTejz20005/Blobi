@@ -1,5 +1,6 @@
 
 import { BrowserWindow, ipcMain, nativeImage } from 'electron'
+import fs from 'fs'
 import path from 'path'
 import { Worker } from 'worker_threads'
 
@@ -76,9 +77,13 @@ const request = (type: string, args?: unknown[]): Promise<unknown> => {
 }
 
 export function startSmtc() {
-  // Resolves to app/ at runtime, where the worker is copied alongside main.js.
-  // import.meta.dirname rather than __dirname: the bundle is an ES module.
-  worker = new Worker(path.join(import.meta.dirname, 'smtc-worker.js'))
+  // Resolves to app/ at runtime, where webpack emits smtc-worker.js beside main.js.
+  const workerPath = path.join(import.meta.dirname, 'smtc-worker.js')
+  if (!fs.existsSync(workerPath)) {
+    console.warn('[smtc] worker missing at', workerPath, '— rebuild main (nextron) or wait for dev compile')
+    return
+  }
+  worker = new Worker(workerPath)
 
   const push = () => {
     for (const window of BrowserWindow.getAllWindows()) window.webContents.send('smtc:now-playing', current)

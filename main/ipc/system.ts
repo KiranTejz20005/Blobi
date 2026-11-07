@@ -14,6 +14,10 @@ const CONTROLS: Record<string, () => void> = {
   wifi: () => void shell.openExternal('ms-settings:network-wifi'),
   bluetooth: () => void shell.openExternal('ms-settings:bluetooth'),
   focus: () => void shell.openExternal('ms-settings:quiethours'),
+  nearby: () => void shell.openExternal('ms-settings:network-shared'),
+  display: () => void shell.openExternal('ms-settings:display'),
+  calculator: () => execFile('calc.exe', [], { windowsHide: true }),
+  timer: () => void shell.openExternal('ms-clock:'),
 }
 
 /** Notch windows whose Glass backdrop is live. */
