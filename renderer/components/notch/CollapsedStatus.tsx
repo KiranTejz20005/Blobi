@@ -5,7 +5,6 @@ import { Ring as Gauge, Rolling } from '../ui/widgetParts'
 import { barSlot, contentReveal, easeOut, fromEdge, glide, pop, textSwap } from '../../lib/motion'
 import { AnimatedPhrase } from './AnimatedPhrase'
 import { ScrollingText } from './ScrollingText'
-import { syncedLyricLine, useLivePosition, useLyrics } from '../../hooks/useLyrics'
 import { time12 } from '../../lib/time'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
 import type { TaskStore } from '../../hooks/useTasks'
@@ -19,6 +18,14 @@ import { useNow, useNowSeconds } from '../../hooks/useNow'
 import { formatScreenTime } from '../../hooks/useScreenTime'
 import type { AgentSession } from '../../hooks/useAgents'
 import { RateLimitPill } from './RateLimitPill'
+import type { Activity } from '../../lib/liveActivity'
+import { agentRunning, type BarPeek } from '../../lib/barPeek'
+import { simpleMediaTitle } from '../../lib/mediaLabel'
+
+export type { Activity } from '../../lib/liveActivity'
+export { NO_ACTIVITY, activityActive } from '../../lib/liveActivity'
+export type { BarPeek } from '../../lib/barPeek'
+export { agentRunning, agentsActive, barPeekOptions } from '../../lib/barPeek'
 
 /** Three bars that only move while audio is playing. Held still (mid-height) under reduced motion. */
 const Pulse: React.FC = () => {
@@ -309,16 +316,12 @@ interface CollapsedStatusProps {
   agents?: AgentSession[]
   /** A recording, build or download under way: shown while it lasts. */
   activity?: Activity
+  /** Wheel-selected live activity when several run at once. */
+  barPeek?: BarPeek | null
 }
 
 /** How wide the closed notch grows while it shows agents. */
 export const AGENTS_WIDTH = 300
-
-/** A session that is running: working or waiting on you. Done and idle ones are not counted. */
-export const agentRunning = (a: AgentSession) => a.state === 'working' || a.state === 'waiting'
-
-/** Whether there is an agent worth the bar's attention. */
-export const agentsActive = (agents: AgentSession[] = []) => agents.some(agentRunning)
 
 /** The Island's privacy colours: orange for the microphone, green for the camera. */
 export const MIC = '#FF9500'
@@ -423,48 +426,90 @@ const clock = (ms: number) => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-/** Closed-bar now playing: art, scrolling title, one synced lyric line, thin progress. */
+const elapsed = (since: number, now: number) => {
+  const total = Math.max(0, Math.floor((now - since) / 1000))
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
+const SOURCE_LABEL: Record<AgentSession['source'], string> = {
+  claude: 'Claude',
+  cursor: 'Cursor',
+  codex: 'Codex',
+  antigravity: 'Antigravity',
+}
+
+/** One-line summary when the user wheels to the agents peek. */
+const AgentsPeek: React.FC<{ agents?: AgentSession[]; slot: ReturnType<typeof barSlot> }> = ({ agents, slot }) => {
+  const active = (agents ?? []).filter(agentRunning)
+  const one = active[0]
+  const label = one
+    ? `${SOURCE_LABEL[one.source]} · ${one.state === 'waiting' ? 'needs you' : one.state === 'working' ? 'working' : one.state}`
+    : `${active.length} agents`
+  return (
+    <motion.div key="agents" {...slot} className="min-w-0 flex-1">
+      <AnimatedPhrase phrase={label} className="truncate text-[12px] font-semibold text-white/85" />
+    </motion.div>
+  )
+}
+
+/** Compact activity line for wheel peek (recording / build / download). */
+const ActivityPeek: React.FC<{ peek: 'recording' | 'build' | 'download'; activity: Activity; slot: ReturnType<typeof barSlot> }> = ({
+  peek,
+  activity,
+  slot,
+}) => {
+  const now = useNowSeconds().getTime()
+  if (peek === 'recording' && activity.recording) {
+    return (
+      <motion.div key="peek-rec" {...slot} className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#FF453A]" />
+        <AnimatedPhrase phrase={`Recording · ${elapsed(activity.recording.since, now)}`} className="truncate text-[12px] font-semibold text-white/85" />
+      </motion.div>
+    )
+  }
+  if (peek === 'build' && activity.build) {
+    return (
+      <motion.div key="peek-build" {...slot} className="flex min-w-0 flex-1 items-center gap-2">
+        <Hammer size={13} className="shrink-0 text-[#0A84FF]" strokeWidth={2.4} />
+        <AnimatedPhrase phrase={formatBuildName(activity.build.name)} className="truncate text-[12px] font-semibold text-white/85" />
+      </motion.div>
+    )
+  }
+  if (peek === 'download' && activity.download) {
+    return (
+      <motion.div key="peek-dl" {...slot} className="flex min-w-0 flex-1 items-center gap-2">
+        <Download size={13} className="shrink-0 text-[#0A84FF]" strokeWidth={2.4} />
+        <AnimatedPhrase phrase={activity.download.name} className="truncate text-[12px] font-semibold text-white/85" />
+      </motion.div>
+    )
+  }
+  return null
+}
+
+/** Closed bar while music plays: one row — art + title — so it fits the 30px bar. */
 const PlayingStatus: React.FC<{ nowPlaying: NowPlaying }> = ({ nowPlaying }) => {
   const calm = useReducedMotion()
   const slot = barSlot(calm ?? false)
-  const lyrics = useLyrics(nowPlaying, true)
-  const { position, duration } = useLivePosition(nowPlaying, true)
-  const line = syncedLyricLine(lyrics?.synced ?? null, position)
-  const label = nowPlaying.title.trim() || nowPlaying.artist.trim() || 'Playing'
-  const progress = duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0
+  const label = simpleMediaTitle(nowPlaying.title, nowPlaying.artist)
 
   return (
-    <motion.div key="playing" {...slot} className="flex min-w-0 max-w-[168px] flex-col gap-0.5">
-      <div className="flex min-w-0 items-center gap-2">
-        {nowPlaying.thumbnailUrl ? (
-          <motion.img
-            layout
-            src={nowPlaying.thumbnailUrl}
-            alt=""
-            initial={{ opacity: 0, transform: 'scale(0.88)' }}
-            animate={{ opacity: 1, transform: 'scale(1)' }}
-            transition={pop}
-            className="h-[18px] w-[18px] shrink-0 rounded-[5px] object-cover ring-1 ring-white/15 shadow-sm"
-          />
-        ) : (
-          <Pulse />
-        )}
-        <ScrollingText className="t-bar-primary min-w-0 flex-1 text-[11.5px] font-semibold text-white/90" speed={24}>
-          {label}
-        </ScrollingText>
-      </div>
-      {line && (
-        <AnimatedPhrase phrase={line} className="t-bar-secondary truncate text-[10px] font-medium text-white/55" />
-      )}
-      <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/[0.08]" aria-hidden>
-        <motion.div
-          className="h-full rounded-full bg-white/45"
-          initial={false}
-          animate={{ scaleX: progress }}
-          transition={{ ease: 'linear', duration: calm ? 0 : 0.25 }}
-          style={{ transformOrigin: 'left center', width: '100%' }}
+    <motion.div key="playing" {...slot} className="flex min-w-0 flex-1 items-center gap-2">
+      {nowPlaying.thumbnailUrl ? (
+        <motion.img
+          layout
+          src={nowPlaying.thumbnailUrl}
+          alt=""
+          initial={{ opacity: 0, transform: 'scale(0.92)' }}
+          animate={{ opacity: 1, transform: 'scale(1)' }}
+          transition={pop}
+          className="h-[16px] w-[16px] shrink-0 rounded-[4px] object-cover ring-1 ring-white/12"
         />
-      </div>
+      ) : (
+        <Pulse />
+      )}
+      <ScrollingText className="t-bar-primary min-w-0 flex-1 text-[11px] font-semibold leading-none text-white/88" speed={22} pause={2.5}>
+        {label}
+      </ScrollingText>
     </motion.div>
   )
 }
@@ -475,7 +520,19 @@ const PlayingStatus: React.FC<{ nowPlaying: NowPlaying }> = ({ nowPlaying }) => 
  * One thing at a time, most urgent first: a focus session running, then
  * music (art, title, synced lyric line), then what is left to do.
  */
-const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avatar, right, screenMs, limits, privacy, battery }) => {
+const Status: React.FC<CollapsedStatusProps> = ({
+  nowPlaying,
+  timer,
+  avatar,
+  right,
+  screenMs,
+  limits,
+  privacy,
+  battery,
+  activity,
+  agents,
+  barPeek,
+}) => {
   const calm = useReducedMotion()
   const slot = barSlot(calm ?? false)
   // Music keeps the bar; a focus session beside it moves to the circle next to the notch.
@@ -490,10 +547,84 @@ const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avat
   // right, leaving the left for the contextual date indicator.
   const timeOnLeft = !idle ? false : right !== 'time'
 
+  const showPrivacyRight =
+    isPlaying && (privacy.camera || privacy.mic || (battery?.supported && !battery.charging && battery.level <= LOW_LEVEL))
+
+  const focusBlock = (
+    <motion.div key="focus" {...slot} className="flex min-w-0 flex-1 items-center gap-1.5">
+      <svg viewBox="0 0 12 12" className="h-[11px] w-[11px] shrink-0 -rotate-90">
+        <circle cx="6" cy="6" r="4.5" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
+        <motion.circle
+          cx="6"
+          cy="6"
+          r="4.5"
+          fill="none"
+          stroke={avatar && avatar !== 'photo' ? companionColor(avatar) : 'white'}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={2 * Math.PI * 4.5}
+          animate={{ strokeDashoffset: 2 * Math.PI * 4.5 * (timer.durationMs ? timer.remainingMs / timer.durationMs : 1), opacity: paused ? 0.45 : 1 }}
+          transition={{ ease: 'linear', duration: 0.3 }}
+        />
+      </svg>
+      <Rolling
+        value={clock(timer.remainingMs)}
+        className={`text-[12px] font-semibold whitespace-nowrap transition-colors ${paused ? 'text-white/45' : 'text-white/80'}`}
+      />
+      <AnimatePresence initial={false}>
+        {paused && (
+          <motion.span
+            key="paused"
+            initial={{ opacity: 0, transform: 'scale(0.92)' }}
+            animate={{ opacity: 1, transform: 'scale(1)' }}
+            exit={{ opacity: 0, transform: 'scale(0.92)' }}
+            transition={textSwap}
+            className="rounded-full bg-white/[0.08] px-1 py-0.2 text-[8.5px] font-bold text-white/50 tracking-wider"
+          >
+            PAUSED
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  )
+
+  const peekLeft = () => {
+    if (!barPeek) return null
+    switch (barPeek) {
+      case 'music':
+        return nowPlaying?.isPlaying ? <PlayingStatus nowPlaying={nowPlaying} /> : null
+      case 'focus':
+        return timer.isRunning || paused ? focusBlock : null
+      case 'agents':
+        return <AgentsPeek agents={agents} slot={slot} />
+      case 'recording':
+      case 'build':
+      case 'download':
+        return activity ? <ActivityPeek peek={barPeek} activity={activity} slot={slot} /> : null
+      default:
+        return null
+    }
+  }
+
+  if (barPeek) {
+    const left = peekLeft()
+    const musicPeek = barPeek === 'music'
+    return (
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center">
+          <AnimatePresence mode="wait">{left && <React.Fragment key={barPeek}>{left}</React.Fragment>}</AnimatePresence>
+        </div>
+        {!musicPeek && <Right right={right} screenMs={screenMs} timeOnLeft={false} limits={limits} privacy={privacy} battery={battery} />}
+        {musicPeek && showPrivacyRight && (
+          <Right right="time" screenMs={screenMs} timeOnLeft limits={[]} privacy={privacy} battery={battery} />
+        )}
+      </div>
+    )
+  }
+
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-between gap-2.5">
-      {/* Contextual left slot: active music, focus countdown, or idle date/clock */}
-      <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+      <div className={`flex min-w-0 items-center gap-2 ${isPlaying ? 'flex-1' : ''}`}>
         <AnimatePresence mode="popLayout">
           {idle && (
             <motion.div key={timeOnLeft ? 'time' : 'date'} {...slot} className="min-w-0">
@@ -502,54 +633,19 @@ const Status: React.FC<CollapsedStatusProps> = ({ nowPlaying, tasks, timer, avat
           )}
         </AnimatePresence>
 
-        <AnimatePresence mode="popLayout">
-          {focusing && (
-            <motion.div key="focus" {...slot} className="flex min-w-0 items-center gap-1.5">
-              {/* The session as a ring, the same shape as the card it came from. */}
-              <svg viewBox="0 0 12 12" className="h-[11px] w-[11px] shrink-0 -rotate-90">
-                <circle cx="6" cy="6" r="4.5" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" />
-                <motion.circle
-                  cx="6"
-                  cy="6"
-                  r="4.5"
-                  fill="none"
-                  stroke={avatar && avatar !== 'photo' ? companionColor(avatar) : 'white'}
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeDasharray={2 * Math.PI * 4.5}
-                  animate={{ strokeDashoffset: 2 * Math.PI * 4.5 * (timer.durationMs ? timer.remainingMs / timer.durationMs : 1), opacity: paused ? 0.45 : 1 }}
-                  transition={{ ease: 'linear', duration: 0.3 }}
-                />
-              </svg>
-              <Rolling
-                value={clock(timer.remainingMs)}
-                className={`text-[12px] font-semibold whitespace-nowrap transition-colors ${paused ? 'text-white/45' : 'text-white/80'}`}
-              />
-              <AnimatePresence initial={false}>
-                {paused && (
-                  <motion.span
-                    key="paused"
-                    initial={{ opacity: 0, transform: 'scale(0.92)' }}
-                    animate={{ opacity: 1, transform: 'scale(1)' }}
-                    exit={{ opacity: 0, transform: 'scale(0.92)' }}
-                    transition={textSwap}
-                    className="rounded-full bg-white/[0.08] px-1 py-0.2 text-[8.5px] font-bold text-white/50 tracking-wider"
-                  >
-                    PAUSED
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <AnimatePresence mode="popLayout">{focusing && focusBlock}</AnimatePresence>
 
         <AnimatePresence mode="popLayout">
           {isPlaying && nowPlaying && <PlayingStatus nowPlaying={nowPlaying} />}
         </AnimatePresence>
       </div>
 
-      {/* Persistent right slot: selected metric (Time/AI/Screen) + low battery + privacy dots */}
-      <Right right={right} screenMs={screenMs} timeOnLeft={timeOnLeft} limits={limits} privacy={privacy} battery={battery} />
+      {!isPlaying && (
+        <Right right={right} screenMs={screenMs} timeOnLeft={timeOnLeft} limits={limits} privacy={privacy} battery={battery} />
+      )}
+      {showPrivacyRight && (
+        <Right right="time" screenMs={screenMs} timeOnLeft limits={[]} privacy={privacy} battery={battery} />
+      )}
     </div>
   )
 }
@@ -622,28 +718,12 @@ export const splitLive = (p: { nowPlaying: NowPlaying | null; timer: Timer; agen
   return p.timer.finished && !p.timer.isRunning ? { ...split, side: 'focus' as LiveKind } : split
 }
 
-/** Things that stay on the bar for as long as they last, unlike a moment. */
-export interface Activity {
-  /** A screen recorder is running: its name and when it was first seen. */
-  recording: { app: string; since: number } | null
-  build: { name: string; since: number } | null
-  /** A download in progress: its name and the bytes so far. */
-  download: { name: string; bytes: number } | null
-}
-
-export const NO_ACTIVITY: Activity = { recording: null, build: null, download: null }
-export const activityActive = (a?: Activity) => Boolean(a && (a.recording || a.build || a.download))
-
 /** The closed notch's size while it shows a notification: two lines, like the Island's banner. */
 export const NOTIFICATION_WIDTH = 380
 export const NOTIFICATION_HEIGHT = 64
 /** Closed pill when showing compact now playing (title + lyric). */
-export const PLAYING_WIDTH = 280
-
-const elapsed = (since: number, now: number) => {
-  const total = Math.max(0, Math.floor((now - since) / 1000))
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
+/** Wide enough for art + scrolling title only (no clock on the right). */
+export const PLAYING_WIDTH = 248
 
 const megabytes = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(0.1, bytes / 1e6).toFixed(1)} MB`)
 
