@@ -4,8 +4,8 @@
 
 export const PIPE_PATH =
   process.platform === 'win32'
-    ? '\\\\.\\pipe\\notchforyou'
-    : '/tmp/notchforyou.sock'
+    ? '\\\\.\\pipe\\blobi'
+    : '/tmp/blobi.sock'
 
 export interface PipeAgentResponder {
   reply: (body: object) => void
@@ -41,7 +41,7 @@ export function handlePipeMessage(
       socket.write(
         JSON.stringify({
           status: 'ok',
-          service: 'notchforyou-pipe',
+          service: 'blobi-pipe',
           pipe: PIPE_PATH,
           version: '1.0.6',
         }) + '\n',

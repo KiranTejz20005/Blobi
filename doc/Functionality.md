@@ -1,4 +1,4 @@
-# NotchForYou — functionality
+# Blobi — functionality
 
 Every feature, built or planned. Status marks what exists today, not what is intended.
 
@@ -80,7 +80,7 @@ All of these are settings, not hardcoded behaviour.
 - [x] **Hide in fullscreen** — hides during true fullscreen (F11, a video's fullscreen button, games) on that monitor only. A maximized window never counts.
 - [x] **Hide in screenshots** — off by default; leaves the notch out of screenshots, recordings and screen sharing (Windows' capture exclusion, the same one Glass uses).
 - [x] **Shrink over browsers** — off by default. While Chrome, Edge, Firefox, Brave, Opera or Vivaldi is in front, the closed notch shrinks to a 6px sliver so tabs stay visible; hovering it opens the full notch.
-- [x] **Close** — a power button right of the lock on the dock quits NotchForYou until it is opened again from the Start menu.
+- [x] **Close** — a power button right of the lock on the dock quits Blobi until it is opened again from the Start menu.
 - [x] **Settings panel**: laid out like System Settings: four sections (Notch: home cards / closed notch; Companion; Layout: tabs / apps bar; General: appearance / system), one section at a time as grouped rows: a plain label and one control, with a short note only where the label alone would not say it. New installs open Home on the companion (Clock), Now playing and AI usage. A side taken by the dock or the apps bar is greyed out for the other.
 - [ ] **Keyboard shortcut to open** — the notch is hover-only otherwise, so there
   is no way to reach it without the mouse.

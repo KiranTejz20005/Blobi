@@ -15,8 +15,10 @@ import { startScreenshotWatch, stopScreenshotWatch } from './ipc/screenshots'
 import { notchWindows, setupNotchWindows } from './display'
 import { applyContentProtection } from './ipc/system'
 import { startUpdater } from './updater'
-import { checkAndApplyFullscreenState, isTucked, stopFullscreenWatch } from './fullscreen'
+import { checkAndApplyFullscreenState, isTucked, shouldReserveWindowChrome, stopFullscreenWatch } from './fullscreen'
+import { applyNotchVisibility, isNotchHidden, setNotchHidden, toggleNotchHidden } from './notchVisibility'
 import { applyShortcut, stopShortcut } from './shortcut'
+import { createTray, destroyTray } from './tray'
 import { applyTextScale, startTextScale, stopTextScale } from './textScale'
 import { registerSettingsWindowIpc } from './settingsWindow'
 import { registerCompanionIpc } from './companionWindow'
@@ -57,7 +59,7 @@ const createNotchWindow = (bounds: Rect) => {
   const window = new BrowserWindow({
     ...bounds,
     // The fullscreen watcher (fullscreen.ts) knows its own window by this title.
-    title: 'NotchForYou',
+    title: 'Blobi',
     transparent: true,
     hasShadow: false,
     frame: false,
@@ -188,6 +190,14 @@ app.whenReady().then(() => {
 
   // A notch that just loaded asks whether it starts tucked behind a browser.
   ipcMain.handle('notch:tucked', (event) => isTucked(BrowserWindow.fromWebContents(event.sender)?.id ?? -1))
+  ipcMain.handle('notch:reserve-chrome', (event) => shouldReserveWindowChrome(BrowserWindow.fromWebContents(event.sender)?.id ?? -1))
+
+  ipcMain.handle('notch:get-hidden', () => isNotchHidden())
+  ipcMain.handle('notch:set-hidden', (_event, hidden: unknown) => {
+    if (typeof hidden === 'boolean') setNotchHidden(hidden)
+    return isNotchHidden()
+  })
+  ipcMain.handle('notch:toggle-hidden', () => toggleNotchHidden())
 
   ipcMain.on('notch:playback_session', (_event, session: any) => {
     for (const window of BrowserWindow.getAllWindows()) window.webContents.send('notch:playback_session', session)
@@ -218,6 +228,8 @@ app.whenReady().then(() => {
     getAgentSessionsSnapshot,
   })
   setupNotchWindows(createNotchWindow, STRIP_HEIGHT)
+  createTray()
+  applyNotchVisibility()
   applyShortcut()
   startTextScale()
   screen.on('display-metrics-changed', applyTextScale)
@@ -239,6 +251,7 @@ app.on('window-all-closed', () => {
   stopScreenshotWatch()
   stopFullscreenWatch()
   stopShortcut()
+  destroyTray()
   stopNamedPipeServer()
   stopPhoneRemoteServer()
   stopTextScale()

@@ -1781,7 +1781,7 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
 
     <!-- Agent Sessions List -->
     <main class="container" id="sessions">
-      <div class="empty-state">Connecting to NotchForYou on your PC…</div>
+      <div class="empty-state">Connecting to Blobi on your PC…</div>
     </main>
   </section>
 
@@ -2694,7 +2694,7 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
   <div class="card">
     <div style="font-size: 38px; margin-bottom: 12px;">🔒</div>
     <h2>Pairing Required</h2>
-    <p>Scan the pairing QR code from NotchForYou on your PC or enter the pairing token below.</p>
+    <p>Scan the pairing QR code from Blobi on your PC or enter the pairing token below.</p>
     <input type="text" id="manualToken" placeholder="Paste token here…" />
     <button onclick="location.href = '/?token=' + encodeURIComponent(document.getElementById('manualToken').value.trim())">Connect to PC</button>
   </div>

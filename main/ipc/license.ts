@@ -1,5 +1,5 @@
 /**
- * License IPC Handlers for NotchForYou.
+ * License IPC Handlers for Blobi.
  * Exposes license status, purchase initiation, auth, and device management to the renderer.
  */
 

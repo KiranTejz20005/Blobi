@@ -22,7 +22,7 @@ Meaningful changes made during V1 hardening. Newest first.
 
 ### Fixed
 - **Release CI:** timezone-stable sun test; `postinstall` for native modules; NSIS-only publish (Store `.appx` stays local/Partner Center).
-- **GitHub Releases:** tag push now produces `NotchForYou Setup *.exe` and `latest.yml`.
+- **GitHub Releases:** tag push now produces `Blobi Setup *.exe` and `latest.yml`.
 
 ### Version
 - Bumped `package.json` to `1.1.1`.

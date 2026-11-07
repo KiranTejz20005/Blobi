@@ -45,7 +45,7 @@ const cache = new Map<string, { at: number; weather: Weather }>()
 
 const getJson = async (url: string) => {
   // MET Norway refuses requests that do not say who is asking.
-  const headers = { 'User-Agent': `NotchForYou/${app.getVersion()} github.com/KiranTejz20005/NotchForYou` }
+  const headers = { 'User-Agent': `Blobi/${app.getVersion()} github.com/KiranTejz20005/NotchForYou` }
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.json() as Promise<any>

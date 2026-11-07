@@ -1,6 +1,6 @@
 /**
- * Simulation helper for NotchForYou.
- * Sends simulated agent events to the local NotchForYou agent server (port 47821).
+ * Simulation helper for Blobi.
+ * Sends simulated agent events to the local Blobi agent server (port 47821).
  *
  * Usage:
  *   node scripts/simulate-agent.cjs
@@ -40,7 +40,7 @@ function sendHook(payload) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
-  console.log('🤖 NotchForYou Agent Simulation Tool');
+  console.log('🤖 Blobi Agent Simulation Tool');
   console.log(`Connecting to local hook server at http://127.0.0.1:${PORT}/hook ...`);
 
   try {
@@ -112,8 +112,8 @@ async function main() {
     console.log('🎉 Simulation complete! Agent chat transcript contains full history.');
   } catch (err) {
     if (err.code === 'ECONNREFUSED') {
-      console.error('\n❌ Could not connect to NotchForYou on port 47821.');
-      console.error('Make sure NotchForYou is running first (`npm run dev`)!');
+      console.error('\n❌ Could not connect to Blobi on port 47821.');
+      console.error('Make sure Blobi is running first (`npm run dev`)!');
     } else {
       console.error('\n❌ Error during simulation:', err.message);
     }

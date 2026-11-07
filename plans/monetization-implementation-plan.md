@@ -1,7 +1,7 @@
-# NotchForYou Payments, Licensing & Monetization — Implementation Plan
+# Blobi Payments, Licensing & Monetization — Implementation Plan
 
 ## 1. Executive Summary & Architecture Overview
-This plan defines the end-to-end architecture and implementation for NotchForYou's monetization and licensing system:
+This plan defines the end-to-end architecture and implementation for Blobi's monetization and licensing system:
 - **Merchant of Record & Payments**: Dodo Payments (hosted checkout sessions, HMAC-verified webhooks, refunds, disputes).
 - **Database & Auth**: Supabase PostgreSQL with strict Row Level Security (RLS), atomic RPC early-bird reservation, and Supabase Auth.
 - **Pricing Strategy**: Early access (first 25 successful purchases at ₹99, thereafter ₹399 lifetime Pro) enforced server-side.
@@ -15,7 +15,7 @@ This plan defines the end-to-end architecture and implementation for NotchForYou
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│                             NotchForYou Monetization                             │
+│                             Blobi Monetization                             │
 ├────────────────────────────────────────┬─────────────────────────────────────────┤
 │             Web & Backend              │             Windows Desktop             │
 │            (Next.js + Node)            │           (Electron + Nextron)          │

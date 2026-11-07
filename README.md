@@ -203,7 +203,7 @@ npm test
 
 ## Get Blobi
 
-**Windows 10/11:** download the latest installer from **[GitHub Releases](https://github.com/KiranTejz20005/NotchForYou/releases/latest)** (`NotchForYou Setup *.exe`).
+**Windows 10/11:** download the latest installer from **[GitHub Releases](https://github.com/KiranTejz20005/NotchForYou/releases/latest)** (`Blobi Setup *.exe`).
 
 Open-source builds from **v1.1.0** include all in-app features locally with no Pro license check. Releases are published when a semver tag (for example `1.1.0`) is pushed; see `.github/workflows/release.yml`.
 

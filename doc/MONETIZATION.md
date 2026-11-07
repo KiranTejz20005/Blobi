@@ -1,8 +1,8 @@
-# NotchForYou: Monetization, Licensing & Payments Guide
+# Blobi: Monetization, Licensing & Payments Guide
 
 ## 1. Architecture Overview
 
-NotchForYou employs a hybrid Merchant-of-Record (MoR) and native app store monetization architecture designed for secure Windows desktop licensing, high concurrency early-bird allocation, and macOS/iOS-inspired user experience.
+Blobi employs a hybrid Merchant-of-Record (MoR) and native app store monetization architecture designed for secure Windows desktop licensing, high concurrency early-bird allocation, and macOS/iOS-inspired user experience.
 
 ```
                               ┌──────────────────────────────────────────────┐
@@ -28,7 +28,7 @@ NotchForYou employs a hybrid Merchant-of-Record (MoR) and native app store monet
                                                      │ Authenticated Entitlement API + HMAC Tokens
                                                      ▼
         ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-        │                            NotchForYou Windows Desktop App                               │
+        │                            Blobi Windows Desktop App                               │
         │  • Provider Abstraction: DodoPurchaseProvider & MicrosoftStorePurchaseProvider           │
         │  • Windows DPAPI (safeStorage) Hardware-Bound Encrypted Local Cache                      │
         │  • 7-Day Conservative Offline Grace Period with Periodic Revalidation                    │
@@ -58,7 +58,7 @@ To guarantee that exactly 25 users can purchase at ₹99 even under simultaneous
 
 ## 3. Dodo Payments Integration
 
-NotchForYou uses **Dodo Payments** as the Merchant of Record (MoR), handling international compliance, tax invoicing, fraud screening, and local payment methods (UPI, Cards, NetBanking).
+Blobi uses **Dodo Payments** as the Merchant of Record (MoR), handling international compliance, tax invoicing, fraud screening, and local payment methods (UPI, Cards, NetBanking).
 
 ### Payment Flow
 1. **Server-Created Checkout**: User signs in on the website and clicks "Claim Early Bird" or "Upgrade to Pro". The client sends `POST /api/checkout`. Client-supplied prices or product IDs are **never trusted**.
@@ -123,7 +123,7 @@ The Windows Desktop settings panel includes a dedicated **Account & Pro** sectio
 ### Store Policy Compliance
 Microsoft Store policy distinguishes non-game PC applications and allows flexible monetization models:
 - Desktop distribution is built as AppX / MSIX via `electron-builder.yml`.
-- NotchForYou features a provider abstraction (`PurchaseProvider` interface):
+- Blobi features a provider abstraction (`PurchaseProvider` interface):
   - `DodoPurchaseProvider`: Used in website direct download builds. Directs user to the hosted checkout.
   - `MicrosoftStorePurchaseProvider`: Used in Microsoft Store packages (`process.windowsStore === true`). Leverages native Windows Store APIs and server-side verification (`/api/store/verify`).
 - Store purchases provision an independent `microsoft_store` entitlement source, ensuring Dodo refunds do not accidentally revoke Store purchases and vice versa.
@@ -190,8 +190,8 @@ npm test
 
 - [ ] **Supabase**: Run `supabase/migrations/20261102_monetization_schema.sql` in the Supabase SQL Editor.
 - [ ] **Dodo Dashboard**:
-  - Create standard product: *NotchForYou Lifetime Pro* (₹399).
-  - Create early-bird product: *NotchForYou Lifetime Pro Early Bird* (₹99).
+  - Create standard product: *Blobi Lifetime Pro* (₹399).
+  - Create early-bird product: *Blobi Lifetime Pro Early Bird* (₹99).
   - Add Webhook URL: `https://your-domain.com/api/webhooks/dodo`.
   - Subscribe to events: `payment.succeeded`, `payment.failed`, `refund.succeeded`, `dispute.opened`.
   - Copy Webhook Signing Secret to `DODO_PAYMENTS_WEBHOOK_SECRET`.

@@ -7,9 +7,20 @@ let watcherProcess: ChildProcess | null = null
 let lastRawResult = ''
 /** Per notch window id: whether it is tucked up out of a browser's way. */
 const tucked = new Map<number, boolean>()
+/** Per notch window id: inset menu-bar icons from the right (browser / IDE title-bar buttons). */
+const reserveChrome = new Map<number, boolean>()
 
 /** Browsers, by process name: their tabs and address bar sit right under the notch. */
 const BROWSERS = new Set(['chrome', 'msedge', 'firefox', 'brave', 'opera', 'vivaldi'])
+/** Apps whose title-bar controls sit under our top-right menu strip (browsers + common IDEs). */
+const RESERVE_RIGHT_CHROME = new Set([
+  ...BROWSERS,
+  'cursor',
+  'code',
+  'electron',
+  'windowsterminal',
+  'applicationframehost',
+])
 
 const SCRIPT = (parentPid: number) => `
 $code = @"
@@ -61,7 +72,7 @@ public class FullscreenCheck {
     public const uint MONITOR_DEFAULTTONEAREST = 2;
 
     // "fullscreen,monitorLeft,monitorTop,monitorRight,monitorBottom,exe" for
-    // the foreground window, or "self" when it is NotchForYou (keep the state).
+    // the foreground window, or "self" when it is Blobi (keep the state).
     public static string Foreground() {
         IntPtr hwnd = GetForegroundWindow();
         if (hwnd == IntPtr.Zero) return "0,0,0,0,0,";
@@ -74,7 +85,7 @@ public class FullscreenCheck {
         StringBuilder title = new StringBuilder(256);
         GetWindowText(hwnd, title, 256);
         string winTitle = title.ToString();
-        if (winTitle == "NotchForYou" || winTitle.StartsWith("NotchForYou")) return "self";
+        if (winTitle == "Blobi" || winTitle.StartsWith("Blobi") || winTitle == "NotchForYou" || winTitle.StartsWith("NotchForYou")) return "self";
 
         IntPtr hMonitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         MONITORINFO mi = new MONITORINFO();
@@ -165,7 +176,8 @@ export function stopFullscreenWatch() {
  *  its PowerShell costs ~80 MB, not worth keeping for nothing. */
 export function checkAndApplyFullscreenState() {
   const settings = (readStore().settings ?? {}) as Record<string, unknown>
-  if (settings.hideOnFullscreen === false && settings.tuckForBrowsers !== true) {
+  const avoidControls = settings.menuBarAvoidControls !== false
+  if (settings.hideOnFullscreen === false && settings.tuckForBrowsers !== true && !avoidControls) {
     stopFullscreenWatch()
     lastRawResult = ''
     // Nothing in front on any monitor: every notch shown and untucked.
@@ -179,8 +191,11 @@ export function checkAndApplyFullscreenState() {
 /** Whether this notch is tucked right now, for a renderer that just loaded. */
 export const isTucked = (windowId: number) => tucked.get(windowId) ?? false
 
+/** Whether the menu bar should inset from the right edge (browser / IDE window controls). */
+export const shouldReserveWindowChrome = (windowId: number) => reserveChrome.get(windowId) ?? false
+
 function handleFullscreenChange(rawResult: string) {
-  // NotchForYou itself in front (being hovered or clicked): leave everything as it was.
+  // Blobi itself in front (being hovered or clicked): leave everything as it was.
   if (rawResult === 'self') return
   const [flag, l, t, r, b, exe = ''] = rawResult.split(',')
   const monitor = [l, t, r, b].map(Number)
@@ -210,6 +225,13 @@ function handleFullscreenChange(rawResult: string) {
     if (isTucked(window.id) !== tuck) {
       tucked.set(window.id, tuck)
       window.webContents.send('notch:tucked', tuck)
+    }
+
+    const avoidControls = settings.menuBarAvoidControls !== false
+    const reserve = avoidControls && onDisplay && !hide && RESERVE_RIGHT_CHROME.has(exe.toLowerCase())
+    if (shouldReserveWindowChrome(window.id) !== reserve) {
+      reserveChrome.set(window.id, reserve)
+      window.webContents.send('notch:reserve-chrome', reserve)
     }
   }
 }

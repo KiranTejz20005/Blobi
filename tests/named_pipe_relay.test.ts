@@ -5,9 +5,9 @@ import { PIPE_PATH, handlePipeMessage, configurePipeHandlers } from '../shared/p
 describe('Universal Named Pipe Hook Relay Suite', () => {
   it('1. verifies pipe path configuration for platform', () => {
     if (process.platform === 'win32') {
-      assert.strictEqual(PIPE_PATH, '\\\\.\\pipe\\notchforyou')
+      assert.strictEqual(PIPE_PATH, '\\\\.\\pipe\\blobi')
     } else {
-      assert.strictEqual(PIPE_PATH, '/tmp/notchforyou.sock')
+      assert.strictEqual(PIPE_PATH, '/tmp/blobi.sock')
     }
   })
 
@@ -24,7 +24,7 @@ describe('Universal Named Pipe Hook Relay Suite', () => {
     const reply = JSON.parse(written.trim())
 
     assert.strictEqual(reply.status, 'ok')
-    assert.strictEqual(reply.service, 'notchforyou-pipe')
+    assert.strictEqual(reply.service, 'blobi-pipe')
     assert.strictEqual(reply.version, '1.0.6')
   })
 

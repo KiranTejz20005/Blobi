@@ -462,7 +462,7 @@ const write = (settings: Record<string, any>) => {
   const file = settingsPath()
   mkdirSync(dirname(file), { recursive: true })
   // The user's own file: keep a copy of what was there before the first change.
-  if (existsSync(file) && !existsSync(`${file}.notchforyou.bak`)) copyFileSync(file, `${file}.notchforyou.bak`)
+  if (existsSync(file) && !existsSync(`${file}.blobi.bak`)) copyFileSync(file, `${file}.blobi.bak`)
   writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`)
 }
 
@@ -483,7 +483,7 @@ const readCursor = (): Record<string, any> => {
 const writeCursor = (config: Record<string, any>) => {
   const file = cursorFile()
   mkdirSync(dirname(file), { recursive: true })
-  if (existsSync(file) && !existsSync(`${file}.notchforyou.bak`)) copyFileSync(file, `${file}.notchforyou.bak`)
+  if (existsSync(file) && !existsSync(`${file}.blobi.bak`)) copyFileSync(file, `${file}.blobi.bak`)
   writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`)
 }
 

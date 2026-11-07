@@ -1,5 +1,5 @@
 /**
- * NotchForYou Theme System
+ * Blobi Theme System
  * Supports Catppuccin (Mocha, Macchiato, Latte), Tokyo Night, Nord, Dracula, Rosé Pine, and Apple Dark.
  */
 

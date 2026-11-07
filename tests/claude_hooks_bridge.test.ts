@@ -74,7 +74,7 @@ describe('Claude Code Hooks & Bridge Protocol Suite', () => {
         hookEventName: 'PermissionRequest',
         decision: {
           behavior: 'deny',
-          message: 'Denied from NotchForYou',
+          message: 'Denied from Blobi',
         },
       },
     })

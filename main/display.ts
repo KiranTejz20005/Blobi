@@ -1,4 +1,5 @@
 import { screen, BrowserWindow, Display } from 'electron'
+import { applyNotchVisibility } from './notchVisibility'
 import { readStore } from './store'
 
 export interface DisplayInfo {
@@ -80,6 +81,7 @@ export function syncNotchWindows() {
 
   for (const win of spare) win.destroy()
 
+  applyNotchVisibility()
   notifyDisplaysChanged()
 }
 

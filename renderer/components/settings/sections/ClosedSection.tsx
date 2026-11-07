@@ -25,6 +25,24 @@ export const ClosedSection: React.FC<{ ctx: SettingsCtx }> = ({ ctx }) => {
             <Row id="catch-screenshots" title="Open on screenshot">
               <Switch label="Catch screenshots" on={settings.catchScreenshots ?? true} onChange={(v) => set('catchScreenshots', v)} />
             </Row>
+            <Row id="clipboard-history" title="Clipboard history" detail="Stored in memory only while Blobi runs">
+              <Switch label="Remember copies" on={settings.clipboardHistoryEnabled ?? true} onChange={(v) => set('clipboardHistoryEnabled', v)} />
+            </Row>
+            {(settings.clipboardHistoryEnabled ?? true) && (
+              <Row id="clipboard-retention" title="History size">
+                <Segmented
+                  id="clipboard-max"
+                  options={[
+                    { id: '10', label: '10' },
+                    { id: '15', label: '15' },
+                    { id: '25', label: '25' },
+                    { id: '40', label: '40' },
+                  ] as const}
+                  value={String(settings.clipboardHistoryMax ?? 15)}
+                  onChange={(v) => set('clipboardHistoryMax', Number(v))}
+                />
+              </Row>
+            )}
           </Group>
         </>
   )

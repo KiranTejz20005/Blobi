@@ -129,7 +129,7 @@ export function registerGitHubIpc() {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
-          'User-Agent': 'NotchForYou-Desktop',
+          'User-Agent': 'Blobi-Desktop',
         },
         body: JSON.stringify({ query }),
       })
@@ -237,7 +237,7 @@ export function registerGitHubIpc() {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
-          'User-Agent': 'NotchForYou-Desktop',
+          'User-Agent': 'Blobi-Desktop',
         },
         body: JSON.stringify({ query }),
       })

@@ -1,5 +1,5 @@
 appId: com.devezio.desknotch
-productName: NotchForYou
+productName: Blobi
 copyright: Copyright © 2026 Devezio.tech
 compression: maximum
 electronLanguages:
@@ -29,12 +29,13 @@ publish:
   # Your releases are tagged 0.2.0, not v0.2.0; keep new ones the same.
   vPrefixedTagName: false
 win:
-  # nsis: the GitHub download (self-updating). appx: the Microsoft Store
-  # package, uploaded to Partner Center, where Microsoft signs it.
+  # Default / local `nextron build --win`: NSIS only (GitHub-style installer).
+  # Store AppX: `electron-builder.store.yml`. Release CI: `electron-builder.release.yml`
+  # (standalone — do not merge targets via `extends`, arrays are concatenated).
   target:
     - nsis
-    - appx
   icon: resources/icon.ico
+artifactName: ${productName}-Setup-${version}.${ext}
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -51,8 +52,8 @@ appx:
   identityName: Devezio.NotchForYou
   publisher: CN=F35F3C2B-A4E0-4061-BA7F-5EB9B3EE1446
   publisherDisplayName: Devezio
-  applicationId: NotchForYou
-  displayName: NotchForYou
+  applicationId: Blobi
+  displayName: Blobi
   backgroundColor: "#111113"
   languages:
     - en-US

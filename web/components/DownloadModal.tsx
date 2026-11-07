@@ -12,15 +12,20 @@ interface DownloadModalProps {
 export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose }) => {
   const [downloadStarted, setDownloadStarted] = useState(false);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     setDownloadStarted(true);
-    // Real downloadable setup file trigger
-    const link = document.createElement('a');
-    link.href = '/assets/aistudio/Glossy_Blue_Blob_Notch_Mascot_213428ad.png'; // safe binary asset trigger
-    link.setAttribute('download', 'Blobi-Setup-v1.0.exe');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    try {
+      const res = await fetch('https://api.github.com/repos/KiranTejz20005/NotchForYou/releases/latest');
+      if (!res.ok) throw new Error(`GitHub releases ${res.status}`);
+      const data = (await res.json()) as { assets?: Array<{ name: string; browser_download_url: string }> };
+      const asset =
+        data.assets?.find((a) => /\.exe$/i.test(a.name) && /setup/i.test(a.name)) ??
+        data.assets?.find((a) => /\.exe$/i.test(a.name));
+      if (!asset?.browser_download_url) throw new Error('No Setup .exe on latest release');
+      window.location.assign(asset.browser_download_url);
+    } catch {
+      window.open('https://github.com/KiranTejz20005/NotchForYou/releases/latest', '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -85,7 +90,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                   <div className="text-[10.5px] font-bold uppercase tracking-wider text-blue-800">Installation Onboarding</div>
                   <div className="text-xs text-blue-950 flex items-start gap-2">
                     <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
-                    <span>Launch <strong>Blobi-Setup-v1.0.exe</strong> from downloads.</span>
+                    <span>Launch the <strong>Blobi-Setup-*.exe</strong> installer from downloads.</span>
                   </div>
                   <div className="text-xs text-blue-950 flex items-start gap-2">
                     <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
@@ -97,7 +102,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                   </div>
                 </div>
                 <p className="text-xs text-blue-800 leading-relaxed mt-2">
-                  Your installer (<strong>Blobi-Setup-v1.0.exe</strong>) has started downloading. Run the setup file to install the floating Dynamic Island on Windows 10 or 11.
+                  Your installer has started downloading from GitHub Releases. Run the Setup .exe to install the floating Dynamic Island on Windows 10 or 11.
                 </p>
               </motion.div>
             ) : (
@@ -107,7 +112,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                   Windows 10 or Windows 11 (64-bit)
                 </span>
                 <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  v1.0 Ready
+                  Latest release
                 </span>
               </div>
             )}

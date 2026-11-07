@@ -22,7 +22,7 @@ export function openSettingsWindow(port?: string) {
     minWidth: 760,
     minHeight: 560,
     center: true,
-    title: 'NotchForYou Settings',
+    title: 'Blobi Settings',
     backgroundColor: '#0c0c0e',
     show: false,
     autoHideMenuBar: true,

@@ -21,9 +21,22 @@ export const CHROME_Y = BAR_OPEN + PAD_TOP + PAD
 
 /** How far past its edge the pointer may drift before the notch lets go. */
 const LEAVE_MARGIN = 48
+/** Extra slack while open: shell rect ignores absolute dock/tray; path to the rail
+ *  needs more room before cursor-leave counts as gone. */
+const LEAVE_MARGIN_OPEN_EXTRA = 80
+/** Invisible band under the screen top while open (menu strip ↔ shell). Included in
+ *  both distance() and notch:bounds so main does not click-through mid-path. */
+const TOP_HOVER_BRIDGE_PX = 48
+/** Band under the shell while open (panel ↔ Home/Widgets/Lock rail). Same: must be
+ *  in notch:bounds or the window ignores mouse in the gap and mouseleave collapses us. */
+const DOCK_APPROACH_BRIDGE_PX = 160
+/** Side band when the dock hangs left/right. */
+const SIDE_APPROACH_BRIDGE_PX = 96
 /** Past the margin but not moving (a quick flick away, then stillness): how
  *  long before the notch lets go anyway. */
-const AWAY_STILL_MS = 700
+const AWAY_STILL_MS = 900
+/** While open, require this far past the leave margin before an immediate flick-close. */
+const FLICK_CLOSE_EXTRA_OPEN = 64
 
 /**
  * Motion animates numbers, not custom properties, so the notch radius cannot
@@ -79,6 +92,8 @@ interface NotchChassisProps {
   tucked?: boolean
   /** How big the dock's buttons and icons are, 1 = default. Its labels keep their size. */
   dockScale?: number
+  /** Scroll wheel on the closed bar (e.g. cycle live activities). */
+  onClosedWheel?: (event: React.WheelEvent) => void
   className?: string
   /** Material / theme appearance of the notch shell. */
   notchStyle?: NotchStyle
@@ -152,9 +167,9 @@ const Ear: React.FC<{ side: 'left' | 'right'; notchStyle: NotchStyle }> = ({ sid
   )
 }
 
-/** Closes NotchForYou until it is opened again from the Start menu. */
+/** Closes Blobi until it is opened again from the Start menu. */
 const QuitButton: React.FC = () => (
-  <RailButton label="Close NotchForYou" onClick={() => window.bridge?.send('app:quit')}>
+  <RailButton label="Close Blobi" onClick={() => window.bridge?.send('app:quit')}>
     <PowerIcon />
   </RailButton>
 )
@@ -185,6 +200,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   closeKey = 0,
   tucked = false,
   dockScale = 1,
+  onClosedWheel,
   className = '',
   notchStyle = 'black',
 }) => {
@@ -286,11 +302,16 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     setIsHovered(over)
   }
 
-  /** Everything that belongs to the notch: itself, the dock, the apps tray, and
-   *  any popover marked `data-notch-part` (the favourites picker). */
+  /** Everything that belongs to the notch: itself, the dock, the apps tray,
+   *  approach bridges (dead zones between shell and chrome), and any popover
+   *  marked `data-notch-part`. Bridges are also sent in notch:bounds so main
+   *  keeps the window interactive while the pointer crosses those gaps. */
   const parts = () =>
     [
       shellRef.current,
+      isOpen ? stripBridgeRef.current : null,
+      isOpen && dockSide === 'bottom' ? dockApproachBridgeRef.current : null,
+      isOpen && (dockSide === 'left' || dockSide === 'right') ? sideApproachBridgeRef.current : null,
       railBottomRef.current,
       railLeftRef.current,
       railRightRef.current,
@@ -301,14 +322,16 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       satellitesRight && !isOpen ? satelliteRightRef.current : null,
       ...Array.from(document.querySelectorAll<HTMLElement>('[data-notch-part]')),
     ].filter((el): el is HTMLElement => Boolean(el))
-  const distance = (x: number, y: number) =>
-    Math.min(
-      ...parts()
-        .map((el) => {
-          const r = el.getBoundingClientRect()
-          return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
-        }),
+  const distance = (x: number, y: number) => {
+    const list = parts()
+    if (list.length === 0) return Number.POSITIVE_INFINITY
+    return Math.min(
+      ...list.map((el) => {
+        const r = el.getBoundingClientRect()
+        return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom))
+      }),
     )
+  }
   // Asked to fold away: let go of the hover. The pointer has to leave and
   // come back to open it again, so it does not spring straight back open.
   useEffect(() => {
@@ -321,7 +344,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
   // and a quick exit could beat the mouseleave: it never came, and the notch
   // stayed open. So while hovered, the pointer's position from the main
   // process (sent whenever it moves) decides, by intent rather than the edge:
-  // - within LEAVE_MARGIN of the notch, the dock or the tray: stay;
+  // - within LEAVE_MARGIN (+ slack while open) of the notch, the dock or the tray: stay;
   // - past it and still heading away: close;
   // - past it and then still (a flick away): close after AWAY_STILL_MS;
   // - heading back: stay. The notch also changes size under a still pointer
@@ -344,18 +367,26 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       if (prev) speed = speed * 0.5 + (Math.hypot(x - prev.x, y - prev.y) / Math.max(1, now - prev.t)) * 0.5
       prev = { x, y, t: now }
       const d = distance(x, y)
-      if (d <= LEAVE_MARGIN) {
+      const margin = isOpen ? LEAVE_MARGIN + LEAVE_MARGIN_OPEN_EXTRA : LEAVE_MARGIN
+      if (d <= margin) {
         clearTimeout(away)
         away = undefined
       } else if (away && d > last) {
         // Out past the margin before, and further now: going.
-        close(speed > FLICK_SPEED)
+        // While open, skip immediate flick-close until clearly far from chrome —
+        // diagonal moves to the dock briefly look like "leaving".
+        if (isOpen && d < margin + FLICK_CLOSE_EXTRA_OPEN) {
+          clearTimeout(away)
+          away = setTimeout(() => close(false), AWAY_STILL_MS)
+        } else {
+          close(speed > FLICK_SPEED)
+        }
       } else if (!away) {
-        away = setTimeout(close, AWAY_STILL_MS)
+        away = setTimeout(() => close(false), AWAY_STILL_MS)
       } else if (d < last) {
         // Coming back: give it a fresh beat.
         clearTimeout(away)
-        away = setTimeout(close, AWAY_STILL_MS)
+        away = setTimeout(() => close(false), AWAY_STILL_MS)
       }
       last = d
     })
@@ -363,15 +394,30 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       unsubscribe?.()
       clearTimeout(away)
     }
-  }, [isHovered])
+  }, [isHovered, isOpen])
 
   const onEnter = () => setHover(true)
+
+  // mouseleave must NOT clear hover. Main turns the window click-through the
+  // instant the cursor leaves reported bounds; that fires mouseleave even when
+  // the pointer is only crossing the gap toward the dock / menu strip. Closing
+  // here collapsed the UI before those controls could be reached. Leave is owned
+  // by the notch:cursor distance watcher above.
+  const onLeave = (event: React.MouseEvent) => {
+    const next = event.relatedTarget
+    if (next instanceof Node && parts().some((el) => el.contains(next))) return
+  }
 
   // The window is a full-width strip, so the main process cannot simply stop
   // ignoring mouse events — that would hand the whole strip clicks meant for
   // whatever is underneath. It gets the notch's rectangle instead and tests
   // the cursor against it.
   const shellRef = useRef<HTMLDivElement>(null)
+  /** Fills the top of the viewport while open so `distance()` stays within LEAVE_MARGIN
+   *  when moving through dead zones toward the menu strip or other top controls. */
+  const stripBridgeRef = useRef<HTMLDivElement>(null)
+  const dockApproachBridgeRef = useRef<HTMLDivElement>(null)
+  const sideApproachBridgeRef = useRef<HTMLDivElement>(null)
   const railBottomRef = useRef<HTMLDivElement>(null)
   const railLeftRef = useRef<HTMLDivElement>(null)
   const railRightRef = useRef<HTMLDivElement>(null)
@@ -391,7 +437,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       const element = shellRef.current
       if (!element) return
 
-      // The notch, and the dock under it when it is out.
+      // Include approach bridges: without them main sets click-through in the gap
+      // between the panel and the dock/menu strip, which collapses hover.
       const rects = parts()
         .map((el) => el.getBoundingClientRect())
         .map((rect) => ({ x: rect.left, y: rect.top, width: rect.width, height: rect.height }))
@@ -415,7 +462,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     // Popovers open and close without resizing anything; a slow re-check while
     // open keeps them clickable.
     // The cards that open under a circle appear without resizing anything either.
-    const tick = isOpen || hasSatellites ? setInterval(() => report(), 250) : undefined
+    const flyoutOpen = () => document.querySelector('[data-notch-part][role="dialog"]') != null
+    const tick = isOpen || hasSatellites || flyoutOpen() ? setInterval(() => report(), 250) : undefined
 
     return () => {
       window.removeEventListener('notch:report-bounds', asked)
@@ -458,6 +506,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       ref={shellRef}
       // Entering a circle beside the notch is not entering the notch: the circle has its own card.
       onMouseEnter={(event) => !(event.target as HTMLElement).closest?.("[data-satellite]") && onEnter()}
+      onMouseLeave={onLeave}
       // A drag opens it like a hover, without locking it. Leaving is left to the
       // pointer watch below, which follows a drag too: dragleave fires on every
       // child the drag crosses, so closing on it made the notch flicker.
@@ -465,9 +514,42 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       // Size is driven by widthMV / heightMV (see the effect above).
       // The dock reads these: its buttons and icons grow, its label text does not.
       style={{ width: widthMV, height: heightMV, '--dock-btn': `${24 * dockScale}px`, '--dock-icon': dockScale } as unknown as React.CSSProperties}
-      className={`relative select-none cursor-default ${className}`}
+      className={`relative isolate z-[1] select-none cursor-default ${className}`}
     >
-
+      {/* Keeps cursor leave-detection from collapsing the shell while moving through
+          non-interactive top gaps toward `data-notch-part` controls (menu strip). */}
+      {isOpen && (
+        <div
+          ref={stripBridgeRef}
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 top-0 z-0"
+          style={{ height: TOP_HOVER_BRIDGE_PX }}
+        />
+      )}
+      {isOpen && dockSide === 'bottom' && (
+        <div
+          ref={dockApproachBridgeRef}
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-full z-0"
+          style={{ height: DOCK_APPROACH_BRIDGE_PX }}
+        />
+      )}
+      {isOpen && dockSide === 'left' && (
+        <div
+          ref={sideApproachBridgeRef}
+          aria-hidden
+          className="pointer-events-none absolute top-0 right-full z-0 h-full"
+          style={{ width: SIDE_APPROACH_BRIDGE_PX }}
+        />
+      )}
+      {isOpen && dockSide === 'right' && (
+        <div
+          ref={sideApproachBridgeRef}
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-full z-0 h-full"
+          style={{ width: SIDE_APPROACH_BRIDGE_PX }}
+        />
+      )}
 
       {/* Beside the closed notch: a second running thing, in a circle of its own. The slot is
           click-through; only the circle in it takes the pointer, and hovering it opens the notch. */}
@@ -489,6 +571,9 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       <motion.main
         ref={mainRef}
         onMouseEnter={onEnter}
+        onWheel={(event) => {
+          if (!isOpen && !sliver) onClosedWheel?.(event)
+        }}
         className={`squircle relative isolate w-full h-full text-white overflow-hidden flex flex-col
                    transition-colors duration-300 ${notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)]' : ''}`}
         style={{
@@ -554,7 +639,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
           the notch and the tray just outside it. The notch grows about its
           centre, so nothing under it slides sideways between views. */}
       <DockSideContext.Provider value={dockSide}>
-        <div className="pointer-events-none absolute inset-x-0 top-full flex flex-col items-center gap-1.5 pt-1">
+        <div className="pointer-events-none absolute inset-x-0 top-full z-[2] flex flex-col items-center gap-1.5 pt-1">
           <AnimatePresence>{showChrome && below && belowSide === 'bottom' && tray('bottom')}</AnimatePresence>
           <AnimatePresence>
             {showChrome && rail && dockSide === 'bottom' && (
@@ -606,7 +691,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         {(['left', 'right'] as const).map((side) => (
           <div
             key={side}
-            className={`pointer-events-none absolute top-0 flex items-start gap-1.5 ${side === 'right' ? 'left-full pl-1.5' : 'right-full flex-row-reverse pr-1.5'}`}
+            className={`pointer-events-none absolute top-0 z-[2] flex items-start gap-1.5 ${side === 'right' ? 'left-full pl-1.5' : 'right-full flex-row-reverse pr-1.5'}`}
           >
             <AnimatePresence>
               {showChrome && rail && dockSide === side && (

@@ -395,7 +395,7 @@ export const ConverterBar: React.FC = () => {
   )
 }
 
-/** Opens the search in the default browser; NotchForYou itself loads nothing. */
+/** Opens the search in the default browser; Blobi itself loads nothing. */
 export const SearchBar: React.FC = () => {
   const [query, setQuery] = useState('')
   const go = () => {

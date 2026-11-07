@@ -68,7 +68,7 @@ export function buildAnswerReply(
           hookEventName: 'PermissionRequest',
           decision: {
             behavior: 'deny',
-            message: 'Denied from NotchForYou',
+            message: 'Denied from Blobi',
           },
         },
       }

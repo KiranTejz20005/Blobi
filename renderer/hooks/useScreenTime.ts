@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export interface ScreenTime {
-  /** Always true: screen time is counted by NotchForYou itself. */
+  /** Always true: screen time is counted by Blobi itself. */
   installed: boolean
   /** Today's screen time in ms; null until the first reading. */
   ms: number | null

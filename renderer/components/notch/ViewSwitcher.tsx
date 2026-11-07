@@ -28,17 +28,22 @@ export const railLabel = (side: DockSide) =>
 
 /** One circle on the dock. Its name slides out beside it on hover, so an icon
  *  never has to be guessed. */
-export const RailButton: React.FC<{
-  label: string
-  active?: boolean
-  /** The highlight slides between views on a shared id; controls get their own. */
-  layoutId?: string
-  onClick: () => void
-  children: React.ReactNode
-}> = ({ label, active, layoutId, onClick, children }) => {
+export const RailButton = React.forwardRef<
+  HTMLButtonElement,
+  {
+    label: string
+    active?: boolean
+    /** The highlight slides between views on a shared id; controls get their own. */
+    layoutId?: string
+    onClick: () => void
+    children: React.ReactNode
+    className?: string
+  }
+>(({ label, active, layoutId, onClick, children, className = '' }, ref) => {
   const side = useContext(DockSideContext)
   return (
   <motion.button
+    ref={ref}
     type="button"
     aria-label={label}
     aria-pressed={active}
@@ -50,7 +55,7 @@ export const RailButton: React.FC<{
     }}
     className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,color] duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.06] active:scale-[0.88] cursor-pointer ${
       active ? 'text-[#000000]' : 'text-white/50 hover:bg-white/[0.12] hover:text-white'
-    }`}
+    } ${className}`}
   >
     {active && (
       <motion.span
@@ -63,7 +68,59 @@ export const RailButton: React.FC<{
     <span className={railLabel(side)}>{label}</span>
   </motion.button>
   )
-}
+})
+RailButton.displayName = 'RailButton'
+
+/** Agent chat entry — distinct ring and tint so it reads as its own destination. */
+export const AgentChatRailButton = React.forwardRef<
+  HTMLButtonElement,
+  {
+    active: boolean
+    waiting: boolean
+    onClick: () => void
+    children: React.ReactNode
+  }
+>(({ active, waiting, onClick, children }, ref) => {
+  const side = useContext(DockSideContext)
+  return (
+    <motion.button
+      ref={ref}
+      type="button"
+      aria-label="Agent chat"
+      aria-pressed={active}
+      whileTap={{ scale: 0.88 }}
+      transition={press}
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
+      }}
+      className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,box-shadow,color] duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.08] active:scale-[0.88] cursor-pointer ${
+        active
+          ? 'text-[#000000] shadow-[0_0_0_1px_rgba(255,255,255,0.35)]'
+          : waiting
+            ? 'text-[#FFB800] shadow-[0_0_0_1px_rgba(255,184,0,0.45)] hover:bg-[#FFB800]/15'
+            : 'text-[#D97757] hover:bg-[#D97757]/15 hover:text-[#E8956F]'
+      }`}
+    >
+      {active && (
+        <motion.span
+          layoutId={`rail-agent-chat-${side}`}
+          transition={spring}
+          className="absolute inset-0 rounded-full bg-white shadow-[0_2px_12px_rgba(255,255,255,0.45),inset_0_1px_0_rgba(255,255,255,0.7)]"
+        />
+      )}
+      {!active && (
+        <span
+          className={`absolute inset-0 rounded-full ${waiting ? 'bg-[#FFB800]/12' : 'bg-[#D97757]/10'}`}
+          aria-hidden
+        />
+      )}
+      <span className="relative z-10 [transform:scale(1.08)]">{children}</span>
+      <span className={railLabel(side)}>Agent chat</span>
+    </motion.button>
+  )
+})
+AgentChatRailButton.displayName = 'AgentChatRailButton'
 
 /**
  * The places to go, as circles on the dock beside or under the notch: out of

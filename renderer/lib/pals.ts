@@ -1,4 +1,4 @@
-/** The companions drawn by NotchForYou itself (the rest come from the bot-avatars package). */
+/** The companions drawn by Blobi itself (the rest come from the bot-avatars package). */
 export const PAL_TYPES = ['mochi', 'bun', 'pip', 'toasty', 'jelly', 'cloudy', 'boba', 'pengu', 'waffle'] as const
 export type PalType = (typeof PAL_TYPES)[number]
 
