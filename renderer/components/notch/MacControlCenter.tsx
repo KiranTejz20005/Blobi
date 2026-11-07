@@ -20,7 +20,7 @@ import {
   VolumeX,
   Wifi,
 } from 'lucide-react'
-import { calmTween, contentReveal, easeOut, press, stagger as staggerDelay } from '../../lib/motion'
+import { contentReveal, easeOut, press, stagger as staggerDelay } from '../../lib/motion'
 import { simpleMediaTitle } from '../../lib/mediaLabel'
 import { AppleSlider } from '../ui/AppleSlider'
 import { NotchAnchoredPanel, useAnchorRect } from './NotchAnchoredPanel'

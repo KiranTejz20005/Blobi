@@ -2,6 +2,20 @@
 
 Meaningful changes made during V1 hardening. Newest first.
 
+## 1.2.0: Free-hand desktop companions, system tray, control center & clipboard flyout
+
+### Added
+- **Free-hand desktop companions**: drag companions anywhere across Windows and multi-monitor setups; drag down out of Notch to spawn on desktop.
+- **Companion task & comment management**: assign distinct tasks per companion with completion tracking and celebration effects; pin remarks as speech bubbles floating above the pal.
+- **Multi-companion support**: run multiple independent companions simultaneously (Mochi, Bun, Pip, Toasty, Jelly, Cloudy, Boba, Pengu, Waffle).
+- **Windows system tray menu**: tray icon with Show/Hide Notch quick toggle, Settings, and Quit.
+- **Mac-style control center**: quick audio, brightness, network, and system toggles accessible directly from the island.
+- **Clipboard history flyout**: search, preview, and paste recent clips directly from the notch.
+- **Rebrand to Blobi**: modernized app identity across documentation, configurations, and assets.
+
+### Version
+- Bumped `package.json` to `1.2.0`.
+
 ## 1.1.3: Production typecheck fixes for CI release
 
 ### Fixed

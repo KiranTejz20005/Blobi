@@ -33,6 +33,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Typecheck
+        run: npm run typecheck
+
       # NSIS-only config (electron-builder.release.yml). Do not extend the base
       # win.target list — AppX would still build and can publish without a Setup .exe.
       - name: Build Windows NSIS installer and publish to GitHub Releases
@@ -73,5 +76,7 @@ jobs:
 
           gh release upload $tag $exe $yml --clobber
           $assets = gh release view $tag --json assets --jq '.assets[].name'
-          Write-Host "Release $tag assets:`n$assets"
-          if ($assets -notmatch '\.exe') { throw "Release $tag still has no .exe after upload" }
+          $assetText = ($assets -join "`n")
+          Write-Host "Release $tag assets:`n$assetText"
+          if ($assetText -notmatch '\.exe') { throw "Release $tag still has no .exe after upload" }
+          gh release edit $tag --draft=false
