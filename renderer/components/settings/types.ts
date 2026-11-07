@@ -64,13 +64,17 @@ export interface Settings {
   /** AI limits switched off, by key ("Claude-SESSION"). Hidden rather than
    *  shown, so a limit a tool adds later appears without asking. */
   hiddenLimits: string[]
-  /** The monitor NotchForYou appears on: 'primary', 'all', or a display ID string. */
+  /** The monitor Blobi appears on: 'primary', 'all', or a display ID string. */
   selectedDisplayId?: string
-  /** Hide NotchForYou when another app enters fullscreen. */
+  /** Hide Blobi when another app enters fullscreen. */
   hideOnFullscreen?: boolean
   /** Shrink the closed notch to a sliver while a browser is in front, so it
    *  does not cover tabs; hovering opens it as usual. */
   tuckForBrowsers?: boolean
+  /** Show the top-right menu strip (Wi‑Fi, Control Center, Focus, clock). Default on. */
+  showMenuBarStrip?: boolean
+  /** Shift menu-bar icons left when a browser/IDE is focused (avoids close/min/max). Default on. */
+  menuBarAvoidControls?: boolean
   /** Leave the notch out of screenshots and screen sharing. */
   hideInScreenshots?: boolean
   /** The dock's buttons and icons, for screens where they come out small. */
@@ -112,6 +116,12 @@ export interface Settings {
   textSize?: TextSize
   /** Ctrl + Alt + Space opens the notch from the keyboard. */
   keyboardShortcut?: boolean
+  clipboardHistoryEnabled?: boolean
+  clipboardHistoryMax?: number
+  controlCenterShortcut?: boolean
+  /** Ctrl + Alt + B hides or shows the notch windows entirely. */
+  notchHideShortcut?: boolean
+  notchHidden?: boolean
 }
 
 export type TextSize = 'auto' | 'default' | 'large' | 'larger' | 'largest'
@@ -147,6 +157,8 @@ export const DEFAULT_SETTINGS: Settings = {
   selectedDisplayId: 'primary',
   hideOnFullscreen: true,
   tuckForBrowsers: false,
+  showMenuBarStrip: true,
+  menuBarAvoidControls: true,
   hideInScreenshots: false,
   dockSize: 'default',
   widgets: DEFAULT_WIDGETS,
@@ -160,6 +172,10 @@ export const DEFAULT_SETTINGS: Settings = {
   countdownDate: '',
   textSize: 'auto',
   keyboardShortcut: true,
+  clipboardHistoryEnabled: true,
+  clipboardHistoryMax: 15,
+  controlCenterShortcut: true,
+  notchHideShortcut: true,
 }
 
 /** The bots on offer: all eighteen, and your own photo. */

@@ -25,6 +25,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'ai-usage', title: 'AI usage', section: 'notch', keywords: 'claude codex cursor limits quota' },
   { id: 'closed-right', title: 'Closed notch: right side', section: 'notch', keywords: 'time clock screen time collapsed bar' },
   { id: 'catch-screenshots', title: 'Open on screenshot', section: 'notch', keywords: 'capture catch shutter' },
+  { id: 'clipboard-history', title: 'Clipboard history', section: 'notch', keywords: 'copy paste flyout retention privacy local' },
+  { id: 'clipboard-retention', title: 'Clipboard history size', section: 'notch', keywords: 'clipboard count entries' },
 
   // Widgets
   { title: 'Widget sizes', section: 'widgets', keywords: 'small medium large resize S M L bar' },
@@ -62,6 +64,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
   // General
   { id: 'keyboard-shortcut', title: 'Open with keyboard', section: 'general', keywords: 'shortcut hotkey ctrl alt space' },
+  { id: 'control-center-shortcut', title: 'Control Center shortcut', section: 'general', keywords: 'volume brightness hud ctrl alt h' },
+  { id: 'hide-notch-shortcut', title: 'Hide notch shortcut', section: 'general', keywords: 'tray hide show visible ctrl alt b' },
   { id: 'layout-file', title: 'Export or import layout', section: 'general', keywords: 'backup json save restore' },
   { id: 'screentime-track', title: 'Count screen time', section: 'general', keywords: 'track usage privacy' },
   { id: 'screentime-clear', title: 'Clear screen time', section: 'general', keywords: 'delete reset privacy' },
@@ -70,6 +74,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { id: 'hide-fullscreen', title: 'Hide in fullscreen', section: 'general', keywords: 'games video f11' },
   { id: 'hide-screenshots', title: 'Hide in screenshots', section: 'general', keywords: 'recording sharing capture' },
   { id: 'shrink-browsers', title: 'Shrink over browsers', section: 'general', keywords: 'tuck tabs chrome edge firefox' },
+  { id: 'menu-bar-strip', title: 'Menu bar on the right', section: 'general', keywords: 'control center wifi focus clock status icons strip' },
+  { id: 'menu-bar-inset', title: 'Avoid window buttons', section: 'general', keywords: 'chrome edge cursor close minimize maximize gutter' },
   { title: 'Updates', section: 'general', keywords: 'version check upgrade' },
 ]
 

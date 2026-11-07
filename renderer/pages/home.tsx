@@ -1,18 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Head from 'next/head'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, Mic } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
 import { useAgents, useFinishedAgent, type AgentSession } from '../hooks/useAgents'
 import { DOCK_HEIGHT, CardRow, HomeDock } from '../components/widgets/HomeEditor'
 import { NotchChassis, CHROME_X, CHROME_Y, PAD } from '../components/notch/NotchChassis'
 import { AmbientVideo } from '../components/notch/AmbientVideo'
-import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, PLAYING_WIDTH, NO_ACTIVITY, splitLive, agentsActive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
-import { NotificationBadge, NotificationCenterPanel } from '../components/notch/NotificationCenterPanel'
-import { useNotificationHistory } from '../hooks/useNotificationHistory'
+import { CollapsedStatus, MOMENT_WIDTH, AGENTS_WIDTH, NOTIFICATION_WIDTH, NOTIFICATION_HEIGHT, PLAYING_WIDTH, NO_ACTIVITY, splitLive, type Activity, type Moment } from '../components/notch/CollapsedStatus'
+import { barPeekOptions, agentsActive, type BarPeek } from '../lib/barPeek'
+import { ClipboardFlyout } from '../components/notch/ClipboardFlyout'
+import { MacControlCenterSurface, MacMenuBarStrip } from '../components/notch/MacControlCenter'
+import { useClipboardHistory } from '../hooks/useClipboardHistory'
 import { SatelliteView } from '../components/notch/Satellite'
 import type { ActivityEvent } from '../lib/activity'
-import { ViewRail, RailButton, type ViewDefinition } from '../components/notch/ViewSwitcher'
+import { ViewRail, RailButton, AgentChatRailButton, type ViewDefinition } from '../components/notch/ViewSwitcher'
 import { SettingsPanel, BOTS, DEFAULT_SETTINGS, DOCK_SCALE, SETTINGS_PANE, type Settings } from '../components/widgets/SettingsPanel'
 import { applyTheme } from '../lib/themes'
 import { DeskView, DESK_WIDTH, DESK_HEIGHT } from '../components/widgets/DeskView'
@@ -52,6 +54,7 @@ import { refreshAiLimits, useAiLimits } from '../hooks/useAiLimits'
 import { usePrivacy } from '../hooks/usePrivacy'
 import { useHeadphones } from '../hooks/useHeadphones'
 import { useBattery } from '../hooks/useBattery'
+import { MENU_BAR_WINDOW_CONTROLS_GUTTER, useReserveWindowChrome } from '../hooks/useReserveWindowChrome'
 import { useScreenTime } from '../hooks/useScreenTime'
 
 /** The places to go, as circles on the dock. Settings is a control, not a
@@ -220,6 +223,7 @@ export default function HomePage() {
   )
   const openChanged = (open: boolean) => {
     notchOpen.current = open
+    setNotchExpanded(open)
     // Folded away: the moment is over; the notch is itself again next time.
     if (!open) {
       setLyricsOpen(false)
@@ -527,9 +531,40 @@ export default function HomePage() {
   const wantedApps = chosenApps === 'auto' ? (dockSideNow === 'bottom' ? 'right' : 'bottom') : chosenApps
   const appsSide = wantedApps !== dockSideNow && free.includes(wantedApps) ? wantedApps : free.find((side) => side !== dockSideNow)!
 
+  const reserveWindowChrome = useReserveWindowChrome()
   const isPlayingAudio = Boolean(nowPlaying?.isPlaying)
-  const [notifOpen, setNotifOpen] = useState(false)
-  const { items: notifItems, dismiss: dismissNotif, clear: clearNotifs } = useNotificationHistory()
+  const [clipboardOpen, setClipboardOpen] = useState(false)
+  const [controlOpen, setControlOpen] = useState(false)
+  const [peekIndex, setPeekIndex] = useState(0)
+  const [notchExpanded, setNotchExpanded] = useState(false)
+  const clipboardAnchorRef = useRef<HTMLButtonElement>(null)
+  const controlCenterTriggerRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!notchExpanded) setClipboardOpen(false)
+  }, [notchExpanded])
+
+  useEffect(() => {
+    if (settings.showMenuBarStrip === false) setControlOpen(false)
+  }, [settings.showMenuBarStrip])
+
+  // Flyouts use `data-notch-part`; main hit-testing only polls while the notch is open unless we nudge it.
+  useEffect(() => {
+    if (!controlOpen && !clipboardOpen) return
+    const report = () => window.dispatchEvent(new Event('notch:report-bounds'))
+    report()
+    const tick = window.setInterval(report, 250)
+    return () => window.clearInterval(tick)
+  }, [controlOpen, clipboardOpen])
+  const { items: clipItems, copy: copyClip, pin: pinClip, remove: removeClip, clear: clearClip } = useClipboardHistory()
+
+  useEffect(
+    () =>
+      window.bridge?.on('notch:control-center-toggle', () => {
+        setControlOpen((open) => !open)
+        setClipboardOpen(false)
+      }),
+    [],
+  )
   // The style only changes the background: the glow follows the album (when
   // that setting is on) and the readings stay white, whatever the material.
   const orbTint = '255, 255, 255'
@@ -616,6 +651,13 @@ export default function HomePage() {
   const agentCircle = agentsActive(shownAgents) || finishedAgent !== null
   /** The notch splits: it keeps one thing, and a second running thing gets a circle beside it. */
   const live = splitLive({ nowPlaying, timer, agents: shownAgents, activity })
+  const peekChoices = useMemo(
+    () => barPeekOptions({ nowPlaying, timer, activity, agents: shownAgents }),
+    [nowPlaying, timer, activity, shownAgents],
+  )
+  const peekKey = peekChoices.join(',')
+  useEffect(() => setPeekIndex(0), [peekKey])
+  const barPeek: BarPeek | null = peekChoices.length > 1 ? peekChoices[peekIndex % peekChoices.length]! : null
   // Circles beside the notch: the second running thing, and the agents. Each sits on the side with
   // room: with the notch in the middle, the agents go left and the rest right; at an edge, both go inward.
   const roomSide: 'left' | 'right' = (settings.notchAlign ?? 'center') === 'right' ? 'left' : 'right'
@@ -845,9 +887,50 @@ export default function HomePage() {
         <title>Blobi</title>
       </Head>
       <div
-        className={`w-full h-full flex items-start pointer-events-none ${align === 'left' ? 'justify-start' : align === 'right' ? 'justify-end' : 'justify-center'}`}
+        className={`relative w-full h-full flex items-start pointer-events-none ${align === 'left' ? 'justify-start' : align === 'right' ? 'justify-end' : 'justify-center'}`}
         style={{ padding: align === 'center' ? 0 : `0 ${EDGE_MARGIN}px` }}
       >
+        {(settings.showMenuBarStrip !== false) && (
+          <div
+            className="pointer-events-none absolute top-1 z-[300] transition-[right] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+            style={{ right: reserveWindowChrome && (settings.menuBarAvoidControls !== false) ? MENU_BAR_WINDOW_CONTROLS_GUTTER : 8 }}
+          >
+            <div className="pointer-events-auto">
+              <MacMenuBarStrip
+                open={controlOpen}
+                triggerRef={controlCenterTriggerRef}
+                battery={battery}
+                privacy={privacy}
+                compact={reserveWindowChrome && (settings.menuBarAvoidControls !== false)}
+                onToggleControlCenter={() => {
+                  setControlOpen((open) => !open)
+                  setClipboardOpen(false)
+                }}
+                onFocus={() => void window.bridge?.invoke('system:control', 'focus')}
+              />
+            </div>
+          </div>
+        )}
+        <MacControlCenterSurface
+          open={controlOpen}
+          onClose={() => setControlOpen(false)}
+          onOpenSettings={() => setView('settings')}
+          privacy={privacy}
+          battery={battery}
+          nowPlaying={nowPlaying}
+          triggerRef={controlCenterTriggerRef}
+        />
+        <ClipboardFlyout
+          open={clipboardOpen}
+          onClose={() => setClipboardOpen(false)}
+          items={clipItems}
+          onCopy={copyClip}
+          onPin={pinClip}
+          onRemove={removeClip}
+          onClear={clearClip}
+          anchorRef={clipboardAnchorRef}
+          dockSide={dockSideNow}
+        />
         <div className="pointer-events-auto">
           <NotchChassis
             notchStyle={settings.notchStyle}
@@ -894,14 +977,22 @@ export default function HomePage() {
             closeKey={closeKey}
             tucked={tucked}
             dockScale={DOCK_SCALE[settings.dockSize ?? 'default'] ?? 1}
+            onClosedWheel={(event) => {
+              if (peekChoices.length < 2) return
+              event.preventDefault()
+              event.stopPropagation()
+              setPeekIndex((index) => {
+                const step = event.deltaY > 0 ? 1 : -1
+                return (index + step + peekChoices.length) % peekChoices.length
+              })
+            }}
             rail={view === 'capture' || view === 'done' || view === 'reminder' || view === 'agent' ? undefined : 
               <>
                 <ViewRail views={shownViews} active={view} onChange={setView} />
                 {shownAgents.length > 0 && (
-                  <RailButton
-                    label="Agent chat"
+                  <AgentChatRailButton
                     active={view === 'agent-chat'}
-                    layoutId="rail-agent-chat"
+                    waiting={shownAgents.some((a) => a.state === 'waiting')}
                     onClick={() => {
                       if (view === 'agent-chat') {
                         setView('glance')
@@ -911,35 +1002,23 @@ export default function HomePage() {
                       }
                     }}
                   >
-                    <ClaudeGlyph size={16} state={shownAgents.some((a) => a.state === 'waiting') ? 'asking' : 'working'} color={shownAgents.some((a) => a.state === 'waiting') ? ASKING : undefined} />
+                    <ClaudeGlyph size={17} state={shownAgents.some((a) => a.state === 'waiting') ? 'asking' : 'working'} color={shownAgents.some((a) => a.state === 'waiting') ? ASKING : undefined} />
+                  </AgentChatRailButton>
+                )}
+                {(settings.clipboardHistoryEnabled ?? true) && (
+                  <RailButton
+                    ref={clipboardAnchorRef}
+                    label="Clipboard history"
+                    active={clipboardOpen}
+                    layoutId="rail-clipboard"
+                    onClick={() => {
+                      setClipboardOpen((open) => !open)
+                      setControlOpen(false)
+                    }}
+                  >
+                    <ClipboardList size={15} />
                   </RailButton>
                 )}
-                <RailButton
-                  label={flow.active ? 'Stop dictation' : 'Flow voice dictation (Ctrl+Shift+Space)'}
-                  active={flow.active}
-                  layoutId="rail-flow-voice"
-                  onClick={() => flow.toggle()}
-                >
-                  <Mic size={15} className={flow.active ? 'text-purple-400' : undefined} />
-                </RailButton>
-                <div className="relative">
-                  <RailButton
-                    label="Notifications"
-                    active={notifOpen}
-                    layoutId="rail-notifications"
-                    onClick={() => setNotifOpen((open) => !open)}
-                  >
-                    <Bell size={15} />
-                    <NotificationBadge count={notifItems.length} />
-                  </RailButton>
-                  <NotificationCenterPanel
-                    open={notifOpen}
-                    onClose={() => setNotifOpen(false)}
-                    items={notifItems}
-                    onDismiss={dismissNotif}
-                    onClear={clearNotifs}
-                  />
-                </div>
                 {view === 'glance' && (
                   <RailButton label={editing ? 'Done editing Home' : 'Edit Home'} active={editing} layoutId="rail-edit" onClick={() => setEditingHome((e) => !e)}>
                     {editing ? <CheckIcon /> : <PencilIcon />}
@@ -1091,6 +1170,7 @@ export default function HomePage() {
                     moment={moment}
                     agents={shownAgents}
                     activity={activity}
+                    barPeek={barPeek}
                   />
                 )
               )

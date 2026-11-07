@@ -41,7 +41,7 @@ export interface SettingsCtx {
   toggleLimit: (key: string) => void
 
   /** The keyboard shortcut's state, as main reports it. */
-  shortcut: { label: string; active: boolean } | null
+  shortcut: { label: string; active: boolean; controlCenterActive?: boolean; hideNotchActive?: boolean } | null
   widgetsOn: WidgetId[]
   allWidgets: WidgetId[]
   citiesOn: string[]

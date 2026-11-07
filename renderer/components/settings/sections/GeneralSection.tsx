@@ -65,6 +65,28 @@ export const GeneralSection: React.FC<{ ctx: SettingsCtx }> = ({ ctx }) => {
             <Row id="keyboard-shortcut" title="Open with keyboard" detail={shortcut && !shortcut.active && (settings.keyboardShortcut ?? true) ? 'Ctrl + Alt + Space is taken by another app' : 'Ctrl + Alt + Space. Tab moves, Esc closes'}>
               <Switch label="Open with keyboard" on={settings.keyboardShortcut ?? true} onChange={(v) => set('keyboardShortcut', v)} />
             </Row>
+            <Row
+              id="control-center-shortcut"
+              title="Control Center shortcut"
+              detail={
+                shortcut && shortcut.controlCenterActive === false && (settings.controlCenterShortcut ?? true)
+                  ? 'Ctrl + Alt + H is taken by another app'
+                  : 'Ctrl + Alt + H opens volume and brightness on the closed notch'
+              }
+            >
+              <Switch label="Control Center shortcut" on={settings.controlCenterShortcut ?? true} onChange={(v) => set('controlCenterShortcut', v)} />
+            </Row>
+            <Row
+              id="hide-notch-shortcut"
+              title="Hide notch shortcut"
+              detail={
+                shortcut && shortcut.hideNotchActive === false && (settings.notchHideShortcut ?? true)
+                  ? 'Ctrl + Alt + B is taken by another app'
+                  : 'Ctrl + Alt + B shows or hides the notch. You can also use the Blobi icon in the system tray.'
+              }
+            >
+              <Switch label="Hide notch shortcut" on={settings.notchHideShortcut ?? true} onChange={(v) => set('notchHideShortcut', v)} />
+            </Row>
           </Group>
           <Group>
             <Row id="layout-file" title="Layout" detail="Which cards are on Home, and their order">
@@ -164,6 +186,26 @@ export const GeneralSection: React.FC<{ ctx: SettingsCtx }> = ({ ctx }) => {
             <Row id="shrink-browsers" title="Shrink over browsers" detail="Keeps browser tabs visible">
               <Switch label="Tuck behind browsers" on={settings.tuckForBrowsers ?? false} onChange={(v) => set('tuckForBrowsers', v)} />
             </Row>
+            <Row
+              id="menu-bar-strip"
+              title="Menu bar on the right"
+              detail="One strip: Wi‑Fi, Control Center, Focus, and clock at the top right"
+            >
+              <Switch
+                label="Menu bar on the right"
+                on={settings.showMenuBarStrip !== false}
+                onChange={(v) => set('showMenuBarStrip', v)}
+              />
+            </Row>
+            {(settings.showMenuBarStrip !== false) && (
+              <Row id="menu-bar-inset" title="Avoid window buttons" detail="Moves Wi‑Fi & Control Center left when Chrome, Edge, or Cursor is focused">
+                <Switch
+                  label="Avoid window buttons"
+                  on={settings.menuBarAvoidControls !== false}
+                  onChange={(v) => set('menuBarAvoidControls', v)}
+                />
+              </Row>
+            )}
           </Group>
           </More>
         </>

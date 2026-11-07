@@ -129,9 +129,11 @@ export const ClipboardWidget: React.FC = () => {
   useEffect(() => {
     void refresh()
     const poll = setInterval(refresh, 1500)
+    const off = window.bridge?.on('clipboard:updated', refresh)
     return () => {
       clearInterval(poll)
       clearTimeout(timer.current)
+      off?.()
     }
   }, [refresh])
 

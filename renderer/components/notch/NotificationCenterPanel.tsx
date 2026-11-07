@@ -30,6 +30,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
         <motion.button
           type="button"
           aria-label="Close notifications"
+          data-notch-part
           className="fixed inset-0 z-[60] cursor-default bg-transparent"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -39,6 +40,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
         <motion.aside
           role="dialog"
           aria-label="Notification center"
+          data-notch-part
           initial={{ opacity: 0, y: 8, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12, ease: easeOut } }}
