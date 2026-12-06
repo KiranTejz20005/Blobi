@@ -294,7 +294,7 @@ export const PhoneRemoteSection: React.FC = () => {
             <motion.button
               type="button"
               whileHover={{ scale: 1.05 }}
-              whileTap={press}
+              whileTap={{ scale: 0.96 }} transition={press}
               onClick={handleRegenerate}
               disabled={regenerating}
               title="Reset Pairing Token"
@@ -396,7 +396,7 @@ export const PhoneRemoteSection: React.FC = () => {
               <div className="relative flex flex-col items-center text-center gap-3">
                 <motion.div
                   whileHover={{ scale: 1.08 }}
-                  whileTap={press}
+                  whileTap={{ scale: 0.96 }} transition={press}
                   className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-b from-blue-500 to-blue-600 text-white shadow-[0_12px_30px_rgba(10,132,255,0.45)] border border-blue-400/40"
                 >
                   <UploadCloud size={30} className={isDragging ? 'animate-bounce' : ''} />
@@ -415,7 +415,7 @@ export const PhoneRemoteSection: React.FC = () => {
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.04 }}
-                    whileTap={press}
+                    whileTap={{ scale: 0.96 }} transition={press}
                     onClick={handleSendFiles}
                     disabled={sending}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-xs font-bold text-white shadow-lg shadow-blue-500/35 transition-all cursor-pointer"
@@ -427,7 +427,7 @@ export const PhoneRemoteSection: React.FC = () => {
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.04 }}
-                    whileTap={press}
+                    whileTap={{ scale: 0.96 }} transition={press}
                     onClick={handleOpenDropsFolder}
                     className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.14] text-xs font-semibold text-white/85 transition-colors cursor-pointer"
                   >
@@ -605,7 +605,7 @@ export const PhoneRemoteSection: React.FC = () => {
                   </div>
                   <motion.button
                     type="button"
-                    whileTap={press}
+                    whileTap={{ scale: 0.96 }} transition={press}
                     onClick={handleCopyPublic}
                     className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-xs font-semibold text-white shadow-md transition-all cursor-pointer shrink-0"
                   >
@@ -666,7 +666,7 @@ export const PhoneRemoteSection: React.FC = () => {
                     </span>
                     <motion.button
                       type="button"
-                      whileTap={press}
+                      whileTap={{ scale: 0.96 }} transition={press}
                       onClick={info?.globalSharing && info?.publicUrl ? handleCopyPublic : handleCopy}
                       className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0"
                       title="Copy Link"
@@ -817,7 +817,7 @@ export const PhoneRemoteSection: React.FC = () => {
                         <div className="flex items-center gap-1.5 shrink-0">
                           <motion.button
                             type="button"
-                            whileTap={press}
+                            whileTap={{ scale: 0.96 }} transition={press}
                             onClick={() => handleOpenFile(item.filePath)}
                             className="px-3 py-1.5 rounded-xl bg-white/[0.1] hover:bg-white/[0.18] text-xs font-semibold text-white transition-colors cursor-pointer"
                           >
@@ -825,7 +825,7 @@ export const PhoneRemoteSection: React.FC = () => {
                           </motion.button>
                           <motion.button
                             type="button"
-                            whileTap={press}
+                            whileTap={{ scale: 0.96 }} transition={press}
                             onClick={() => handleShowInFolder(item.filePath)}
                             className="p-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] text-white/70 hover:text-white transition-colors cursor-pointer"
                             title="Reveal in Explorer"

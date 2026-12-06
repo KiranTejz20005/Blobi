@@ -5,7 +5,7 @@ import {
   regeneratePhoneToken,
   getPhoneRemoteInfo,
   getTransfers,
-  registerOutboundFile,
+  registerOutboundPath,
   getDropDirectory,
   toggleGlobalSharing,
 } from '../services/phoneRemoteServer'
@@ -47,9 +47,14 @@ export function registerPhoneIpc() {
       paths = result.filePaths
     }
     const sent = []
+    const errors: string[] = []
     for (const p of paths) {
-      const item = registerOutboundFile(p)
-      if (item) sent.push(item)
+      const r = await registerOutboundPath(p)
+      sent.push(...r.items)
+      errors.push(...r.errors)
+    }
+    if (errors.length) {
+      dialog.showMessageBox({ type: 'warning', title: 'Transfer problem', message: errors.join('\n') }).catch(() => {})
     }
     return sent
   })
