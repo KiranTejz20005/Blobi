@@ -76,7 +76,7 @@ export const RateLimitPill: React.FC<RateLimitPillProps> = ({ limits, className 
       <motion.button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="group relative flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 backdrop-blur-md transition-all cursor-pointer select-none"
+        className="group relative flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.07] [@media(hover:hover)]:hover:bg-white/[0.14] border border-white/10 backdrop-blur-md transition-[background-color,transform] duration-150 ease-out cursor-pointer select-none"
         whileTap={{ scale: 0.96 }}
         transition={press}
       >

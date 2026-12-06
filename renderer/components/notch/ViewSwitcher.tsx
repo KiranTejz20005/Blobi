@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from 'react'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { notch as spring, press } from '../../lib/motion'
 
 export interface ViewDefinition {
@@ -41,20 +41,23 @@ export const RailButton = React.forwardRef<
   }
 >(({ label, active, layoutId, onClick, children, className = '' }, ref) => {
   const side = useContext(DockSideContext)
+  const calm = useReducedMotion()
   return (
   <motion.button
     ref={ref}
     type="button"
     aria-label={label}
     aria-pressed={active}
-    whileTap={{ scale: 0.88 }}
+    whileTap={calm ? undefined : { scale: 0.96 }}
     transition={press}
     onClick={(event) => {
       event.stopPropagation()
       onClick()
     }}
-    className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,color] duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.06] active:scale-[0.88] cursor-pointer ${
-      active ? 'text-[#000000]' : 'text-white/50 hover:bg-white/[0.12] hover:text-white'
+    className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,color] duration-150 ease-out ${
+      calm ? '' : '[@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.06] active:scale-[0.96]'
+    } cursor-pointer ${
+      active ? 'text-[var(--dock-active-text)]' : 'text-white/50 hover:bg-white/[0.12] hover:text-white'
     } ${className}`}
   >
     {active && (
@@ -82,21 +85,24 @@ export const AgentChatRailButton = React.forwardRef<
   }
 >(({ active, waiting, onClick, children }, ref) => {
   const side = useContext(DockSideContext)
+  const calm = useReducedMotion()
   return (
     <motion.button
       ref={ref}
       type="button"
       aria-label="Agent chat"
       aria-pressed={active}
-      whileTap={{ scale: 0.88 }}
+      whileTap={calm ? undefined : { scale: 0.96 }}
       transition={press}
       onClick={(event) => {
         event.stopPropagation()
         onClick()
       }}
-      className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,box-shadow,color] duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.08] active:scale-[0.88] cursor-pointer ${
+      className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,box-shadow,color] duration-150 ease-out ${
+        calm ? '' : '[@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.08] active:scale-[0.96]'
+      } cursor-pointer ${
         active
-          ? 'text-[#000000] shadow-[0_0_0_1px_rgba(255,255,255,0.35)]'
+          ? 'text-[var(--dock-active-text)] shadow-[0_0_0_1px_rgba(255,255,255,0.35)]'
           : waiting
             ? 'text-[#FFB800] shadow-[0_0_0_1px_rgba(255,184,0,0.45)] hover:bg-[#FFB800]/15'
             : 'text-[#D97757] hover:bg-[#D97757]/15 hover:text-[#E8956F]'

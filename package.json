@@ -23,17 +23,22 @@
   },
   "dependencies": {
     "@coooookies/windows-smtc-monitor": "^1.0.12",
+    "@types/archiver": "^7.0.0",
+    "archiver": "^7.0.1",
     "electron-serve": "^3.0.0",
     "electron-updater": "^6.8.9",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.49.1",
     "@tailwindcss/cli": "^4.3.3",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24.13.3",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.14",
     "bot-avatars": "^0.1.1",
     "clsx": "^2.1.1",
+    "dodopayments": "^2.0.0",
     "electron": "^43.3.0",
     "electron-builder": "^26.15.3",
     "geist": "^1.7.2",
@@ -47,9 +52,6 @@
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
     "thinking-orbs": "^0.3.2",
-    "typescript": "^7.0.2",
-    "@supabase/supabase-js": "^2.49.1",
-    "@types/qrcode": "^1.5.6",
-    "dodopayments": "^2.0.0"
+    "typescript": "^7.0.2"
   }
 }

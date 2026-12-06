@@ -37,6 +37,7 @@ export function openSettingsWindow(port?: string) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false,
     },
   })
 

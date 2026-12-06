@@ -120,7 +120,7 @@ export default function SettingsPage() {
             onClick={handleExport}
             title="Export layout to JSON"
             aria-label="Export layout"
-            className="flex h-[28px] items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.06] px-3 text-[11.5px] font-medium text-white/75 shadow-sm transition-all hover:bg-white/[0.12] hover:text-white hover:border-white/20 focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] active:scale-95"
+            className="flex h-[28px] items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.06] px-3 text-[11.5px] font-medium text-white/75 shadow-sm transition-[background-color,border-color,color,transform] duration-150 ease-out hover:bg-white/[0.12] hover:text-white hover:border-white/20 focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] active:scale-[0.96]"
           >
             <Download size={11} strokeWidth={2.4} />
             <span>Export</span>
@@ -130,7 +130,7 @@ export default function SettingsPage() {
             onClick={handleImport}
             title="Import layout from JSON"
             aria-label="Import layout"
-            className="flex h-[28px] items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.06] px-3 text-[11.5px] font-medium text-white/75 shadow-sm transition-all hover:bg-white/[0.12] hover:text-white hover:border-white/20 focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] active:scale-95"
+            className="flex h-[28px] items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.06] px-3 text-[11.5px] font-medium text-white/75 shadow-sm transition-[background-color,border-color,color,transform] duration-150 ease-out hover:bg-white/[0.12] hover:text-white hover:border-white/20 focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] active:scale-[0.96]"
           >
             <Upload size={11} strokeWidth={2.4} />
             <span>Import</span>

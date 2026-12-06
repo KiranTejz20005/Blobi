@@ -70,7 +70,7 @@ interface SatelliteProps {
 const Action: React.FC<{ label: string; tone?: 'main' | 'quiet'; color?: string; onPress: () => void }> = ({ label, tone = 'quiet', color, onPress }) => (
   <motion.button
     type="button"
-    whileTap={{ scale: 0.94 }}
+    whileTap={{ scale: 0.96 }}
     transition={body}
     onClick={(event) => {
       event.stopPropagation()
@@ -152,7 +152,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
         ))}
         <motion.span initial={{ rotate: 0 }} animate={{ rotate: [0, -14, 12, -8, 5, 0] }} transition={{ duration: 0.7, delay: 0.1 }} className="grid place-items-center">
           <Ring size={24} stroke={3} share={1} color={GREEN}>
-            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...pop, delay: 0.25 }} className="grid place-items-center">
+            <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...pop, delay: 0.25 }} className="grid place-items-center">
               <Check size={11} strokeWidth={3.4} style={{ color: GREEN }} />
             </motion.span>
           </Ring>
@@ -281,7 +281,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
             />
           ))}
         <Ring size={24} stroke={2.6} share={1} color={doneTint}>
-          <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', bounce: 0.45, duration: 0.5, delay: 0.08 }} className="grid place-items-center">
+          <motion.span initial={{ opacity: 0, scale: 0.9, rotate: -30 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ ...pop, delay: 0.08 }} className="grid place-items-center">
             <Check size={12} strokeWidth={3.4} style={{ color: doneTint }} />
           </motion.span>
         </Ring>
@@ -305,8 +305,8 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
             className="absolute inset-0 rounded-full"
             style={{ boxShadow: `inset 0 0 0 1.5px ${ASKING}` }}
             initial={{ scale: 0.8, opacity: 0.7 }}
-            animate={{ scale: 1.7, opacity: 0 }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeOut' }}
+            animate={calm ? { scale: 1.15, opacity: 0.35 } : { scale: 1.7, opacity: 0 }}
+            transition={calm ? { duration: 0 } : { duration: 1.5, repeat: Infinity, ease: 'easeOut' }}
           />
         )}
         <ClaudeGlyph size={22} state={needs ? 'asking' : 'working'} color={needs ? ASKING : SOURCE_COLOR[lead?.source ?? 'claude']} />
@@ -315,10 +315,10 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
           {agents.length > 1 && (
             <motion.span
               key="count"
-              initial={{ scale: 0, opacity: 0 }}
+              initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
-              transition={{ type: 'spring', bounce: 0.3, duration: 0.35 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={pop}
               className="absolute -bottom-1.5 -right-2 grid h-[13px] min-w-[13px] place-items-center rounded-full px-[3px] text-[8.5px] font-bold leading-none text-black"
               style={{ background: needs ? ASKING : SOURCE_COLOR[lead?.source ?? 'claude'] }}
             >
@@ -363,7 +363,7 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
                   setPeek(false)
                   onOpenChat?.(a)
                 }}
-                className="group/agent shrink-0 rounded-[14px] p-2.5 transition-all hover:bg-white/[0.08] cursor-pointer"
+                className="group/agent shrink-0 rounded-[6px] p-2.5 transition-[background-color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/[0.08] cursor-pointer"
                 style={{ background: `color-mix(in srgb, ${tint} 12%, rgba(255,255,255,0.045))`, boxShadow: `inset 0 1px 0 rgba(255,255,255,0.07), 0 0 0 0.5px color-mix(in srgb, ${tint} 28%, transparent)` }}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -388,13 +388,13 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
                     {(a.latestDiff || (a.diffs && a.diffs.length > 0)) && (
                       <motion.button
                         type="button"
-                        whileTap={{ scale: 0.92 }}
+                        whileTap={{ scale: 0.96 }}
                         onClick={(e) => {
                           e.stopPropagation()
                           setPeek(false)
                           onOpenDiff?.(a)
                         }}
-                        className="flex items-center gap-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition-colors border border-emerald-500/20 shadow-xs"
+                        className="flex items-center gap-1 rounded-full bg-emerald-500/15 [@media(hover:hover)]:hover:bg-emerald-500/25 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition-[background-color,color,transform] duration-150 ease-out border border-emerald-500/20 shadow-xs"
                         title="View live code diff"
                       >
                         <span className="font-mono text-[10px]">±</span>
@@ -405,13 +405,13 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
                     {onOpenChat && (
                       <motion.button
                         type="button"
-                        whileTap={{ scale: 0.92 }}
+                        whileTap={{ scale: 0.96 }}
                         onClick={(e) => {
                           e.stopPropagation()
                           setPeek(false)
                           onOpenChat(a)
                         }}
-                        className="flex items-center gap-1 rounded-full bg-white/[0.1] hover:bg-white/[0.22] px-2.5 py-1 text-[11px] font-semibold text-white/90 hover:text-white transition-colors shadow-xs"
+                        className="flex items-center gap-1 rounded-full bg-white/[0.1] [@media(hover:hover)]:hover:bg-white/[0.22] px-2.5 py-1 text-[11px] font-semibold text-white/90 [@media(hover:hover)]:hover:text-white transition-[background-color,color,transform] duration-150 ease-out shadow-xs"
                       >
                         <MessageSquare size={11} className="text-white/70" />
                         <span>Chat</span>
@@ -485,11 +485,18 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
           event.stopPropagation()
           setPeek((prev) => !prev)
         }}
-        className="pointer-events-auto grid cursor-pointer place-items-center rounded-full border border-white/[0.14] bg-black/95 backdrop-blur-2xl hover:border-white/30 hover:bg-white/[0.08] active:scale-95 transition-all shadow-[0_6px_20px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.18)]"
+        whileTap={calm ? undefined : { scale: 0.96 }}
+        className="pointer-events-auto grid cursor-pointer place-items-center rounded-full border border-transparent bg-black/95 backdrop-blur-2xl shadow-[0_6px_20px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.14),inset_0_1px_0_rgba(255,255,255,0.18)] transition-[background-color,box-shadow,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/[0.08] [@media(hover:hover)]:hover:shadow-[0_6px_20px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.3),inset_0_1px_0_rgba(255,255,255,0.18)]"
         style={{ width: SATELLITE_SIZE, height: SATELLITE_SIZE }}
       >
         {/* Swaps in place when what is running changes, rather than the circle being replaced. */}
-        <motion.span key={`${kind}:${finished}`} className="grid place-items-center" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={pop}>
+        <motion.span
+          key={`${kind}:${finished}`}
+          className="grid place-items-center"
+          initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.25, filter: 'blur(4px)' }}
+          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+          transition={calm ? { duration: 0.15 } : { type: 'spring', duration: 0.3, bounce: 0 }}
+        >
           {face}
         </motion.span>
       </motion.div>
@@ -503,12 +510,12 @@ export const SatelliteView: React.FC<SatelliteProps> = ({ kind, side, timer, min
             role="dialog"
             aria-label={label}
             // The card materializes out of the circle: scale and blur resolve together, from its corner.
-            initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.82, y: -8, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-            exit={calm ? { opacity: 0 } : { opacity: 0, scale: 0.9, y: -4, filter: 'blur(6px)', transition: { duration: 0.14 } }}
-            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            initial={calm ? { opacity: 0 } : { opacity: 0, y: 12, filter: 'blur(4px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={calm ? { opacity: 0 } : { opacity: 0, y: -12, filter: 'blur(4px)', transition: { duration: 0.15, ease: [0.23, 1, 0.32, 1] } }}
+            transition={calm ? { duration: 0.15 } : { type: 'spring', duration: 0.3, bounce: 0 }}
             style={{ transformOrigin: side === 'right' ? 'top left' : 'top right' }}
-            className={`squircle pointer-events-auto absolute top-full z-30 mt-2.5 ${kind === 'agents' ? 'w-[285px]' : 'w-[235px]'} rounded-[20px] border border-white/[0.14] bg-[#0c0c10]/95 backdrop-blur-3xl p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] ${side === 'right' ? 'left-0' : 'right-0'}`}
+            className={`squircle pointer-events-auto absolute top-full z-30 mt-2.5 overscroll-contain ${kind === 'agents' ? 'w-[285px]' : 'w-[235px]'} rounded-[20px] border border-transparent bg-[#0c0c10]/95 backdrop-blur-3xl p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.14),inset_0_1px_0_rgba(255,255,255,0.16)] ${side === 'right' ? 'left-0' : 'right-0'}`}
           >
             {details}
           </motion.div>

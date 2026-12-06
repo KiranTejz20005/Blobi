@@ -84,12 +84,12 @@ export const FlowCapsule: React.FC<FlowCapsuleProps> = ({
                 </span>
                 <div className="flex h-3.5 items-center gap-[2.5px] px-1" aria-hidden>
                   {[0.4, 0.8, 1.2, 0.7, 0.9, 0.5].map((multiplier, i) => {
-                    const height = Math.max(3, Math.min(14, audioLevel * 14 * multiplier))
+                    const level = Math.max(0.22, Math.min(1, (audioLevel * multiplier) / 1.2))
                     return (
                       <motion.span
                         key={i}
-                        className="w-[2px] rounded-full bg-gradient-to-t from-purple-500 to-indigo-400"
-                        animate={{ height: `${height}px` }}
+                        className="h-[14px] w-[2px] origin-bottom rounded-full bg-gradient-to-t from-purple-500 to-indigo-400"
+                        animate={{ transform: `scaleY(${level})` }}
                         transition={{ duration: 0.07, ease: 'linear' }}
                       />
                     )
@@ -139,9 +139,9 @@ export const FlowCapsule: React.FC<FlowCapsuleProps> = ({
                 type="button"
                 onClick={onDone}
                 title="Finish & Paste (Enter)"
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.96 }}
                 transition={press}
-                className="cursor-pointer rounded-full p-1 text-emerald-400 transition-colors hover:bg-emerald-500/20 hover:text-emerald-300"
+                className="cursor-pointer rounded-full p-1 text-emerald-400 transition-[background-color,color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-emerald-500/20 [@media(hover:hover)]:hover:text-emerald-300"
               >
                 <Check size={13} strokeWidth={2.5} />
               </motion.button>
@@ -149,9 +149,9 @@ export const FlowCapsule: React.FC<FlowCapsuleProps> = ({
                 type="button"
                 onClick={onCancel}
                 title="Cancel (Esc)"
-                whileTap={{ scale: 0.9 }}
+                whileTap={{ scale: 0.96 }}
                 transition={press}
-                className="cursor-pointer rounded-full p-1 text-white/40 transition-colors hover:bg-white/10 hover:text-white"
+                className="cursor-pointer rounded-full p-1 text-white/40 transition-[background-color,color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/10 [@media(hover:hover)]:hover:text-white"
               >
                 <X size={13} strokeWidth={2.5} />
               </motion.button>

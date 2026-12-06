@@ -13,6 +13,7 @@ import path from 'path'
 import os from 'os'
 import { BrowserWindow } from 'electron'
 import QRCode from 'qrcode'
+import archiver from 'archiver'
 import { getLocalIp, getPairingUrl } from '../../shared/phone'
 import type { PhoneRemoteInfo, AirDropTransfer } from '../../shared/types/phone'
 import { startPublicTunnel, stopPublicTunnel, getPublicTunnelInfo } from './tunnelService'
@@ -107,7 +108,7 @@ export const getTransfers = (): AirDropTransfer[] => {
 
 export const addTransfer = (item: AirDropTransfer) => {
   transfers.unshift(item)
-  if (transfers.length > 50) transfers = transfers.slice(0, 50)
+  if (transfers.length > 1000) transfers = transfers.slice(0, 1000)
 }
 
 export const broadcastTransfer = (item: AirDropTransfer) => {
@@ -124,11 +125,163 @@ export const broadcastTransfer = (item: AirDropTransfer) => {
   }
 }
 
-export const registerOutboundFile = (filePath: string): AirDropTransfer | null => {
+/** Recursively lists every file under a directory (symlinks skipped). */
+const walkDirectory = (root: string): string[] => {
+  const out: string[] = []
+  const stack = [root]
+  while (stack.length) {
+    const dir = stack.pop() as string
+    let entries: fs.Dirent[] = []
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) stack.push(full)
+      else if (entry.isFile()) out.push(full)
+    }
+  }
+  return out.sort()
+}
+
+/** Hard cap for any single transfer (file, folder contents, or upload): 10 GB. */
+export const MAX_TRANSFER_BYTES = 10 * 1024 * 1024 * 1024
+
+interface FolderSession {
+  dir: string
+  name: string
+  bytes: number
+  files: number
+}
+
+/** In-flight folder uploads from other devices, keyed by the page's session id. */
+const folderSessions = new Map<string, FolderSession>()
+
+const cleanSegment = (segment: string): string => segment.replace(/[<>:"|?*\x00-\x1f]/g, '_').trim()
+
+const getFolderSession = (sessionId: string, folderName: string): FolderSession => {
+  const existing = folderSessions.get(sessionId)
+  if (existing) return existing
+  const name = cleanSegment(path.basename(folderName)) || 'Folder'
+  const dir = getSafeFilePath(getDropDirectory(), name)
+  fs.mkdirSync(dir, { recursive: true })
+  const session: FolderSession = { dir, name: path.basename(dir), bytes: 0, files: 0 }
+  folderSessions.set(sessionId, session)
+  return session
+}
+
+/** Maps a client-supplied relative path into the folder, refusing anything that escapes it. */
+const resolveInsideFolder = (root: string, rel: string): string | null => {
+  const segments = rel
+    .split(/[\\/]+/)
+    .map(cleanSegment)
+    .filter((s) => s && s !== '.')
+  if (segments.length === 0 || segments.includes('..')) return null
+  const full = path.resolve(root, ...segments)
+  return full.startsWith(path.resolve(root) + path.sep) ? full : null
+}
+
+export interface OutboundResult {
+  items: AirDropTransfer[]
+  errors: string[]
+}
+
+const getZipDirectory = (): string => {
+  const dir = path.join(os.tmpdir(), 'Blobi-zips')
+  try {
+    fs.mkdirSync(dir, { recursive: true })
+  } catch {}
+  return dir
+}
+
+/** Streams a folder into a compressed .zip (zip64-capable) and resolves with its path. */
+const zipDirectory = (folder: string, files: string[]): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const folderName = path.basename(folder) || 'folder'
+    const zipPath = getSafeFilePath(getZipDirectory(), `${folderName}.zip`)
+    const output = fs.createWriteStream(zipPath)
+    const archive = archiver('zip', { zlib: { level: 6 }, forceZip64: false })
+    const fail = (err: Error) => {
+      try {
+        output.destroy()
+        fs.rmSync(zipPath, { force: true })
+      } catch {}
+      reject(err)
+    }
+    output.on('close', () => resolve(zipPath))
+    output.on('error', fail)
+    archive.on('error', fail)
+    archive.on('warning', (err) => {
+      if ((err as any).code !== 'ENOENT') fail(err)
+    })
+    archive.pipe(output)
+    for (const file of files) {
+      const rel = path.relative(folder, file).split(path.sep).join('/')
+      archive.file(file, { name: `${folderName}/${rel}` })
+    }
+    // Empty folders still produce a valid archive containing the folder entry.
+    if (files.length === 0) archive.append('', { name: `${folderName}/` })
+    archive.finalize().catch(fail)
+  })
+
+const sizeOfFiles = (files: string[]): number => {
+  let total = 0
+  for (const f of files) {
+    try {
+      total += fs.statSync(f).size
+    } catch {}
+  }
+  return total
+}
+
+/**
+ * Registers a file OR a folder for transfer. A folder is compressed into a
+ * single .zip (structure preserved) and sent as one file. Anything over 10 GB
+ * is rejected with an error message instead of being sent.
+ */
+export const registerOutboundPath = async (targetPath: string): Promise<OutboundResult> => {
+  const result: OutboundResult = { items: [], errors: [] }
+  if (!fs.existsSync(targetPath)) return result
+  const name = path.basename(targetPath)
+  const limitMsg = `${name} exceeds the 10 GB transfer limit`
+
+  if (!fs.statSync(targetPath).isDirectory()) {
+    if (fs.statSync(targetPath).size > MAX_TRANSFER_BYTES) {
+      result.errors.push(limitMsg)
+      return result
+    }
+    const item = registerOutboundFile(targetPath)
+    if (item) result.items.push(item)
+    return result
+  }
+
+  const files = walkDirectory(targetPath)
+  if (sizeOfFiles(files) > MAX_TRANSFER_BYTES) {
+    result.errors.push(limitMsg)
+    return result
+  }
+  try {
+    const zipPath = await zipDirectory(targetPath, files)
+    if (fs.statSync(zipPath).size > MAX_TRANSFER_BYTES) {
+      fs.rmSync(zipPath, { force: true })
+      result.errors.push(limitMsg)
+      return result
+    }
+    const item = registerOutboundFile(zipPath)
+    if (item) result.items.push(item)
+  } catch (err: any) {
+    result.errors.push(`Could not zip ${name}: ${err?.message || err}`)
+  }
+  return result
+}
+
+export const registerOutboundFile = (filePath: string, displayName?: string): AirDropTransfer | null => {
   if (!fs.existsSync(filePath)) return null
   const stat = fs.statSync(filePath)
   if (stat.isDirectory()) return null
-  const name = path.basename(filePath)
+  const name = displayName || path.basename(filePath)
   const fileId = crypto.randomUUID()
   const mimeType = getMimeType(name)
   const item: AirDropTransfer = {
@@ -1751,6 +1904,15 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
       </button>
       <input type="file" id="airdropFileInput" multiple style="display:none" onchange="handleAirDropSelected(this.files)" />
 
+      <button class="btn-airdrop-main" style="margin-top:10px;" onclick="document.getElementById('airdropFolderInput').click()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+        </svg>
+        <span>Send a Folder</span>
+      </button>
+      <input type="file" id="airdropFolderInput" webkitdirectory directory multiple style="display:none" onchange="handleFolderSelected(this.files)" />
+      <div style="margin-top:8px;font-size:11px;opacity:.6;text-align:center;">Folders keep their structure · up to 10 GB per transfer · you can also drop a folder here on a computer</div>
+
       <!-- Active Streaming Progress -->
       <div class="airdrop-progress-box" id="airdropProgressBox" style="display: none;">
         <div class="airdrop-prog-top">
@@ -1803,7 +1965,7 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
         </div>
         <div class="device-info-row">
           <span>AirDrop Buffer</span>
-          <strong>Direct Disk Pipe (Unlimited)</strong>
+          <strong>Direct Disk Pipe (up to 10 GB)</strong>
         </div>
         <div class="device-info-row">
           <span>Security Handshake</span>
@@ -2407,15 +2569,154 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
       loadTransfers();
     }
 
-    function uploadSingleFile(file) {
+    const MAX_TRANSFER_BYTES_CLIENT = 10 * 1024 * 1024 * 1024;
+
+    function showUploadNotice(text, isError) {
+      const progBox = document.getElementById('airdropProgressBox');
+      const progName = document.getElementById('airdropProgName');
+      const progSpeed = document.getElementById('airdropProgSpeed');
+      const barFill = document.getElementById('airdropBarFill');
+      progBox.style.display = 'block';
+      progName.innerText = text;
+      progSpeed.innerText = '';
+      barFill.style.width = isError ? '100%' : '0%';
+      barFill.style.background = isError ? 'var(--apple-red)' : '';
+      setTimeout(() => { progBox.style.display = 'none'; barFill.style.background = ''; }, 3500);
+    }
+
+    // entries: [{ file, rel }] where rel is the path inside the folder.
+    async function uploadFolderEntries(folderName, entries) {
+      if (!entries.length) return;
+      let total = 0;
+      for (const e of entries) total += e.file.size;
+      if (total > MAX_TRANSFER_BYTES_CLIENT) {
+        showUploadNotice(folderName + ' is over the 10 GB limit', true);
+        return;
+      }
+      const session = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      let done = 0;
+      for (const e of entries) {
+        done++;
+        const query = '&session=' + encodeURIComponent(session) +
+          '&folder=' + encodeURIComponent(folderName) +
+          '&rel=' + encodeURIComponent(e.rel);
+        const ok = await uploadSingleFile(e.file, {
+          query: query,
+          label: folderName + ' (' + done + '/' + entries.length + ') ' + e.file.name,
+          quiet: true
+        });
+        if (!ok) return;
+      }
+      try {
+        await fetch('/api/upload-folder-done?token=' + encodeURIComponent(serverToken) +
+          '&session=' + encodeURIComponent(session), {
+          method: 'POST',
+          headers: { 'x-notch-token': serverToken }
+        });
+      } catch (err) {}
+      if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+      showAirDropToast({
+        type: 'sent',
+        title: 'Folder sent to Windows PC',
+        fileName: folderName + ' (' + entries.length + ' files)',
+        size: total
+      });
+      loadTransfers();
+    }
+
+    async function handleFolderSelected(files) {
+      if (!files || files.length === 0) return;
+      const list = Array.from(files);
+      document.getElementById('airdropFolderInput').value = '';
+      const groups = {};
+      const loose = [];
+      for (const f of list) {
+        const rp = f.webkitRelativePath || '';
+        const parts = rp.split('/');
+        if (parts.length > 1) {
+          const top = parts[0];
+          (groups[top] = groups[top] || []).push({ file: f, rel: parts.slice(1).join('/') });
+        } else {
+          loose.push(f);
+        }
+      }
+      for (const top of Object.keys(groups)) {
+        await uploadFolderEntries(top, groups[top]);
+      }
+      for (const f of loose) await uploadSingleFile(f);
+      loadTransfers();
+    }
+
+    // Walks a dropped directory entry (desktop browsers) into [{ file, rel }].
+    function readAllEntries(reader) {
+      return new Promise((resolve) => {
+        const all = [];
+        const pump = () => reader.readEntries((batch) => {
+          if (!batch.length) return resolve(all);
+          all.push.apply(all, batch);
+          pump();
+        }, () => resolve(all));
+        pump();
+      });
+    }
+
+    async function collectEntryFiles(entry, prefix, out) {
+      if (entry.isFile) {
+        await new Promise((resolve) => entry.file((f) => { out.push({ file: f, rel: prefix + entry.name }); resolve(); }, () => resolve()));
+      } else if (entry.isDirectory) {
+        const children = await readAllEntries(entry.createReader());
+        for (const child of children) {
+          await collectEntryFiles(child, prefix + entry.name + '/', out);
+        }
+      }
+    }
+
+    async function handleDroppedItems(dataTransfer) {
+      const items = Array.from(dataTransfer.items || []);
+      const entries = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+      if (!entries.length) {
+        if (dataTransfer.files && dataTransfer.files.length) await handleAirDropSelected(dataTransfer.files);
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.isDirectory) {
+          const out = [];
+          const children = await readAllEntries(entry.createReader());
+          for (const child of children) await collectEntryFiles(child, '', out);
+          await uploadFolderEntries(entry.name, out);
+        } else {
+          await new Promise((resolve) => entry.file(async (f) => { await uploadSingleFile(f); resolve(); }, () => resolve()));
+        }
+      }
+      loadTransfers();
+    }
+
+    (function wireFolderDrop() {
+      const zone = document.getElementById('view-airdrop');
+      if (!zone) return;
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); });
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        handleDroppedItems(e.dataTransfer);
+      });
+    })();
+
+    function uploadSingleFile(file, opts) {
+      opts = opts || {};
       return new Promise((resolve) => {
         const progBox = document.getElementById('airdropProgressBox');
         const progName = document.getElementById('airdropProgName');
         const progSpeed = document.getElementById('airdropProgSpeed');
         const barFill = document.getElementById('airdropBarFill');
 
+        if (file.size > MAX_TRANSFER_BYTES_CLIENT) {
+          showUploadNotice(file.name + ' is over the 10 GB limit', true);
+          resolve(false);
+          return;
+        }
+
         progBox.style.display = 'block';
-        progName.innerText = file.name;
+        progName.innerText = opts.label || file.name;
         progSpeed.innerText = '0% • Connecting…';
         barFill.style.width = '0%';
         barFill.style.background = '';
@@ -2427,7 +2728,7 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
           '&name=' + encodeURIComponent(file.name) +
           '&size=' + file.size +
           '&type=' + encodeURIComponent(file.type || 'application/octet-stream') +
-          '&sender=mobile';
+          '&sender=mobile' + (opts.query || '');
 
         let startTime = Date.now();
 
@@ -2453,7 +2754,7 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
             progBox.style.display = 'none';
             barFill.style.background = '';
             updateDynamicIslandState(activeAgents);
-            resolve();
+            resolve(false);
           }, 2000);
         };
 
@@ -2461,6 +2762,12 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
           if (xhr.status >= 200 && xhr.status < 300) {
             progSpeed.innerText = '100% • Saved to PC';
             barFill.style.width = '100%';
+
+            if (opts.quiet) {
+              // Part of a folder: the folder announces itself once when complete.
+              resolve(true);
+              return;
+            }
             if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
 
             showAirDropToast({
@@ -2473,8 +2780,10 @@ const renderMobileApp = (serverToken: string) => `<!DOCTYPE html>
             setTimeout(() => {
               progBox.style.display = 'none';
               updateDynamicIslandState(activeAgents);
-              resolve();
+              resolve(true);
             }, 700);
+          } else if (xhr.status === 413) {
+            handleFail('Over the 10 GB limit');
           } else {
             handleFail('Upload error (' + xhr.status + ')');
           }
@@ -2808,14 +3117,73 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
         const type = url.searchParams.get('type') || getMimeType(rawName)
         const sender = (url.searchParams.get('sender') || 'mobile') as 'mobile' | 'laptop'
 
-        const dropDir = getDropDirectory()
-        const targetPath = getSafeFilePath(dropDir, rawName)
+        const tooLarge = () => {
+          res.writeHead(413, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
+          res.end(JSON.stringify({ error: 'File exceeds the 10 GB transfer limit' }))
+        }
+        if (size > MAX_TRANSFER_BYTES) {
+          tooLarge()
+          req.resume()
+          return
+        }
+
+        // Folder upload: each file arrives with its folder session and relative
+        // path, and is written into a real folder tree under the drops directory.
+        const sessionId = url.searchParams.get('session')
+        const folderName = url.searchParams.get('folder') || 'Folder'
+        const relPath = url.searchParams.get('rel') || rawName
+        let folderSession: FolderSession | null = null
+        let targetPath: string
+        if (sessionId) {
+          folderSession = getFolderSession(sessionId, folderName)
+          if (folderSession.bytes + size > MAX_TRANSFER_BYTES) {
+            tooLarge()
+            req.resume()
+            return
+          }
+          const resolved = resolveInsideFolder(folderSession.dir, relPath)
+          if (!resolved) {
+            res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
+            res.end(JSON.stringify({ error: 'Invalid file path' }))
+            req.resume()
+            return
+          }
+          targetPath = resolved
+          try {
+            fs.mkdirSync(path.dirname(targetPath), { recursive: true })
+          } catch {}
+        } else {
+          targetPath = getSafeFilePath(getDropDirectory(), rawName)
+        }
         const outStream = fs.createWriteStream(targetPath)
+
+        let received = 0
+        let aborted = false
+        req.on('data', (chunk: Buffer) => {
+          received += chunk.length
+          if (received > MAX_TRANSFER_BYTES && !aborted) {
+            aborted = true
+            req.unpipe(outStream)
+            outStream.destroy()
+            try {
+              fs.rmSync(targetPath, { force: true })
+            } catch {}
+            tooLarge()
+          }
+        })
 
         req.pipe(outStream)
 
         outStream.on('finish', () => {
           const stat = fs.existsSync(targetPath) ? fs.statSync(targetPath) : { size: 0 }
+          if (folderSession) {
+            // Part of a folder: counted now, announced once by /api/upload-folder-done.
+            folderSession.bytes += stat.size
+            folderSession.files += 1
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
+            res.end(JSON.stringify({ success: true }))
+            return
+          }
           const fileId = crypto.randomUUID()
           const transferItem: AirDropTransfer = {
             id: fileId,
@@ -2865,12 +3233,54 @@ export function startPhoneRemoteServer(customHandlers?: PhoneRemoteHandlers): Pr
         return
       }
 
+      // API: Folder upload finished: announce the assembled folder as one transfer
+      if (url.pathname === '/api/upload-folder-done' && req.method === 'POST') {
+        const session = folderSessions.get(url.searchParams.get('session') || '')
+        if (!session) {
+          res.writeHead(404, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Unknown folder session' }))
+          return
+        }
+        folderSessions.delete(url.searchParams.get('session') || '')
+        const fileId = crypto.randomUUID()
+        const item: AirDropTransfer = {
+          id: fileId,
+          name: `${session.name}.zip`,
+          size: session.bytes,
+          mimeType: 'application/zip',
+          sender: 'mobile',
+          timestamp: Date.now(),
+          filePath: session.dir,
+          downloadUrl: `/api/files/${fileId}?token=${token}`,
+        }
+        addTransfer(item)
+        broadcastTransfer(item)
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
+        res.end(JSON.stringify({ success: true, file: item, files: session.files }))
+        return
+      }
+
       // API: Direct High-Speed Download / Media Streaming (Range Partial Content)
       if (url.pathname.startsWith('/api/files/')) {
         const fileId = url.pathname.replace('/api/files/', '').split('/')[0].split('?')[0]
         const transfer = transfers.find((t) => t.id === fileId)
         if (!transfer || !transfer.filePath || !fs.existsSync(transfer.filePath)) {
           res.writeHead(404, { 'Content-Type': 'text/plain' }).end('File Not Found')
+          return
+        }
+
+        // A received folder is served as a zip built on the fly.
+        if (fs.statSync(transfer.filePath).isDirectory()) {
+          const folder = transfer.filePath
+          res.writeHead(200, {
+            'Content-Type': 'application/zip',
+            'Content-Disposition': `attachment; filename="${encodeURIComponent(transfer.name)}"`,
+          })
+          const archive = archiver('zip', { zlib: { level: 6 } })
+          archive.on('error', () => res.destroy())
+          res.on('close', () => archive.abort())
+          archive.pipe(res)
+          archive.directory(folder, path.basename(folder))
+          archive.finalize().catch(() => res.destroy())
           return
         }
 

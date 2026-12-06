@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Moon, SlidersHorizontal, Sun, Volume1, Volume2, VolumeX, X } from 'lucide-react'
-import { contentReveal, easeOut } from '../../lib/motion'
+import { calmTween, contentReveal, easeOut } from '../../lib/motion'
 import { Rolling } from '../ui/widgetParts'
 import { AppleSlider } from '../ui/AppleSlider'
 
@@ -20,6 +20,7 @@ interface ControlCenterPanelProps {
  * Windows: brightness needs a laptop panel; external monitors are not supported.
  */
 export const ControlCenterPanel: React.FC<ControlCenterPanelProps> = ({ open, onClose }) => {
+  const calm = useReducedMotion()
   const [volume, setVolume] = useState<VolumeState | null>(null)
   const [brightness, setBrightness] = useState<number | null>(null)
   const [volDrag, setVolDrag] = useState<number | null>(null)
@@ -75,11 +76,11 @@ export const ControlCenterPanel: React.FC<ControlCenterPanelProps> = ({ open, on
             role="dialog"
             aria-label="Control center"
             data-notch-part
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            initial={calm ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12, ease: easeOut } }}
-            transition={contentReveal}
-            className="pointer-events-auto absolute bottom-full right-0 z-[70] mb-2 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/[0.1] bg-[#121214]/95 p-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-xl"
+            exit={calm ? { opacity: 0, transition: calmTween } : { opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12, ease: easeOut } }}
+            transition={calm ? calmTween : contentReveal}
+            className="pointer-events-auto absolute bottom-full right-0 z-[70] mb-2 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card-bg)]/95 p-4 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">

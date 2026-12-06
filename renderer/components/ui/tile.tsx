@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react'
-import { motion } from 'motion/react'
-import { body } from '../../lib/motion'
+import { motion, useReducedMotion } from 'motion/react'
+import { body, calmTween } from '../../lib/motion'
 import { useFitBox } from './sizeContext'
 
 /** Every card in the glance is this tall; widths vary by what it holds. */
@@ -52,6 +52,7 @@ export const Tile: React.FC<TileProps> = ({ width: wantedWidth, height: wantedHe
   // Space or Enter typed in a field inside a real button clicks the button.
   const Component = motion.div
   const alone = useContext(AloneContext)
+  const calm = useReducedMotion()
   // In the Widgets tab the cell decides the size, whatever the widget asked for.
   const fit = useFitBox()
   const width = fit?.width ?? wantedWidth
@@ -84,15 +85,15 @@ export const Tile: React.FC<TileProps> = ({ width: wantedWidth, height: wantedHe
       }
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      whileTap={onClick ? { scale: 0.97 } : undefined}
-      whileHover={onClick ? { scale: 1.015 } : undefined}
+      whileTap={onClick && !calm ? { scale: 0.97 } : undefined}
+      whileHover={onClick && !calm ? { scale: 1.015 } : undefined}
       // Enters the way the Island's pills do: a small rise and settle, then width springs.
-      initial={{ opacity: 0, scale: 0.94, y: 6 }}
+      initial={calm ? false : { opacity: 0, scale: 0.94, y: 6 }}
       animate={{ width, opacity: 1, scale: 1, y: 0 }}
-      transition={{ ...spring, opacity: { duration: 0.18 } }}
+      transition={calm ? { ...calmTween, width: calmTween } : { ...spring, opacity: { duration: 0.18 } }}
       className={`squircle shrink-0 ${clip ? 'overflow-hidden' : 'overflow-visible'} rounded-card p-3.5 text-left border border-[var(--card-border,rgba(255,255,255,0.08))] ${alone ? 'relative' : 'frost'}
                   ${onClick ? 'cursor-pointer' : ''} ${className}`}
-      style={{ height, background: face, transition: 'background 200ms ease' }}
+      style={{ height, background: face, transitionProperty: 'background', transitionDuration: '200ms', transitionTimingFunction: 'ease' }}
     >
       {children}
     </Component>

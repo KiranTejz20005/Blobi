@@ -27,11 +27,24 @@ export function useStopwatch(): Stopwatch {
   }
 }
 
-/** "1:23.4", or "1:02:03" past an hour. */
+/** Apple Clock style: `00:00.00`, or `1:02:03.45` past an hour.
+ *  Called from StopwatchBar / stopwatchFace in ReferenceWidgets.tsx. */
 export const stopwatchText = (ms: number) => {
-  const seconds = Math.floor(ms / 1000)
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor(seconds / 60) % 60
-  const s = String(seconds % 60).padStart(2, '0')
-  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}.${Math.floor(ms / 100) % 10}`
+  const clamped = Math.max(0, ms)
+  const cs = Math.floor(clamped / 10) % 100
+  const totalSec = Math.floor(clamped / 1000)
+  const h = Math.floor(totalSec / 3600)
+  const m = Math.floor(totalSec / 60) % 60
+  const s = totalSec % 60
+  const cc = String(cs).padStart(2, '0')
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${cc}`
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${cc}`
+}
+
+/** Split face for Apple-like digit hierarchy: main time + lighter hundredths. */
+export const stopwatchFace = (ms: number) => {
+  const text = stopwatchText(ms)
+  const dot = text.lastIndexOf('.')
+  if (dot < 0) return { main: text, frac: '' }
+  return { main: text.slice(0, dot), frac: text.slice(dot) }
 }

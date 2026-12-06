@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react'
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 import { Companion, companionColor } from '../ui/Companion'
 import { BellRing, ChevronLeft, ChevronRight, Monitor, Moon, RotateCcw, Sun, X } from 'lucide-react'
 import { Tile, TileLabel } from '../ui/tile'
@@ -231,6 +231,7 @@ const span = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).
  * the one thing worth knowing: how much light is left, or when it returns.
  */
 const TimeMode: React.FC<{ now: Date; accent: string; aim: Aim; expanded: boolean }> = ({ now, accent, aim, expanded }) => {
+  const calm = useReducedMotion()
   const sun = useRef<SVGGElement>(null)
   const glyph = useRef<HTMLSpanElement>(null)
   aim.current = () => centreOf(expanded ? sun.current : glyph.current)
@@ -261,8 +262,8 @@ const TimeMode: React.FC<{ now: Date; accent: string; aim: Aim; expanded: boolea
     <div className="flex items-baseline text-[28px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-white">
       <span>{hours}</span>
       <motion.span
-        animate={{ opacity: [1, 0.15, 1] }}
-        transition={{ duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+        animate={calm ? { opacity: 1 } : { opacity: [1, 0.15, 1] }}
+        transition={calm ? { duration: 0 } : { duration: 1, repeat: Infinity, ease: 'easeInOut' }}
         style={{ color: accent }}
         className="mx-[1px]"
       >

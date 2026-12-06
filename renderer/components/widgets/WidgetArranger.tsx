@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react'
 import { AnimatePresence, Reorder, motion, useReducedMotion } from 'motion/react'
 import { GripVertical, Minus } from 'lucide-react'
 import { SIZE_NAMES, WIDGETS, sizeFor, sizesOf, type SizeKey, type WidgetId, type WidgetSizes } from '../../lib/widgets'
+import { WidgetGlyph } from './widgetIcons'
 
 const SPRING = { type: 'spring' as const, stiffness: 420, damping: 34 }
 
@@ -72,13 +73,14 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
               transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : SPRING}
             >
               <Handle />
-              <span className="min-w-0 flex-1 truncate">{labelOf(id)}</span>
+              <WidgetGlyph id={id} />
+              <span className="min-w-0 flex-1 truncate text-balance">{labelOf(id)}</span>
               <button
                 type="button"
                 aria-label={`Remove ${labelOf(id)} from Home`}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => onHome(home.filter((x) => x !== id))}
-                className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/[0.14] text-white transition-transform hover:scale-110 active:scale-90"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/[0.14] text-white transition-transform hover:scale-105 active:scale-[0.96]"
               >
                 <Minus size={12} strokeWidth={3} />
               </button>
@@ -113,9 +115,10 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
               }}
             >
               <Handle />
+              <WidgetGlyph id={id} />
               <div className="min-w-0 flex-1">
-                <div className="truncate">{labelOf(id)}</div>
-                {(off || detail(id)) && <div className="mt-0.5 text-[11px] leading-snug text-white/50">{detail(id)}</div>}
+                <div className="truncate text-balance">{labelOf(id)}</div>
+                {(off || detail(id)) && <div className="mt-0.5 text-[11px] leading-snug text-white/50 text-pretty">{detail(id)}</div>}
               </div>
               {/* The sizes it draws: the one in use is lit. Only widgets with a choice show it. */}
               {sizesOf(id).length > 1 && (
@@ -141,8 +144,8 @@ export const WidgetArranger: React.FC<Props> = ({ home, all, full, unavailable, 
                 disabled={off || full(id)}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => add(id)}
-                whileTap={{ scale: 0.9 }}
-                className="shrink-0 rounded-full bg-white/[0.14] px-2.5 py-1 text-[11px] font-medium text-white transition-opacity disabled:opacity-35"
+                whileTap={{ scale: 0.96 }}
+                className="shrink-0 rounded-full bg-white/[0.14] px-2.5 py-1.5 text-[11px] font-medium text-white transition-opacity disabled:opacity-35"
               >
                 Add
               </motion.button>

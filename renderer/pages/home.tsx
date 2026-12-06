@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Head from 'next/head'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { calmTween } from '../lib/motion'
 import { ClipboardList } from 'lucide-react'
 import { CheckIcon, FilesIcon, HomeIcon, PencilIcon, SettingsIcon, TasksIcon, WidgetsIcon } from '../components/ui/DockIcons'
 import { useAgents, useFinishedAgent, type AgentSession } from '../hooks/useAgents'
@@ -41,7 +42,7 @@ import type { WidgetData } from '../components/widgets/DeviceWidgets'
 import { SmartStack, STACK_WIDTH, WidgetsView, widgetsSize } from '../components/widgets/WidgetsView'
 import { AloneContext, TILE, TILE_GAP } from '../components/ui/tile'
 import { MAX_CARDS } from '../lib/glance'
-import { WIDGETS, type WidgetId, availableWidgets, homeCardCount, orderedWidgets, canGoHome, DEFAULT_CITIES, DEFAULT_COINS, isSmallWidget, span, widgetSize, type SizeKey } from '../lib/widgets'
+import { WIDGETS, type WidgetId, availableWidgets, homeCardCount, orderedWidgets, canGoHome, DEFAULT_CITIES, DEFAULT_COINS, isSmallWidget, sizeFor, span, widgetSize, type SizeKey } from '../lib/widgets'
 import { Widget } from '../components/widgets/DeviceWidgets'
 import { useStopwatch } from '../hooks/useStopwatch'
 import { onStoreChange } from '../lib/store'
@@ -107,6 +108,7 @@ const formatTransferBytes = (bytes?: number | null): string => {
 type Card = { key: string; width: number; node: React.ReactNode; keys?: string[] }
 
 export default function HomePage() {
+  const calm = useReducedMotion()
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     setMounted(true)
@@ -752,16 +754,19 @@ export default function HomePage() {
     keys.splice(Math.min(at, keys.length), 0, id)
     setSettings((s) => ({ ...s, homeWidgets: [...(s.homeWidgets ?? []), id], cardOrder: keys }))
   }
-  const renderHome = (id: WidgetId) =>
-    widgetSize(id).h === 1 ? (
-      <div className="flex shrink-0 items-center" style={{ width: span(widgetSize(id).w), height: TILE }}>
+  const renderHome = (id: WidgetId) => {
+    const dims = widgetSize(id, settings.widgetSizes)
+    const size = sizeFor(id, settings.widgetSizes)
+    return dims.h === 1 ? (
+      <div className="flex shrink-0 items-center" style={{ width: span(dims.w), height: TILE }}>
         <div className="w-full">
-          <Widget id={id} data={widgetData} />
+          <Widget id={id} data={widgetData} size={size} />
         </div>
       </div>
     ) : (
-      <Widget id={id} data={widgetData} />
+      <Widget id={id} data={widgetData} size={size} />
     )
+  }
   const showStatus = settings.showStatus && (statusShown(privacy, battery) || statusPage === 'usage')
 
   // Every card, in order, with its width — the notch is exactly as wide as
@@ -806,14 +811,14 @@ export default function HomePage() {
       node: <FocusTile timer={timer} tasks={settings.showTasks ? tasks : undefined} minutes={settings.focusMinutes ?? 25} />,
     },
     showStack && { key: 'stack', width: STACK_WIDTH, node: <SmartStack ids={widgetIds} data={widgetData} sizes={settings.widgetSizes} /> },
-    ...homeShown.map((id) => ({ key: id as string, width: span(widgetSize(id).w), node: renderHome(id) })),
+    ...homeShown.map((id) => ({ key: id as string, width: span(widgetSize(id, settings.widgetSizes).w), node: renderHome(id) })),
     // The bar's edge readings, while the notch is open: only when there are any.
     showStatus && { key: 'status', width: STATUS_WIDTH, node: <StatusTile privacy={privacy} battery={battery} page={statusPage} onPage={setStatusPage} /> },
   ] as (Card | false | null | undefined)[]).filter((card): card is Card => !!card)
   const saved = settings.cardOrder ?? []
   // Two bars of one width share a card: a bar is half a card tall, so a pair fills it.
   // While editing they stay separate cards, so each can be dragged on its own.
-  const isBar = (key: string) => WIDGETS.some((w) => w.id === key && w.h === 1)
+  const isBar = (key: string) => WIDGETS.some((w) => w.id === key && widgetSize(w.id as WidgetId, settings.widgetSizes).h === 1)
   const layout = (list: Card[]) => {
     const cards = [...list].sort((x, y) => {
       const i = saved.indexOf(x.key)
@@ -831,8 +836,8 @@ export default function HomePage() {
           width: c.width,
           node: (
             <div className="flex shrink-0 flex-col" style={{ width: c.width, height: TILE, gap: 10 }}>
-              <Widget id={c.key as WidgetId} data={widgetData} />
-              <Widget id={d.key as WidgetId} data={widgetData} />
+              <Widget id={c.key as WidgetId} data={widgetData} size={sizeFor(c.key as WidgetId, settings.widgetSizes)} />
+              <Widget id={d.key as WidgetId} data={widgetData} size={sizeFor(d.key as WidgetId, settings.widgetSizes)} />
             </div>
           ),
         })
@@ -1041,10 +1046,10 @@ export default function HomePage() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={view}
-                  initial={{ opacity: 0, y: 6 }}
+                  initial={calm ? { opacity: 0 } : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16 }}
+                  exit={calm ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={calm ? calmTween : { duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
                   className="h-full"
                 >
                   {view === 'glance' ? (

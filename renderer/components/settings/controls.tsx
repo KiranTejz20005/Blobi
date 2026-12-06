@@ -21,7 +21,7 @@ export const Switch: React.FC<{ on: boolean; disabled?: boolean; onChange: (on: 
       onChange(!on)
     }}
     whileTap="press"
-    className={`relative h-[24px] w-[40px] shrink-0 rounded-full transition-all duration-200 outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 disabled:opacity-35 ${
+    className={`relative h-[24px] w-[40px] shrink-0 rounded-full transition-[background-color,box-shadow] duration-200 ease-out outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 disabled:opacity-35 ${
       on ? 'bg-ios-green shadow-[0_0_12px_rgba(52,199,89,0.35)]' : 'bg-white/[0.16] hover:bg-white/[0.22]'
     }`}
   >

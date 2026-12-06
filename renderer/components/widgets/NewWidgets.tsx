@@ -5,7 +5,7 @@
  * (or with the network down) the widget says what it needs, not a made-up number.
  */
 import React, { useState } from 'react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Check, Droplet, Flame, Minus, Plus, Sunrise, Sunset, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { Tile, TILE } from '../ui/tile'
 import { Ring, Rolling, Title, stop } from '../ui/widgetParts'
@@ -55,8 +55,8 @@ const EventRow: React.FC<{ event: CalEvent; now: number; compact?: boolean }> = 
     <div className="flex min-w-0 items-stretch gap-2">
       <span className={`w-[3px] shrink-0 rounded-full ${live ? 'bg-ios-orange' : 'bg-ios-blue'}`} />
       <div className="min-w-0 flex-1">
-        <span className={`block truncate font-medium leading-tight text-white ${compact ? 'text-[12px]' : 'text-[12.5px]'}`}>{event.title}</span>
-        <span className="t-caption block truncate leading-tight">
+        <span className={`block min-w-0 truncate font-medium leading-tight text-white [overflow-wrap:anywhere] ${compact ? 'text-[12px]' : 'text-[12.5px]'}`} title={event.title}>{event.title}</span>
+        <span className="t-caption block min-w-0 truncate leading-tight" title={event.location ? `${when} · ${event.location}` : when}>
           {live && <span className="font-semibold text-ios-orange">Now · </span>}
           {when}
           {event.location ? ` · ${event.location}` : ''}
@@ -500,7 +500,7 @@ export const HabitsWidget: React.FC = () => {
     setHabits((list) => [...list, { id: newId(), name: name.slice(0, 28), days: [] }])
     setDraft('')
   }
-  const rowsShown = size === 'L' ? 7 : size === 'M' ? 3 : 3
+  const rowsShown = size === 'L' ? 7 : size === 'M' ? 3 : 2
   const shown = habits.slice(0, rowsShown)
 
   const field = (
@@ -527,29 +527,42 @@ export const HabitsWidget: React.FC = () => {
   )
 
   return (
-    <Frame size={size}>
+    <Frame size={size} className={size === 'S' ? '!p-2.5' : undefined}>
       <div className="flex h-full flex-col" onClick={stop}>
         <div className="flex items-baseline justify-between">
           <Title color="var(--color-ios-green)">Habits</Title>
           {habits.length > 0 && <span className="t-caption">{habits.filter((h) => h.days.includes(today)).length}/{habits.length} today</span>}
         </div>
-        <div className={`mt-2 flex min-h-0 flex-1 flex-col ${habits.length > 3 && size !== 'L' ? 'justify-start gap-1.5' : 'justify-around'} overflow-hidden`}>
+        <div className={`mt-1.5 flex min-h-0 flex-1 flex-col ${habits.length > rowsShown && size !== 'L' ? 'justify-start gap-1' : 'justify-around'} overflow-hidden`}>
           {habits.length === 0 && <span className="t-callout !font-normal leading-snug text-white/65">Add something you want to do every day.</span>}
           {shown.map((habit) => {
             const done = habit.days.includes(today)
             const run = streak(habit, now)
             return (
-              <div key={habit.id} className="group flex min-w-0 items-center gap-2">
+              <div key={habit.id} className="group flex min-w-0 items-center gap-1.5">
                 <motion.button
                   type="button"
                   aria-label={`${habit.name}: ${done ? 'done today, tap to undo' : 'mark done today'}`}
                   aria-pressed={done}
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={{ scale: 0.96 }}
                   transition={press}
                   onClick={() => setHabits((list) => list.map((h) => (h.id === habit.id ? toggleDay(h, today) : h)))}
-                  className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 transition-colors duration-150 ${done ? 'border-ios-green bg-ios-green text-black' : 'border-white/30 text-transparent hover:border-white/60'}`}
+                  className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 transition-[background-color,border-color,color,transform] duration-150 ease-out ${done ? 'border-ios-green bg-ios-green text-black' : 'border-white/30 text-transparent hover:border-white/60'}`}
                 >
-                  <Check size={13} strokeWidth={3.2} />
+                  <AnimatePresence initial={false} mode="wait">
+                    {done && (
+                      <motion.span
+                        key="check"
+                        initial={{ opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.92 }}
+                        transition={press}
+                        className="grid place-items-center"
+                      >
+                        <Check size={13} strokeWidth={3.2} />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </motion.button>
                 <span className={`t-callout min-w-0 flex-1 truncate !font-medium ${done ? 'text-white/55' : 'text-white'}`}>{habit.name}</span>
                 {size !== 'S' && (
@@ -577,7 +590,7 @@ export const HabitsWidget: React.FC = () => {
             )
           })}
         </div>
-        {habits.length < MAX_HABITS && <div className="mt-1.5">{field}</div>}
+        {habits.length < MAX_HABITS && (size !== 'S' || habits.length < 2) && <div className="mt-1">{field}</div>}
       </div>
     </Frame>
   )
@@ -597,12 +610,12 @@ export const WaterWidget: React.FC<{ goal: number }> = ({ goal }) => {
   const change = (delta: number) => setStored({ day: today, count: Math.max(0, Math.min(40, count + delta)) })
   const reached = count >= goal
 
-  const buttons = (
-    <div className="flex items-center gap-2">
-      <motion.button type="button" aria-label="Remove a glass" disabled={count === 0} whileTap={{ scale: 0.9 }} transition={press} onClick={(event) => { stop(event); change(-1) }} className="grid h-[26px] w-[26px] place-items-center rounded-full bg-white/[0.12] text-white transition-opacity disabled:opacity-30">
+  const buttons = (box: 'S' | 'M') => (
+    <div className="flex items-center gap-1.5">
+      <motion.button type="button" aria-label="Remove a glass" disabled={count === 0} whileTap={{ scale: 0.96 }} transition={press} onClick={(event) => { stop(event); change(-1) }} className={`grid place-items-center rounded-full bg-white/[0.12] text-white transition-opacity disabled:opacity-30 ${box === 'M' ? 'h-8 w-8' : 'h-[26px] w-[26px]'}`}>
         <Minus size={13} strokeWidth={2.8} />
       </motion.button>
-      <motion.button type="button" aria-label="Add a glass of water" whileTap={{ scale: 0.9 }} transition={press} onClick={(event) => { stop(event); change(1) }} className="grid h-[26px] w-[26px] place-items-center rounded-full bg-ios-blue text-white">
+      <motion.button type="button" aria-label="Add a glass of water" whileTap={{ scale: 0.96 }} transition={press} onClick={(event) => { stop(event); change(1) }} className={`grid place-items-center rounded-full bg-ios-blue text-white ${box === 'M' ? 'h-8 w-8' : 'h-[26px] w-[26px]'}`}>
         <Plus size={14} strokeWidth={2.8} />
       </motion.button>
     </div>
@@ -610,20 +623,20 @@ export const WaterWidget: React.FC<{ goal: number }> = ({ goal }) => {
 
   if (size === 'M') {
     return (
-      <Frame size="M">
+      <Frame size="M" className="!p-2.5">
         <div className="flex h-full flex-col" onClick={stop}>
           <div className="flex items-baseline justify-between">
             <Title color="var(--color-ios-blue)">Water</Title>
             <span className="t-caption">{reached ? 'Goal reached' : `${goal - count} to go`}</span>
           </div>
-          <div className="my-auto flex flex-wrap justify-center gap-x-2 gap-y-1.5">
+          <div className="my-auto flex max-h-[52px] flex-wrap content-center justify-center gap-x-2 gap-y-1 overflow-hidden">
             {Array.from({ length: Math.max(goal, count) }, (_, i) => (
-              <Droplet key={i} size={20} strokeWidth={2} className={i < count ? 'text-ios-blue' : 'text-white/25'} fill={i < count ? 'currentColor' : 'none'} />
+              <Droplet key={i} size={18} strokeWidth={2} className={i < count ? 'text-ios-blue' : 'text-white/25'} fill={i < count ? 'currentColor' : 'none'} />
             ))}
           </div>
-          <div className="flex items-center justify-between">
-            <span className="t-caption">{((count * GLASS_ML) / 1000).toFixed(2).replace(/\.?0+$/, '')} L of {((goal * GLASS_ML) / 1000).toFixed(2).replace(/\.?0+$/, '')} L</span>
-            {buttons}
+          <div className="flex items-center justify-between gap-2">
+            <span className="t-caption min-w-0 truncate">{((count * GLASS_ML) / 1000).toFixed(2).replace(/\.?0+$/, '')} L of {((goal * GLASS_ML) / 1000).toFixed(2).replace(/\.?0+$/, '')} L</span>
+            {buttons('M')}
           </div>
         </div>
       </Frame>
@@ -631,18 +644,18 @@ export const WaterWidget: React.FC<{ goal: number }> = ({ goal }) => {
   }
 
   return (
-    <Frame size="S">
+    <Frame size="S" className="!p-2.5">
       <div className="flex h-full flex-col items-center" onClick={stop}>
         <div className="flex w-full items-baseline justify-between">
           <Title color="var(--color-ios-blue)">Water</Title>
           <span className="t-caption">{goal} goal</span>
         </div>
         <div className="my-auto">
-          <Ring size={58} share={goal ? count / goal : 0} color={reached ? 'var(--color-ios-green)' : 'var(--color-ios-blue)'} stroke={6}>
-            <Rolling value={String(count)} className="t-headline !text-[20px]" />
+          <Ring size={52} share={goal ? count / goal : 0} color={reached ? 'var(--color-ios-green)' : 'var(--color-ios-blue)'} stroke={5.5}>
+            <Rolling value={String(count)} className="t-headline !text-[18px]" />
           </Ring>
         </div>
-        {buttons}
+        {buttons('S')}
       </div>
     </Frame>
   )

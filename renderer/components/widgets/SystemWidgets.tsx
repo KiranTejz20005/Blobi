@@ -21,13 +21,22 @@ const rate = (bytes: number) => {
 /** Download and upload speed, from Windows' own counters; blank until the first reading. */
 export const NetworkBar: React.FC = () => {
   const [now, setNow] = useState<{ down: number; up: number } | null>(null)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let live = true
     const read = () =>
       window.bridge
         ?.invoke<{ down: number; up: number } | null>('network:get')
-        .then((next) => live && next && setNow(next))
-        .catch(() => {})
+        .then((next) => {
+          if (!live) return
+          if (next) {
+            setNow(next)
+            setFailed(false)
+          }
+        })
+        .catch(() => {
+          if (live) setFailed(true)
+        })
     void read()
     const timer = setInterval(read, 2000)
     return () => {
@@ -42,7 +51,9 @@ export const NetworkBar: React.FC = () => {
       </span>
       <div className="min-w-0">
         <div className="text-[10.5px] leading-none text-white/50">{label}</div>
-        <div className="mt-1 truncate text-[14px] font-semibold leading-none tabular-nums text-white">{bytes == null ? '–' : rate(bytes)}</div>
+        <div className="mt-1 truncate text-[14px] font-semibold leading-none tabular-nums text-white">
+          {failed && bytes == null ? 'Unavailable' : bytes == null ? 'Loading…' : rate(bytes)}
+        </div>
       </div>
     </div>
   )
@@ -170,17 +181,17 @@ export const ClipboardWidget: React.FC = () => {
             <AnimatePresence initial={false}>
               {items.map((text, index) => (
                 <motion.button
-                  key={text}
+                  key={`${index}:${text.slice(0, 48)}`}
                   layout="position"
                   type="button"
                   onClick={() => copy(index)}
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, transform: 'translateY(-6px)' }}
+                  animate={{ opacity: 1, transform: 'translateY(0)' }}
                   exit={{ opacity: 0 }}
                   transition={spring}
                   className="flex shrink-0 items-center gap-2 rounded-[9px] bg-white/[0.07] px-2.5 py-[6px] text-left transition-colors hover:bg-white/[0.13]"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[12px] leading-none text-white">{text.replace(/\s+/g, ' ').trim()}</span>
+                  <span className="min-w-0 flex-1 truncate text-[12px] leading-none text-white text-pretty">{text.replace(/\s+/g, ' ').trim()}</span>
                   {copied === index && <Check size={12} strokeWidth={3} className="shrink-0 text-ios-green" />}
                 </motion.button>
               ))}
@@ -206,20 +217,27 @@ export const ScreenWeekWidget: React.FC = () => {
           <Title color="var(--color-ios-purple)">Screen time</Title>
           {report && <span className="text-[15px] font-semibold leading-none tabular-nums text-white">{formatScreenTime(report.week[6]?.ms ?? 0)}</span>}
         </div>
-        {report && !report.tracking ? (
-          <div className="my-auto text-center text-[12px] leading-snug text-white/60">Tracking is off.<br />Turn it on in Settings → General.</div>
+        {!report ? (
+          <div className="my-auto text-center text-[12px] leading-snug text-white/60 text-pretty">Loading screen time…</div>
+        ) : !report.tracking ? (
+          <div className="my-auto text-center text-[12px] leading-snug text-white/60 text-pretty">Tracking is off.<br />Turn it on in Settings → General.</div>
         ) : (
           <div className="mt-2.5 flex min-h-0 flex-1 gap-3">
             <div className="flex w-[104px] shrink-0 items-end gap-[5px]" aria-label="Screen time, last seven days">
-              {(report?.week ?? []).map((day, i) => (
+              {report.week.map((day, i) => (
                 <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${day.date}: ${formatScreenTime(day.ms)}`}>
-                  <motion.div
-                    className="w-full rounded-[4px]"
-                    style={{ background: i === 6 ? 'var(--color-ios-purple)' : 'rgba(255,255,255,0.22)' }}
-                    initial={{ height: 2 }}
-                    animate={{ height: `${Math.max(3, (day.ms / max) * 100)}%` }}
-                    transition={spring}
-                  />
+                  <div className="flex h-full w-full items-end">
+                    <motion.div
+                      className="w-full origin-bottom rounded-[4px]"
+                      style={{
+                        height: '100%',
+                        background: i === 6 ? 'var(--color-ios-purple)' : 'rgba(255,255,255,0.22)',
+                      }}
+                      initial={false}
+                      animate={{ transform: `scaleY(${Math.max(0.03, day.ms / max)})` }}
+                      transition={spring}
+                    />
+                  </div>
                   <span className={`text-[9px] leading-none ${i === 6 ? 'text-white' : 'text-white/45'}`}>{weekday(day.date)}</span>
                 </div>
               ))}

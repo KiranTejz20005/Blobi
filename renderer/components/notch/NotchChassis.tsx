@@ -19,24 +19,26 @@ const PAD_TOP = PAD - BAR_OPEN
 export const CHROME_X = PAD * 2
 export const CHROME_Y = BAR_OPEN + PAD_TOP + PAD
 
-/** How far past its edge the pointer may drift before the notch lets go. */
-const LEAVE_MARGIN = 48
-/** Extra slack while open: shell rect ignores absolute dock/tray; path to the rail
- *  needs more room before cursor-leave counts as gone. */
-const LEAVE_MARGIN_OPEN_EXTRA = 80
-/** Invisible band under the screen top while open (menu strip ↔ shell). Included in
- *  both distance() and notch:bounds so main does not click-through mid-path. */
-const TOP_HOVER_BRIDGE_PX = 48
-/** Band under the shell while open (panel ↔ Home/Widgets/Lock rail). Same: must be
- *  in notch:bounds or the window ignores mouse in the gap and mouseleave collapses us. */
-const DOCK_APPROACH_BRIDGE_PX = 160
+/** How far past its edge the pointer may drift before the notch lets go.
+ *  Keep tight so sliding off the pill closes instead of owning a large dead zone. */
+const LEAVE_MARGIN = 12
+/** Extra slack while open: just enough to reach the dock/tray without a huge halo. */
+const LEAVE_MARGIN_OPEN_EXTRA = 20
+/** Band at the shell top while open (menu strip ↔ shell). Sized to the shell —
+ *  never full-screen width, or the whole top edge keeps the notch open. */
+const TOP_HOVER_BRIDGE_PX = 10
+/** Band under the shell while open (panel ↔ Home/Widgets/Lock rail). Gap is ~4px;
+ *  only bridge that, not a tall hover sheet under the island. */
+const DOCK_APPROACH_BRIDGE_PX = 36
 /** Side band when the dock hangs left/right. */
-const SIDE_APPROACH_BRIDGE_PX = 96
+const SIDE_APPROACH_BRIDGE_PX = 28
 /** Past the margin but not moving (a quick flick away, then stillness): how
  *  long before the notch lets go anyway. */
-const AWAY_STILL_MS = 900
+const AWAY_STILL_MS = 280
 /** While open, require this far past the leave margin before an immediate flick-close. */
-const FLICK_CLOSE_EXTRA_OPEN = 64
+const FLICK_CLOSE_EXTRA_OPEN = 20
+/** Arm before hover-open so a fast graze while sliding past does not expand the island. */
+const OPEN_ARM_MS = 55
 
 /**
  * Motion animates numbers, not custom properties, so the notch radius cannot
@@ -302,28 +304,36 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     setIsHovered(over)
   }
 
-  /** Everything that belongs to the notch: itself, the dock, the apps tray,
-   *  approach bridges (dead zones between shell and chrome), and any popover
-   *  marked `data-notch-part`. Bridges are also sent in notch:bounds so main
-   *  keeps the window interactive while the pointer crosses those gaps. */
-  const parts = () =>
+  /** Chrome attached to the shell (dock, tray, approach bridges). Closed: shell only. */
+  const chromeParts = (): HTMLElement[] =>
     [
       shellRef.current,
       isOpen ? stripBridgeRef.current : null,
       isOpen && dockSide === 'bottom' ? dockApproachBridgeRef.current : null,
       isOpen && (dockSide === 'left' || dockSide === 'right') ? sideApproachBridgeRef.current : null,
-      railBottomRef.current,
-      railLeftRef.current,
-      railRightRef.current,
-      belowBottomRef.current,
-      belowLeftRef.current,
-      belowRightRef.current,
-      satellitesLeft && !isOpen ? satelliteLeftRef.current : null,
-      satellitesRight && !isOpen ? satelliteRightRef.current : null,
-      ...Array.from(document.querySelectorAll<HTMLElement>('[data-notch-part]')),
-    ].filter((el): el is HTMLElement => Boolean(el))
+      isOpen ? railBottomRef.current : null,
+      isOpen ? railLeftRef.current : null,
+      isOpen ? railRightRef.current : null,
+      isOpen ? belowBottomRef.current : null,
+      isOpen ? belowLeftRef.current : null,
+      isOpen ? belowRightRef.current : null,
+    ].filter(Boolean) as HTMLElement[]
+
+  /** Hit-test rects for main: chrome + every `data-notch-part` (menu strip, satellites, flyouts). */
+  const hitParts = (): HTMLElement[] => [
+    ...chromeParts(),
+    ...Array.from(document.querySelectorAll<HTMLElement>('[data-notch-part]')),
+  ]
+
+  /** Leave-distance only: shell/chrome + open flyouts. Menu strip / satellite circles are
+   *  hit-tested separately so they do not inflate the stay-open hover halo. */
+  const leaveParts = (): HTMLElement[] => [
+    ...chromeParts(),
+    ...Array.from(document.querySelectorAll<HTMLElement>('[data-notch-part][role="dialog"]')),
+  ]
+
   const distance = (x: number, y: number) => {
-    const list = parts()
+    const list = leaveParts()
     if (list.length === 0) return Number.POSITIVE_INFINITY
     return Math.min(
       ...list.map((el) => {
@@ -396,25 +406,39 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
     }
   }, [isHovered, isOpen])
 
-  const onEnter = () => setHover(true)
+  const openArm = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cancelOpenArm = () => {
+    clearTimeout(openArm.current)
+    openArm.current = undefined
+  }
+  /** Intentional hover: short arm filters grazes. Drag onto the pill opens at once. */
+  const onEnter = () => {
+    cancelOpenArm()
+    openArm.current = setTimeout(() => setHover(true), OPEN_ARM_MS)
+  }
+  const onDragOpen = () => {
+    cancelOpenArm()
+    setHover(true)
+  }
 
-  // mouseleave must NOT clear hover. Main turns the window click-through the
-  // instant the cursor leaves reported bounds; that fires mouseleave even when
+  // mouseleave must NOT clear hover once open. Main turns the window click-through
+  // the instant the cursor leaves reported bounds; that fires mouseleave even when
   // the pointer is only crossing the gap toward the dock / menu strip. Closing
   // here collapsed the UI before those controls could be reached. Leave is owned
-  // by the notch:cursor distance watcher above.
+  // by the notch:cursor distance watcher above. Cancel a pending open arm only.
   const onLeave = (event: React.MouseEvent) => {
     const next = event.relatedTarget
-    if (next instanceof Node && parts().some((el) => el.contains(next))) return
+    if (next instanceof Node && hitParts().some((el) => el.contains(next))) return
+    if (!isHovered) cancelOpenArm()
   }
+  useEffect(() => () => cancelOpenArm(), [])
 
   // The window is a full-width strip, so the main process cannot simply stop
   // ignoring mouse events — that would hand the whole strip clicks meant for
   // whatever is underneath. It gets the notch's rectangle instead and tests
   // the cursor against it.
   const shellRef = useRef<HTMLDivElement>(null)
-  /** Fills the top of the viewport while open so `distance()` stays within LEAVE_MARGIN
-   *  when moving through dead zones toward the menu strip or other top controls. */
+  /** Thin shell-top band while open so leave-distance covers the menu-strip gap. */
   const stripBridgeRef = useRef<HTMLDivElement>(null)
   const dockApproachBridgeRef = useRef<HTMLDivElement>(null)
   const sideApproachBridgeRef = useRef<HTMLDivElement>(null)
@@ -439,7 +463,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
 
       // Include approach bridges: without them main sets click-through in the gap
       // between the panel and the dock/menu strip, which collapses hover.
-      const rects = parts()
+      const rects = hitParts()
         .map((el) => el.getBoundingClientRect())
         .map((rect) => ({ x: rect.left, y: rect.top, width: rect.width, height: rect.height }))
       const key = rectsKey(rects)
@@ -490,8 +514,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         // Back the way it came: same spring, same origin, fading faster than it travels.
         exit={{ opacity: 0, scale: 0.94, ...dockOffset(side), pointerEvents: 'none', transition: dockExit }}
         transition={dockEnter(0.06)}
-        className={`pointer-events-auto relative isolate border ${side === 'bottom' ? 'rounded-[12px] px-3 py-1' : 'rounded-b-[12px] border-t-0 px-1 pb-1.5 pt-2'} ${
-          notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)] border-[var(--card-border,rgba(255,255,255,0.08))]' : 'border-white/[0.1]'
+        className={`pointer-events-auto relative isolate border border-transparent ${side === 'bottom' ? 'rounded-[12px] px-3 py-1' : 'rounded-b-[12px] border-t-0 px-1 pb-1.5 pt-2'} ${
+          notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)] shadow-[0_0_0_1px_var(--card-border,rgba(255,255,255,0.08))]' : 'shadow-[0_0_0_1px_rgba(255,255,255,0.1)]'
         }`}
         style={{ background: notchStyle === 'black' ? 'var(--notch-bg, #000000)' : CORNER_FILLS[notchStyle] }}
       >
@@ -510,19 +534,19 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
       // A drag opens it like a hover, without locking it. Leaving is left to the
       // pointer watch below, which follows a drag too: dragleave fires on every
       // child the drag crosses, so closing on it made the notch flicker.
-      onDragEnter={onEnter}
+      onDragEnter={onDragOpen}
       // Size is driven by widthMV / heightMV (see the effect above).
       // The dock reads these: its buttons and icons grow, its label text does not.
       style={{ width: widthMV, height: heightMV, '--dock-btn': `${24 * dockScale}px`, '--dock-icon': dockScale } as unknown as React.CSSProperties}
       className={`relative isolate z-[1] select-none cursor-default ${className}`}
     >
-      {/* Keeps cursor leave-detection from collapsing the shell while moving through
-          non-interactive top gaps toward `data-notch-part` controls (menu strip). */}
+      {/* Shell-width only — a full-viewport top band made the whole screen edge
+          keep the notch open while sliding away. */}
       {isOpen && (
         <div
           ref={stripBridgeRef}
           aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-0"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0"
           style={{ height: TOP_HOVER_BRIDGE_PX }}
         />
       )}
@@ -575,7 +599,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
           if (!isOpen && !sliver) onClosedWheel?.(event)
         }}
         className={`squircle relative isolate w-full h-full text-white overflow-hidden flex flex-col
-                   transition-colors duration-300 ${notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)]' : ''}`}
+                   border border-transparent transition-[background-color] duration-150 ease-out ${notchStyle === 'black' ? 'bg-[var(--notch-bg,#000000)]' : ''}`}
         style={{
           borderTopLeftRadius: 0,
           borderTopRightRadius: 0,
@@ -583,8 +607,8 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
           borderBottomRightRadius: radiusMV,
           background: notchStyle === 'black' ? 'var(--notch-bg, #000000)' : CORNER_FILLS[notchStyle],
           boxShadow: isOpen
-            ? '0 32px 80px -16px rgba(0,0,0,0.95), 0 0 0 1px rgba(255,255,255,0.12), inset 0 1px 0 rgba(255,255,255,0.15)'
-            : '0 12px 32px -4px rgba(0,0,0,0.85), 0 0 0 0.5px rgba(255,255,255,0.08), inset 0 1px 0 rgba(255,255,255,0.12)',
+            ? '0 28px 64px -18px rgba(0,0,0,0.92), 0 0 0 1px rgba(255,255,255,0.1), inset 0 1px 0 rgba(255,255,255,0.14)'
+            : '0 10px 28px -6px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.07), inset 0 1px 0 rgba(255,255,255,0.1)',
         }}
       >
         {/* Glass: what the surface shows through, open or closed. */}
@@ -608,10 +632,14 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
         <AnimatePresence>
           {isOpen && expandedContent && (
             <motion.div
-              initial={{ opacity: 0, y: 6, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.97, transition: { opacity: { duration: 0.1, ease: easeOut }, default: { duration: 0.14, ease: easeOut } } }}
-              transition={{ ...contentReveal, opacity: { duration: 0.18, ease: easeOut } }}
+              initial={calm ? { opacity: 0 } : { opacity: 0, y: 12, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={
+                calm
+                  ? { opacity: 0, transition: { duration: 0.12, ease: easeOut } }
+                  : { opacity: 0, y: -12, filter: 'blur(4px)', transition: { duration: 0.15, ease: easeOut } }
+              }
+              transition={calm ? { duration: 0.15, ease: easeOut } : { ...contentReveal, opacity: { duration: 0.18, ease: easeOut } }}
               // Laid out once at the open size, centred, and only uncovered as
               // the shell springs around it. Sized by the shell instead, it was
               // laid out and repainted on every frame of the spring.
@@ -623,7 +651,7 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                 width: expandedWidth,
                 height: expandedHeight - BAR_OPEN,
                 padding: `${PAD_TOP}px ${PAD}px ${PAD}px`,
-                willChange: 'opacity, transform',
+                willChange: 'opacity, transform, filter',
                 transformOrigin: 'top center',
               }}
             >
@@ -670,14 +698,14 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                     type="button"
                     aria-label={isPinned ? 'Unpin' : 'Pin open'}
                     aria-pressed={isPinned}
-                    whileTap={{ scale: 0.88 }}
+                    whileTap={calm ? undefined : { scale: 0.96 }}
                     transition={spring}
                     onClick={(event) => {
                       event.stopPropagation()
                       setIsPinned((pinned) => !pinned)
                     }}
-                    className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ios-blue transition-colors duration-200 ${
-                      isPinned ? 'bg-white text-black' : 'text-white/45 hover:bg-white/[0.1] hover:text-white'
+                    className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ios-blue transition-[background-color,color,transform] duration-150 ease-out ${
+                      isPinned ? 'bg-white text-black' : 'text-white/45 [@media(hover:hover)]:hover:bg-white/[0.1] [@media(hover:hover)]:hover:text-white'
                     }`}
                   >
                     <span className="[transform:scale(var(--dock-icon,1))]"><LockIcon open={!isPinned} /></span>
@@ -720,14 +748,14 @@ export const NotchChassis: React.FC<NotchChassisProps> = ({
                   type="button"
                   aria-label={isPinned ? 'Unpin' : 'Pin open'}
                   aria-pressed={isPinned}
-                  whileTap={{ scale: 0.88 }}
+                  whileTap={calm ? undefined : { scale: 0.96 }}
                   transition={spring}
                   onClick={(event) => {
                     event.stopPropagation()
                     setIsPinned((pinned) => !pinned)
                   }}
-                  className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ios-blue transition-colors duration-200 ${
-                    isPinned ? 'bg-white text-black' : 'text-white/45 hover:bg-white/[0.1] hover:text-white'
+                  className={`group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ios-blue transition-[background-color,color,transform] duration-150 ease-out ${
+                    isPinned ? 'bg-white text-black' : 'text-white/45 [@media(hover:hover)]:hover:bg-white/[0.1] [@media(hover:hover)]:hover:text-white'
                   }`}
                 >
                   <span className="[transform:scale(var(--dock-icon,1))]"><LockIcon open={!isPinned} /></span>

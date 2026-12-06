@@ -462,7 +462,7 @@ const ActivityPeek: React.FC<{ peek: 'recording' | 'build' | 'download'; activit
   if (peek === 'recording' && activity.recording) {
     return (
       <motion.div key="peek-rec" {...slot} className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#FF453A]" />
+        <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--color-ios-red)]" />
         <AnimatedPhrase phrase={`Recording · ${elapsed(activity.recording.since, now)}`} className="truncate text-[12px] font-semibold text-white/85" />
       </motion.div>
     )
@@ -728,12 +728,15 @@ export const PLAYING_WIDTH = 248
 const megabytes = (bytes: number) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(0.1, bytes / 1e6).toFixed(1)} MB`)
 
 /** A ring that turns while something is under way and its end is unknown. */
-const Spinner: React.FC<{ color: string }> = ({ color }) => (
-  <motion.svg viewBox="0 0 20 20" width={18} height={18} aria-hidden animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}>
+const Spinner: React.FC<{ color: string }> = ({ color }) => {
+  const calm = useReducedMotion()
+  return (
+  <motion.svg viewBox="0 0 20 20" width={18} height={18} aria-hidden animate={calm ? undefined : { rotate: 360 }} transition={calm ? { duration: 0 } : { duration: 0.9, repeat: Infinity, ease: 'linear' }}>
     <circle cx="10" cy="10" r="7.5" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth={2.4} />
     <circle cx="10" cy="10" r="7.5" fill="none" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="14 33.12" />
   </motion.svg>
-)
+  )
+}
 
 const BLUE = '#0A84FF'
 
@@ -756,24 +759,24 @@ const ActivityView: React.FC<{ activity: Activity }> = ({ activity }) => {
         <span className="relative grid h-[10px] w-[10px] place-items-center">
           {/* Reduced motion: a still halo instead of expanding rings. */}
           <motion.span
-            className="absolute inset-0 rounded-full bg-[#FF453A]"
+            className="absolute inset-0 rounded-full bg-[var(--color-ios-red)]"
             animate={calm ? { scale: 1.6, opacity: 0.25 } : { scale: [1, 2.6], opacity: [0.65, 0] }}
             transition={calm ? { duration: 0 } : { duration: 1.4, repeat: Infinity, ease: 'easeOut' }}
           />
           {!calm && (
             <motion.span
-              className="absolute inset-0 rounded-full bg-[#FF453A]"
+              className="absolute inset-0 rounded-full bg-[var(--color-ios-red)]"
               animate={{ scale: [1, 1.8], opacity: [0.4, 0] }}
               transition={{ duration: 1.4, delay: 0.35, repeat: Infinity, ease: 'easeOut' }}
             />
           )}
-          <span className="h-[7px] w-[7px] rounded-full bg-[#FF453A] shadow-[0_0_8px_#FF453A]" />
+          <span className="h-[7px] w-[7px] rounded-full bg-[var(--color-ios-red)] shadow-[0_0_8px_var(--color-ios-red)]" />
         </span>
-        <Rolling value={elapsed(recording.since, now)} className="text-[12px] font-semibold leading-none text-[#FF453A]" />
+        <Rolling value={elapsed(recording.since, now)} className="text-[12px] font-semibold leading-none text-[var(--color-ios-red)]" />
       </span>
     )
     right = (
-      <span className="rounded-full bg-[#FF453A]/15 border border-[#FF453A]/30 px-2 py-0.5 text-[10px] font-bold text-[#FF453A] tracking-wider">
+      <span className="rounded-full bg-[var(--color-ios-red)]/15 border border-[color:var(--color-ios-red)]/30 px-2 py-0.5 text-[10px] font-bold text-[var(--color-ios-red)] tracking-wider">
         REC
       </span>
     )
@@ -971,28 +974,26 @@ const AirDropReceivedView: React.FC<{ moment: Moment }> = ({ moment }) => {
           <>
             <motion.button
               type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.94 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => {
                 if (moment.body) {
                   window.bridge?.invoke('phone:open-file', moment.body)
                 }
               }}
-              className="flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 px-3 py-1 text-[11px] font-semibold text-white shadow-xs transition-colors"
+              className="flex items-center gap-1 rounded-full bg-white/15 [@media(hover:hover)]:hover:bg-white/25 active:bg-white/30 px-3 py-1 text-[11px] font-semibold text-white shadow-xs transition-[background-color,transform] duration-150 ease-out"
             >
               Open
             </motion.button>
             <motion.button
               type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.94 }}
+              whileTap={{ scale: 0.96 }}
               title="Show in Folder"
               onClick={() => {
                 if (moment.body) {
                   window.bridge?.invoke('phone:show-in-folder', moment.body)
                 }
               }}
-              className="grid h-[24px] w-[24px] place-items-center rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white transition-colors"
+              className="grid h-[24px] w-[24px] place-items-center rounded-full bg-white/10 [@media(hover:hover)]:hover:bg-white/20 text-white/70 [@media(hover:hover)]:hover:text-white transition-[background-color,color,transform] duration-150 ease-out"
             >
               <Folder size={12} strokeWidth={2.4} />
             </motion.button>

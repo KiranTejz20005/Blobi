@@ -7,7 +7,8 @@ export interface Timer {
   durationMs: number
   isRunning: boolean
   finished: boolean
-  start: (seconds: number) => void
+  /** Start a countdown. Pass `keepDuration` when resuming so progress stays correct. */
+  start: (seconds: number, keepDuration?: boolean) => void
   add: (seconds: number) => void
   stop: () => void
   reset: () => void
@@ -38,11 +39,11 @@ export function useTimer(): Timer {
     return () => clearInterval(id)
   }, [isRunning])
 
-  const start = (seconds: number) => {
+  const start = (seconds: number, keepDuration = false) => {
     if (seconds <= 0) return
     deadlineRef.current = Date.now() + seconds * 1000
     setRemainingMs(seconds * 1000)
-    setDurationMs(seconds * 1000)
+    if (!keepDuration) setDurationMs(seconds * 1000)
     setFinished(false)
     setIsRunning(true)
   }

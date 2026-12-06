@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { body } from '../../lib/motion'
+import { body, stagger } from '../../lib/motion'
 import { AloneContext, TILE } from '../ui/tile'
 import { CHROME_X, CHROME_Y } from '../notch/NotchChassis'
 import { GAP, SIZE_DIMS, SIZE_NAMES, UNIT, WIDGETS, isSmallWidget, sizeFor, sizesOf, span, widgetLabel, widgetSize, type SizeKey, type WidgetId, type WidgetSizes } from '../../lib/widgets'
@@ -55,7 +55,7 @@ export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData; sizes?: 
       style={{ gridTemplateColumns: `repeat(${columns}, ${UNIT}px)`, gridAutoRows: UNIT, gridAutoFlow: 'row dense', gap: GAP }}
     >
       <AnimatePresence initial={false} mode="popLayout">
-        {ids.map((id) => {
+        {ids.map((id, index) => {
           const { w, h } = widgetSize(id, sizes)
           const size = sizeFor(id, sizes)
           return (
@@ -65,10 +65,10 @@ export const WidgetsView: React.FC<{ ids: WidgetId[]; data: WidgetData; sizes?: 
             <motion.div
               key={id}
               layout="position"
-              initial={calm ? false : { opacity: 0, scale: 0.9 }}
+              initial={calm ? false : { opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : body}
+              exit={{ opacity: 0, scale: 0.92 }}
+              transition={calm ? { type: 'spring' as const, stiffness: 1000, damping: 50 } : { ...body, delay: stagger(index, 0.028) }}
               className="relative min-h-0 min-w-0 overflow-hidden"
               style={{ gridColumn: `span ${w}`, gridRow: `span ${h}` }}
               onContextMenu={(event) => {
