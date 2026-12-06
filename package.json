@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@coooookies/windows-smtc-monitor": "^1.0.12",
+    "@tauri-apps/api": "^2.13.0",
     "@types/archiver": "^7.0.0",
     "archiver": "^7.0.1",
     "electron-serve": "^3.0.0",
