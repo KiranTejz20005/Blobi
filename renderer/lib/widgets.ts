@@ -19,8 +19,8 @@ export const WIDGETS = [
   { id: 'notes', label: 'Notes', w: 2, h: 2 },
   { id: 'reminders', label: 'Reminders & todos', w: 4, h: 2 },
   { id: 'tasks', label: 'Tasks', w: 2, h: 2 },
-  { id: 'timer', label: 'Pomodoro', w: 4, h: 1 },
-  { id: 'stopwatch', label: 'Stopwatch', w: 4, h: 1 },
+  { id: 'timer', label: 'Timer', w: 4, h: 2 },
+  { id: 'stopwatch', label: 'Stopwatch', w: 4, h: 2 },
   { id: 'progress', label: 'Progress', w: 4, h: 1 },
   { id: 'nowplaying', label: 'Now playing', w: 4, h: 1 },
   { id: 'toggles', label: 'Quick toggles', w: 4, h: 1 },
@@ -49,6 +49,10 @@ export const WIDGETS = [
   { id: 'focusstats', label: 'Focus', w: 2, h: 2 },
   { id: 'habits', label: 'Habits', w: 4, h: 2 },
   { id: 'water', label: 'Water', w: 2, h: 2 },
+  { id: 'nextup', label: 'Next up', w: 4, h: 2 },
+  { id: 'tip', label: 'Tip calculator', w: 4, h: 2 },
+  { id: 'week', label: 'This week', w: 4, h: 2 },
+  { id: 'quickapps', label: 'Quick apps', w: 4, h: 2 },
 ] as const
 
 export type WidgetId = (typeof WIDGETS)[number]['id']
@@ -97,6 +101,12 @@ const EXTRA_SIZES: Partial<Record<WidgetId, SizeKey[]>> = {
   focusstats: ['M', 'L'],
   habits: ['S', 'L'],
   water: ['M'],
+  timer: ['B', 'L'],
+  stopwatch: ['B', 'L'],
+  nextup: ['B'],
+  tip: ['S'],
+  week: ['B'],
+  quickapps: ['S', 'B'],
 }
 
 /** The widget's own size: what it was drawn at before sizes could be chosen. */

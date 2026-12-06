@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, Check, Maximize2, Mic2, Plus } from 'lucide-react'
 import { MediaControls } from '../notch/MediaControls'
 import { ScrollingText } from '../notch/ScrollingText'
@@ -7,7 +7,7 @@ import { Tile, TileLabel } from '../ui/tile'
 import { QuickAdd } from './QuickAdd'
 import { LyricsPanel } from './LyricsPanel'
 import { useLivePosition, useLyrics } from '../../hooks/useLyrics'
-import { body } from '../../lib/motion'
+import { body, press } from '../../lib/motion'
 import { useNow } from '../../hooks/useNow'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
 import type { TaskStore } from '../../hooks/useTasks'
@@ -36,19 +36,26 @@ const playerName = (id: string) => {
 }
 
 /** Three bars that dance while music plays and lie flat when paused. */
-const Bars: React.FC<{ playing: boolean; color: string }> = ({ playing, color }) => (
-  <span className="flex h-[9px] items-end gap-[2px]">
-    {[0.9, 1.3, 1.05].map((d, i) => (
-      <motion.span
-        key={i}
-        className="w-[2px] rounded-full"
-        style={{ background: color }}
-        animate={playing ? { height: ['35%', '100%', '50%', '35%'] } : { height: '30%' }}
-        transition={playing ? { duration: d, repeat: Infinity, ease: 'easeInOut', delay: i * 0.12 } : { duration: 0.3 }}
-      />
-    ))}
-  </span>
-)
+const Bars: React.FC<{ playing: boolean; color: string }> = ({ playing, color }) => {
+  const calm = useReducedMotion()
+  return (
+    <span className="flex h-[9px] items-end gap-[2px]">
+      {[0.9, 1.3, 1.05].map((d, i) => (
+        <motion.span
+          key={i}
+          className="w-[2px] rounded-full"
+          style={{ background: color, height: calm ? (playing ? `${40 + i * 18}%` : '30%') : undefined }}
+          animate={calm ? undefined : playing ? { height: ['35%', '100%', '50%', '35%'] } : { height: '30%' }}
+          transition={
+            calm || !playing
+              ? { duration: 0.2, ease: [0.23, 1, 0.32, 1] }
+              : { duration: d, repeat: Infinity, ease: 'easeInOut', delay: i * 0.12 }
+          }
+        />
+      ))}
+    </span>
+  )
+}
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
@@ -58,8 +65,8 @@ const CornerButton: React.FC<{ label: string; onPress: () => void; active?: bool
     type="button"
     aria-label={label}
     title={label}
-    whileTap={{ scale: 0.88 }}
-    transition={body}
+    whileTap={{ scale: 0.96 }}
+    transition={press}
     onClick={(event) => {
       event.stopPropagation()
       onPress()
@@ -169,7 +176,7 @@ export const MediaTile: React.FC<{ media: NowPlaying; tint: string; lyrics?: boo
         }}
         whileTap={{ scale: 0.95 }}
         className="group relative aspect-square h-full shrink-0 overflow-hidden rounded-[12px] bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2"
-        animate={{ scale: media.isPlaying ? 1 : 0.94, opacity: media.isPlaying ? 1 : 0.7 }}
+        animate={{ opacity: media.isPlaying ? 1 : 0.7 }}
         transition={spring}
       >
         {media.thumbnailUrl && (
@@ -334,7 +341,7 @@ export const TaskTile: React.FC<{ tasks: TaskStore; accent: string }> = ({ tasks
                       style={done ? { borderColor: accent, background: accent } : undefined}
                     >
                       {done && (
-                        <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}>
+                        <motion.span initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}>
                           <Check size={9} strokeWidth={3.4} className="text-black" />
                         </motion.span>
                       )}

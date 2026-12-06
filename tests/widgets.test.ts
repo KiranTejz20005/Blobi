@@ -14,9 +14,9 @@ test('a saved order comes first, then the rest, with no repeats or unknown ids',
 })
 
 test('two bars share one Home card', () => {
-  assert.equal(homeCardCount(['timer', 'stopwatch']), 1)
-  assert.equal(homeCardCount(['timer', 'stopwatch', 'search']), 2)
-  assert.equal(homeCardCount(['calendar', 'timer']), 2)
+  assert.equal(homeCardCount(['progress', 'nowplaying']), 1)
+  assert.equal(homeCardCount(['progress', 'nowplaying', 'toggles']), 2)
+  assert.equal(homeCardCount(['calendar', 'progress']), 2)
 })
 
 test('screen time needs ScreenWise', () => {

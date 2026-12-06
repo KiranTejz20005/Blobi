@@ -1,19 +1,19 @@
 import { upcomingItems, useEvents } from '../../hooks/useFeeds'
-import React, { useEffect, useState } from 'react'
-import { motion } from 'motion/react'
-import { ArrowRight, ArrowUpDown, Bluetooth, Check, Crop, Flag, Lock, Moon, Music, Pause, Play, RotateCcw, Search, SkipBack, SkipForward, Wifi, X } from 'lucide-react'
-import { Tile } from '../ui/tile'
+import React, { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { ArrowRight, ArrowUpDown, Bluetooth, Check, Crop, Flag, Lock, Moon, Music, Pause, Play, RotateCcw, Search, SkipBack, SkipForward, Wifi } from 'lucide-react'
+import { Tile, TILE } from '../ui/tile'
 import { Round, Title, control, mediaKey, stop } from '../ui/widgetParts'
+import { useWidgetSize } from '../ui/sizeContext'
 import { useNow } from '../../hooks/useNow'
 import { useWeather, type Place } from '../../hooks/useWeather'
 import { untilLabel, type ReminderStore } from '../../hooks/useReminders'
-import { stopwatchText, type Stopwatch } from '../../hooks/useStopwatch'
-import { formatLength, lengthSeconds } from '../../lib/focus'
-import { UNIT, span } from '../../lib/widgets'
+import { stopwatchFace, stopwatchText, type Stopwatch } from '../../hooks/useStopwatch'
+import { press } from '../../lib/motion'
+import { UNIT, span, type SizeKey } from '../../lib/widgets'
 import type { BluetoothDevice, PrivacyState } from '../../hooks/usePrivacy'
 import type { NowPlaying } from '../../hooks/useNowPlaying'
 import type { TaskStore } from '../../hooks/useTasks'
-import type { Timer } from '../../hooks/useTimer'
 
 /** A bar: four units wide, one tall, the shape of a Mac's timer or search widget. */
 export const Bar: React.FC<{ children: React.ReactNode; glow?: string; className?: string }> = ({ children, glow, className = '' }) => (
@@ -22,83 +22,193 @@ export const Bar: React.FC<{ children: React.ReactNode; glow?: string; className
   </Tile>
 )
 
-const clockText = (ms: number) => {
-  const total = Math.ceil(ms / 1000)
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
-
 /** The system colours a list's circles take in turn, as the Reminders widget's do. */
 const RING_COLORS = ['#0A84FF', '#34C759', '#FF9500']
 
 // ── Pomodoro and stopwatch ──────────────────────────────────────────────────
 
-/** The focus timer as a bar: the time, a way to drop it, and one orange button. */
-export const TimerBar: React.FC<{ timer: Timer; minutes: number }> = ({ timer, minutes }) => {
-  const { remainingMs, durationMs, isRunning, finished, start, stop: halt, reset } = timer
-  const paused = !isRunning && remainingMs > 0 && !finished
-  const active = isRunning || paused
-  const share = active && durationMs ? 1 - remainingMs / durationMs : finished ? 1 : 0
-  const press = () => (isRunning ? halt() : paused ? start(remainingMs / 1000) : (finished && reset(), start(lengthSeconds(minutes))))
+/** Apple Clock stopwatch control: soft tinted circle + label (Start green / Stop red). */
+const ClockRound: React.FC<{
+  label: string
+  tone: 'green' | 'red' | 'grey'
+  disabled?: boolean
+  size?: number
+  onPress: () => void
+  children: React.ReactNode
+}> = ({ label, tone, disabled, size = 44, onPress, children }) => {
+  const calm = useReducedMotion()
+  const face =
+    tone === 'green'
+      ? 'bg-[color-mix(in_srgb,var(--color-ios-green)_22%,transparent)] text-[var(--color-ios-green)]'
+      : tone === 'red'
+        ? 'bg-[color-mix(in_srgb,var(--color-ios-red)_22%,transparent)] text-[var(--color-ios-red)]'
+        : 'bg-white/[0.12] text-white'
   return (
-    <Bar>
-      <div className="relative flex h-full items-center justify-between pl-1.5">
-        <div className="min-w-0">
-          <span className="block text-[11px] font-medium leading-none text-white/60">{finished ? 'Done' : paused ? 'Paused' : isRunning ? 'Focus' : 'Pomodoro'}</span>
-          <span className="mt-1 block text-[24px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-white">
-            {active ? clockText(remainingMs) : finished ? '0:00' : formatLength(minutes)}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          {(active || finished) && (
-            <Round label="Reset timer" size={28} tone="dark" onPress={reset}>
-              <X size={13} strokeWidth={2.4} />
-            </Round>
-          )}
-          <Round label={isRunning ? 'Pause timer' : 'Start timer'} size={36} tone="orange" onPress={press}>
-            {isRunning ? <Pause size={16} fill="currentColor" strokeWidth={0} /> : <Play size={16} fill="currentColor" strokeWidth={0} />}
-          </Round>
-        </div>
-        {/* How far through the session: a line along the foot of the bar. */}
-        <span aria-hidden className="absolute -bottom-[7px] left-0 right-0 h-[2px] overflow-hidden rounded-full bg-white/[0.08]">
-          <motion.span className="block h-full origin-left bg-ios-orange" animate={{ scaleX: share }} transition={{ ease: 'linear', duration: 0.3 }} />
-        </span>
-      </div>
-    </Bar>
+    <motion.button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      whileTap={calm ? undefined : { scale: 0.96 }}
+      transition={press}
+      onClick={(event) => {
+        stop(event)
+        onPress()
+      }}
+      style={{ width: size, height: size }}
+      className={`grid shrink-0 place-items-center rounded-full transition-[background-color,transform,opacity] duration-150 ease-out disabled:opacity-35 ${face}`}
+    >
+      {children}
+    </motion.button>
   )
 }
 
+const StopwatchDigits: React.FC<{ ms: number; size: SizeKey }> = ({ ms, size }) => {
+  const { main, frac } = stopwatchFace(ms)
+  const scale =
+    size === 'L' ? 'text-[44px] tracking-[-0.04em]' : size === 'B' ? 'text-[22px] tracking-[-0.02em]' : 'text-[34px] tracking-[-0.035em]'
+  const fracScale = size === 'L' ? 'text-[34px]' : size === 'B' ? 'text-[18px]' : 'text-[26px]'
+  return (
+    <span className={`flex items-baseline font-semibold tabular-nums leading-none text-white ${scale}`} aria-live="polite" aria-atomic="true">
+      <span>{main}</span>
+      <span className={`${fracScale} font-semibold text-white/55`}>{frac}</span>
+    </span>
+  )
+}
+
+/**
+ * Apple Clock stopwatch: green Start / red Stop, Lap↔Reset, hundredths, optional laps.
+ * Bar is glanceable; Medium is the Clock layout; Large adds the lap list with best/worst tint.
+ */
 export const StopwatchBar: React.FC<{ stopwatch: Stopwatch }> = ({ stopwatch }) => {
+  const size = useWidgetSize('M')
+  const calm = useReducedMotion()
   const [, tick] = useState(0)
   useEffect(() => {
     if (!stopwatch.running) return
-    const timer = setInterval(() => tick((t) => t + 1), 100)
+    // ~centisecond refresh — matches Apple Clock face without thrashing the shell.
+    const timer = setInterval(() => tick((t) => t + 1), 32)
     return () => clearInterval(timer)
   }, [stopwatch.running])
+
   const ms = stopwatch.elapsed()
+  const lapSum = useMemo(() => stopwatch.laps.reduce((sum, lap) => sum + lap, 0), [stopwatch.laps])
+  const currentLap = Math.max(0, ms - lapSum)
+  const best = stopwatch.laps.length ? Math.min(...stopwatch.laps) : null
+  const worst = stopwatch.laps.length > 1 ? Math.max(...stopwatch.laps) : null
+
+  const primary = (
+    <ClockRound
+      label={stopwatch.running ? 'Stop' : 'Start'}
+      tone={stopwatch.running ? 'red' : 'green'}
+      size={size === 'B' ? 34 : 46}
+      onPress={stopwatch.toggle}
+    >
+      {stopwatch.running ? (
+        <Pause size={size === 'B' ? 14 : 18} fill="currentColor" strokeWidth={0} />
+      ) : (
+        <Play size={size === 'B' ? 14 : 18} fill="currentColor" strokeWidth={0} className="ml-0.5" />
+      )}
+    </ClockRound>
+  )
+
+  const secondary = stopwatch.running ? (
+    <ClockRound label="Lap" tone="grey" size={size === 'B' ? 30 : 40} onPress={stopwatch.lap}>
+      <Flag size={size === 'B' ? 12 : 14} strokeWidth={2.2} />
+    </ClockRound>
+  ) : (
+    <ClockRound label="Reset" tone="grey" size={size === 'B' ? 30 : 40} disabled={ms === 0} onPress={stopwatch.reset}>
+      <RotateCcw size={size === 'B' ? 12 : 14} strokeWidth={2.2} />
+    </ClockRound>
+  )
+
+  if (size === 'B') {
+    return (
+      <Bar>
+        <div className="flex h-full items-center justify-between gap-2 pl-1">
+          <div className="min-w-0">
+            <span className="block text-[10.5px] font-medium leading-none tracking-[0.02em] text-white/55">
+              {stopwatch.laps.length ? `Lap ${stopwatch.laps.length + (stopwatch.running ? 1 : 0)}` : 'Stopwatch'}
+            </span>
+            <div className="mt-1">
+              <StopwatchDigits ms={ms} size="B" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {secondary}
+            {primary}
+          </div>
+        </div>
+      </Bar>
+    )
+  }
+
+  const lapRows = (
+    <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]">
+      <AnimatePresence initial={false}>
+        {stopwatch.running && (
+          <motion.div
+            key="current"
+            initial={calm ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={calm ? { opacity: 0 } : { opacity: 0, y: -8, transition: { duration: 0.15 } }}
+            className="flex items-baseline justify-between border-b border-white/[0.08] py-[5px] text-[12px] tabular-nums"
+          >
+            <span className="text-white/55">Lap {stopwatch.laps.length + 1}</span>
+            <span className="font-medium text-white">{stopwatchText(currentLap)}</span>
+          </motion.div>
+        )}
+        {stopwatch.laps.map((lap, i) => {
+          const n = stopwatch.laps.length - i
+          const tint = lap === best ? 'text-[var(--color-ios-green)]' : lap === worst ? 'text-[var(--color-ios-red)]' : 'text-white'
+          return (
+            <motion.div
+              key={`${n}-${lap}`}
+              initial={calm ? false : { opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-baseline justify-between border-b border-white/[0.06] py-[5px] text-[12px] tabular-nums last:border-0"
+            >
+              <span className="text-white/55">Lap {n}</span>
+              <span className={`font-medium ${tint}`}>{stopwatchText(lap)}</span>
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
+      {!stopwatch.laps.length && !stopwatch.running && (
+        <p className="pt-2 text-center text-[11.5px] leading-snug text-white/45 text-pretty">Laps show up here when you mark one.</p>
+      )}
+    </div>
+  )
+
   return (
-    <Bar>
-      <div className="flex h-full items-center justify-between pl-1.5">
-        <div className="min-w-0">
-          <span className="block text-[11px] font-medium leading-none text-white/60">{stopwatch.laps.length ? `Stopwatch · Lap ${stopwatch.laps.length}` : 'Stopwatch'}</span>
-          <span className="mt-1 block text-[24px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-white">{stopwatchText(ms)}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Lap while it runs; Reset once it stops, as on the Watch. */}
-          {stopwatch.running ? (
-            <Round label="Lap" size={28} tone="dark" onPress={stopwatch.lap}>
-              <Flag size={13} strokeWidth={2.2} />
-            </Round>
-          ) : (
-            <Round label="Reset" size={28} tone="dark" disabled={ms === 0} onPress={stopwatch.reset}>
-              <RotateCcw size={13} strokeWidth={2.2} />
-            </Round>
+    <Tile width={span(4)} height={size === 'L' ? span(4) : TILE} className="!p-2.5">
+      <div className="flex h-full flex-col" onClick={stop}>
+        <div className="flex items-baseline justify-between">
+          <Title color="var(--color-ios-orange)">Stopwatch</Title>
+          {stopwatch.laps.length > 0 && (
+            <span className="text-[11px] font-medium tabular-nums text-white/50">{stopwatch.laps.length} lap{stopwatch.laps.length === 1 ? '' : 's'}</span>
           )}
-          <Round label={stopwatch.running ? 'Stop' : 'Start'} size={36} tone="blue" onPress={stopwatch.toggle}>
-            {stopwatch.running ? <Pause size={16} fill="currentColor" strokeWidth={0} /> : <Play size={16} fill="currentColor" strokeWidth={0} />}
-          </Round>
         </div>
+
+        <div className={`flex ${size === 'L' ? 'mt-1' : 'my-auto'} items-end justify-between gap-3`}>
+          <StopwatchDigits ms={ms} size={size} />
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex flex-col items-center gap-1">
+              {secondary}
+              <span className="text-[10px] font-medium text-white/45">{stopwatch.running ? 'Lap' : 'Reset'}</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              {primary}
+              <span className={`text-[10px] font-medium ${stopwatch.running ? 'text-[var(--color-ios-red)]' : 'text-[var(--color-ios-green)]'}`}>
+                {stopwatch.running ? 'Stop' : 'Start'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {size === 'L' && lapRows}
       </div>
-    </Bar>
+    </Tile>
   )
 }
 
@@ -233,7 +343,7 @@ export const TasksCard: React.FC<{ tasks: TaskStore }> = ({ tasks }) => {
         </div>
         {open.length === 0 ? (
           <div className="my-auto flex flex-col items-center gap-1.5">
-            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} className="grid h-[28px] w-[28px] place-items-center rounded-full bg-ios-green">
+            <motion.span initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} className="grid h-[28px] w-[28px] place-items-center rounded-full bg-ios-green">
               <Check size={15} strokeWidth={3} className="text-black" />
             </motion.span>
             <span className="text-[12px] font-medium text-white/80">{tasks.tasks.length ? 'All done' : 'No tasks yet'}</span>
@@ -272,7 +382,7 @@ export const AgendaBar: React.FC<{ reminders: ReminderStore; icsUrl?: string }> 
           ) : (
             shown.map((r, i) => (
               <div key={r.id} className="flex min-w-0 items-baseline gap-2 leading-[1.25]">
-                <span className="min-w-0 truncate text-[12.5px] font-semibold" style={{ color: i ? '#BF5AF2' : '#0A84FF' }}>{r.title}</span>
+                <span className="min-w-0 truncate text-[12.5px] font-semibold [overflow-wrap:anywhere]" style={{ color: i ? 'var(--color-ios-purple)' : 'var(--color-ios-blue)' }} title={r.title}>{r.title}</span>
                 <span className="shrink-0 text-[11px] text-white/60">{r.when}</span>
               </div>
             ))
@@ -305,12 +415,13 @@ export const TogglesBar: React.FC<{ wifi: PrivacyState['wifi']; bluetooth: Bluet
             type="button"
             aria-label={item.label}
             title={item.label}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.96 }}
+            transition={press}
             onClick={(event) => {
               stop(event)
               control(item.id)
             }}
-            className={`grid h-[40px] w-[40px] place-items-center rounded-full transition-all duration-150 ${
+            className={`grid h-[40px] w-[40px] place-items-center rounded-full transition-[background-color,border-color,box-shadow,color,transform] duration-150 ease-out ${
               item.on
                 ? 'text-white border border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.35)]'
                 : 'bg-white/[0.08] hover:bg-white/[0.14] text-white/55 hover:text-white border border-white/[0.06]'

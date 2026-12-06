@@ -2,6 +2,7 @@ import { BrightnessBar, ClaudeTasksWidget, CursorWidget, DownloadsWidget } from 
 import { ClipboardWidget, NetworkBar, ScreenWeekWidget, VolumeBar } from './SystemWidgets'
 import { AgentsWidget } from './AgentsWidget'
 import { AirQualityWidget, CryptoWidget, EventsWidget, FocusStatsWidget, HabitsWidget, NewsWidget, SunWidget, WaterWidget, type FocusStats } from './NewWidgets'
+import { NextUpWidget, QuickAppsWidget, TipWidget, WeekWidget } from './LifeWidgets'
 import { GitHubPulseWidget } from './GitHubPulseWidget'
 import { GitHubGraphWidget } from './GitHubGraphWidget'
 import { GitRepoWidget } from './GitRepoWidget'
@@ -29,7 +30,8 @@ import { Ring, Rolling, Title, spring, stop } from '../ui/widgetParts'
 import { SizeContext, useWidgetSize } from '../ui/sizeContext'
 import { glide } from '../../lib/motion'
 import { upcomingItems, useEvents } from '../../hooks/useFeeds'
-import { AgendaBar, ConverterBar, NowPlayingBar, ProgressBar, RemindersList, SearchBar, StopwatchBar, TasksCard, TimerBar, TogglesBar, WindBar } from './ReferenceWidgets'
+import { AgendaBar, ConverterBar, NowPlayingBar, ProgressBar, RemindersList, SearchBar, StopwatchBar, TasksCard, TogglesBar, WindBar } from './ReferenceWidgets'
+import { TimerBar } from './TimerWidget'
 import { useNow, useNowSeconds } from '../../hooks/useNow'
 import { useNotes } from '../../hooks/useNotes'
 import { useUsage } from '../../hooks/useUsage'
@@ -1026,6 +1028,14 @@ const WidgetBody: React.FC<{ id: WidgetId; data: WidgetData }> = ({ id, data }) 
       return <HabitsWidget />
     case 'water':
       return <WaterWidget goal={data.waterGoal} />
+    case 'nextup':
+      return <NextUpWidget reminders={data.reminders} icsUrl={data.icsUrl} />
+    case 'tip':
+      return <TipWidget />
+    case 'week':
+      return <WeekWidget />
+    case 'quickapps':
+      return <QuickAppsWidget />
     case 'github':
       return (
         <Tile width={span(6)}>
