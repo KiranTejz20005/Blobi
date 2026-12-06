@@ -17,6 +17,7 @@
     "targets": ["nsis"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
     "resources": { "../../resources/bin/cloudflared.exe": "bin/cloudflared.exe" },
-    "windows": { "nsis": { "installMode": "currentUser", "license": "../../resources/license.txt" } }
+    "licenseFile": "../../resources/license.txt",
+    "windows": { "nsis": { "installMode": "currentUser" } }
   }
 }

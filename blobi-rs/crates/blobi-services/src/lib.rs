@@ -1,5 +1,13 @@
-//! blobi-services: see blobi-rs plan. Filled in by its workstream; `register` wires its IPC channels.
+//! blobi-services. Each submodule owns one workstream and exposes `register`.
 use blobi_core::{Router, SharedHost, Store};
 use std::sync::Arc;
 
-pub fn register(_router: &mut Router, _host: SharedHost, _store: Arc<Store>) {}
+pub mod agents;
+pub mod data;
+pub mod feeds;
+
+pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
+    agents::register(r, host.clone(), store.clone());
+    data::register(r, host.clone(), store.clone());
+    feeds::register(r, host.clone(), store.clone());
+}
