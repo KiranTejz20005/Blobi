@@ -4,7 +4,7 @@ import { calmTween, glide, press, textSwap } from '../../lib/motion'
 
 /** The widget's name, in the colour of the app it belongs to. */
 export const Title: React.FC<{ color: string; children: React.ReactNode }> = ({ color, children }) => (
-  <span className="t-body block truncate !font-semibold !leading-none" style={{ color }}>
+  <span className="t-body block min-w-0 truncate text-balance !font-semibold !leading-none" style={{ color }} title={typeof children === 'string' ? children : undefined}>
     {children}
   </span>
 )
@@ -56,22 +56,25 @@ export const Rolling: React.FC<{ value: string; className?: string; style?: Reac
   const characters = [...value]
   return (
     <span className={`inline-flex overflow-hidden tabular-nums ${className}`} style={style} aria-label={value} role="text">
-      {characters.map((character, i) => (
-        // Keyed from the right, so 99 → 100 slides the new digit in on the left.
-        <AnimatePresence key={i} mode="popLayout" initial={false}>
-          <motion.span
-            key={character}
-            aria-hidden
-            className="inline-block"
-            initial={mounted && !calm ? { transform: 'translateY(72%)', opacity: 0 } : false}
-            animate={{ transform: 'translateY(0)', opacity: 1 }}
-            exit={calm ? { opacity: 0 } : { transform: 'translateY(-72%)', opacity: 0 }}
-            transition={transition}
-          >
-            {character}
-          </motion.span>
-        </AnimatePresence>
-      ))}
+      {characters.map((character, i) => {
+        // Slot keyed from the right so length changes (9:59 → 10:00) keep stable columns.
+        const fromRight = characters.length - 1 - i
+        return (
+          <AnimatePresence key={`slot-${fromRight}`} mode="popLayout" initial={false}>
+            <motion.span
+              key={`${fromRight}-${character}`}
+              aria-hidden
+              className="inline-block"
+              initial={mounted && !calm ? { transform: 'translateY(72%)', opacity: 0 } : false}
+              animate={{ transform: 'translateY(0)', opacity: 1 }}
+              exit={calm ? { opacity: 0 } : { transform: 'translateY(-72%)', opacity: 0 }}
+              transition={transition}
+            >
+              {character}
+            </motion.span>
+          </AnimatePresence>
+        )
+      })}
     </span>
   )
 }
@@ -148,19 +151,19 @@ export const Round: React.FC<{
     aria-label={label}
     title={label}
     disabled={disabled}
-    whileTap={{ scale: 0.88 }}
+    whileTap={{ scale: 0.96 }}
     transition={spring}
     onClick={(event) => {
       stop(event)
       onPress()
     }}
     style={{ width: size, height: size }}
-    className={`grid shrink-0 place-items-center rounded-full text-white transition-colors disabled:opacity-40 ${
+    className={`grid shrink-0 place-items-center rounded-full text-white transition-[background-color,transform,opacity] duration-150 ease-out disabled:opacity-40 ${
       {
-        plain: 'bg-[#3a3a3c] hover:bg-[#48484a]',
-        dark: 'bg-[#2c2c2e] hover:bg-[#3a3a3c]',
+        plain: 'bg-[#3a3a3c] [@media(hover:hover)]:hover:bg-[#48484a]',
+        dark: 'bg-[#2c2c2e] [@media(hover:hover)]:hover:bg-[#3a3a3c]',
         blue: 'bg-ios-blue',
-        green: 'bg-ios-green',
+        green: 'bg-ios-green text-black',
         orange: 'bg-ios-orange',
         purple: 'bg-ios-purple text-white',
         red: 'bg-ios-red',

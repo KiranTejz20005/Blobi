@@ -78,8 +78,8 @@ const StackConnect: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`flex min-h-[48px] w-full items-center gap-2 rounded-[14px] border border-white/[0.06] px-2 py-1.5 text-left transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] ${
-      active ? 'bg-white/[0.28]' : 'bg-white/[0.12] hover:bg-white/[0.16]'
+    className={`flex min-h-[48px] w-full items-center gap-2 rounded-[14px] border border-white/[0.06] px-2 py-1.5 text-left transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] ${
+      active ? 'bg-white/[0.28]' : 'bg-white/[0.12] [@media(hover:hover)]:hover:bg-white/[0.16]'
     }`}
   >
     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#007aff] text-white shadow-sm">{icon}</span>
@@ -95,7 +95,7 @@ const MiniSquare: React.FC<{ label: string; onClick: () => void; children: React
     type="button"
     aria-label={label}
     onClick={onClick}
-    className="grid h-[42px] w-[42px] place-items-center rounded-[14px] border border-white/[0.06] bg-white/[0.12] text-white/90 transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.18] active:scale-[0.94]"
+    className="grid h-[42px] w-[42px] place-items-center rounded-[14px] border border-white/[0.06] bg-white/[0.12] text-white/90 transition-[background-color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/[0.18] enabled:active:scale-[0.96]"
   >
     {children}
   </button>
@@ -106,7 +106,7 @@ const RoundQuick: React.FC<{ label: string; onClick: () => void; children: React
     type="button"
     aria-label={label}
     onClick={onClick}
-    className="grid h-11 w-11 place-items-center rounded-full border border-white/[0.06] bg-white/[0.12] text-white/90 transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.18] active:scale-[0.94]"
+    className="grid h-11 w-11 place-items-center rounded-full border border-white/[0.06] bg-white/[0.12] text-white/90 transition-[background-color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/[0.18] enabled:active:scale-[0.96]"
   >
     {children}
   </button>
@@ -161,7 +161,7 @@ export const MacMenuBarStrip: React.FC<{
         data-notch-part
         aria-label="Wi‑Fi"
         onClick={() => void window.bridge?.invoke('system:control', 'wifi')}
-        className={`grid h-[22px] w-[22px] place-items-center rounded-md transition-colors duration-150 ease-out hover:bg-white/10 active:scale-95 ${wifiOn ? 'text-white' : 'text-white/45'}`}
+        className={`grid h-[22px] w-[22px] place-items-center rounded-md transition-[background-color,color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/10 enabled:active:scale-[0.96] ${wifiOn ? 'text-white' : 'text-white/45'}`}
       >
         <Wifi size={13} strokeWidth={2.2} />
       </button>
@@ -171,11 +171,11 @@ export const MacMenuBarStrip: React.FC<{
         data-notch-part
         aria-label="Control Center"
         aria-expanded={open}
-        whileTap={{ scale: 0.92 }}
+        whileTap={{ scale: 0.96 }}
         transition={press}
         onClick={onToggleControlCenter}
-        className={`grid h-[22px] min-w-[22px] place-items-center rounded-md px-1 outline-none transition-[background-color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] ${
-          open ? 'bg-white/22 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)]' : 'hover:bg-white/10'
+        className={`grid h-[22px] min-w-[22px] place-items-center rounded-md px-1 outline-none transition-[background-color,box-shadow,transform] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] ${
+          open ? 'bg-white/22 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)]' : '[@media(hover:hover)]:hover:bg-white/10'
         }`}
       >
         <ControlCenterIcon size={12} />
@@ -185,7 +185,7 @@ export const MacMenuBarStrip: React.FC<{
         data-notch-part
         aria-label="Focus assist"
         onClick={onFocus}
-        className="grid h-[22px] w-[22px] place-items-center rounded-md text-white/75 transition-colors duration-150 ease-out hover:bg-white/10 active:scale-95"
+        className="grid h-[22px] w-[22px] place-items-center rounded-md text-white/75 transition-[background-color,color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/10 enabled:active:scale-[0.96]"
       >
         <Moon size={12} strokeWidth={2.2} />
       </button>
@@ -349,18 +349,18 @@ export const MacControlCenterSurface: React.FC<MacControlCenterProps> = ({
                       ) : null}
                     </div>
                     <div className="mt-2 flex items-center justify-center gap-5">
-                      <button type="button" aria-label="Previous track" onClick={mediaKey('previous')} className="text-white/65 transition-colors hover:text-white active:scale-95">
+                      <button type="button" aria-label="Previous track" onClick={mediaKey('previous')} className="text-white/65 transition-[color,transform] duration-150 ease-out [@media(hover:hover)]:hover:text-white enabled:active:scale-[0.96]">
                         <SkipBack size={17} fill="currentColor" />
                       </button>
                       <button
                         type="button"
                         aria-label={nowPlaying?.isPlaying ? 'Pause' : 'Play'}
                         onClick={mediaKey('play-pause')}
-                        className="grid h-8 w-8 place-items-center rounded-full bg-white/18 text-white transition-[transform,background-color] duration-150 ease-out hover:bg-white/25 active:scale-95"
+                        className="grid h-8 w-8 place-items-center rounded-full bg-white/18 text-white transition-[transform,background-color] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/25 enabled:active:scale-[0.96]"
                       >
                         {nowPlaying?.isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
                       </button>
-                      <button type="button" aria-label="Next track" onClick={mediaKey('next')} className="text-white/65 transition-colors hover:text-white active:scale-95">
+                      <button type="button" aria-label="Next track" onClick={mediaKey('next')} className="text-white/65 transition-[color,transform] duration-150 ease-out [@media(hover:hover)]:hover:text-white enabled:active:scale-[0.96]">
                         <SkipForward size={17} fill="currentColor" />
                       </button>
                     </div>
@@ -371,7 +371,7 @@ export const MacControlCenterSurface: React.FC<MacControlCenterProps> = ({
                   <button
                     type="button"
                     onClick={control('focus')}
-                    className="flex min-h-[42px] items-center gap-2 rounded-[14px] border border-white/[0.06] bg-white/[0.12] px-3 text-left transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.16] active:scale-[0.98]"
+                    className="flex min-h-[42px] items-center gap-2 rounded-[14px] border border-white/[0.06] bg-white/[0.12] px-3 text-left transition-[background-color,transform] duration-150 ease-out [@media(hover:hover)]:hover:bg-white/[0.16] enabled:active:scale-[0.96]"
                   >
                     <Moon size={16} className="text-white/85" />
                     <span className="text-[13px] font-semibold text-white">Focus</span>

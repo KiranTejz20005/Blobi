@@ -314,6 +314,11 @@ export function applyTheme(themeId: ThemeId = 'apple-dark'): void {
   root.style.setProperty('--color-ios-blue', theme.colors.blue)
   root.style.setProperty('--color-ios-green', theme.colors.green)
   root.style.setProperty('--color-ios-red', theme.colors.red)
+  // Fill for white text: Apple keeps a darker red; other themes darken the accent.
+  root.style.setProperty(
+    '--color-ios-red-fill',
+    theme.id === 'apple-dark' ? '#d70015' : `color-mix(in srgb, ${theme.colors.red} 78%, black)`,
+  )
   root.style.setProperty('--color-ios-orange', theme.colors.orange)
   root.style.setProperty('--color-ios-yellow', theme.colors.yellow)
   root.style.setProperty('--color-ios-purple', theme.colors.purple)

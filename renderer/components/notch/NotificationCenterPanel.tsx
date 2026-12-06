@@ -1,7 +1,7 @@
 import React from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Bell, Trash2, X } from 'lucide-react'
-import { contentReveal, easeOut, pop } from '../../lib/motion'
+import { calmTween, contentReveal, easeOut, pop } from '../../lib/motion'
 import type { NotificationItem } from '../../hooks/useNotificationHistory'
 
 const when = (at: number) => {
@@ -23,7 +23,9 @@ interface NotificationCenterPanelProps {
 /**
  * Stack of recent Windows toasts, anchored beside the notch rail.
  */
-export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = ({ open, onClose, items, onDismiss, onClear }) => (
+export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = ({ open, onClose, items, onDismiss, onClear }) => {
+  const calm = useReducedMotion()
+  return (
   <AnimatePresence>
     {open && (
       <>
@@ -41,11 +43,11 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
           role="dialog"
           aria-label="Notification center"
           data-notch-part
-          initial={{ opacity: 0, y: 8, scale: 0.96 }}
+          initial={calm ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12, ease: easeOut } }}
-          transition={contentReveal}
-          className="pointer-events-auto absolute bottom-full right-0 z-[70] mb-2 w-[min(340px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/[0.1] bg-[#121214]/95 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-xl"
+          exit={calm ? { opacity: 0, transition: calmTween } : { opacity: 0, y: 6, scale: 0.97, transition: { duration: 0.12, ease: easeOut } }}
+          transition={calm ? calmTween : contentReveal}
+          className="pointer-events-auto absolute bottom-full right-0 z-[70] mb-2 w-[min(340px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[color:var(--card-border)] bg-[color:var(--card-bg)]/95 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] backdrop-blur-xl overscroll-contain"
         >
           <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
             <span className="flex items-center gap-2 text-[13px] font-semibold text-white">
@@ -102,7 +104,8 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
       </>
     )}
   </AnimatePresence>
-)
+  )
+}
 
 /** Badge count for the rail bell. */
 export const NotificationBadge: React.FC<{ count: number }> = ({ count }) =>
@@ -112,7 +115,7 @@ export const NotificationBadge: React.FC<{ count: number }> = ({ count }) =>
       initial={{ scale: 0.85, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={pop}
-      className="absolute -right-0.5 -top-0.5 grid min-h-[14px] min-w-[14px] place-items-center rounded-full bg-[#FF453A] px-1 text-[9px] font-bold text-white ring-2 ring-[#0b0b0d]"
+      className="absolute -right-0.5 -top-0.5 grid min-h-[14px] min-w-[14px] place-items-center rounded-full bg-[var(--color-ios-red-fill)] px-1 text-[9px] font-bold text-white ring-2 ring-[var(--notch-bg)]"
     >
       {count > 9 ? '9+' : count}
     </motion.span>

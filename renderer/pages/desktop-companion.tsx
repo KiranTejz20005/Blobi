@@ -250,7 +250,7 @@ export default function DesktopCompanionPage() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.9 }}
                   onClick={() => handleSetMode('expanded')}
-                  className="mb-1.5 max-w-[150px] px-2.5 py-1 rounded-2xl bg-black/85 backdrop-blur-md border border-white/15 text-white shadow-xl text-center cursor-pointer pointer-events-auto hover:border-white/30 transition-all"
+                  className="mb-1.5 max-w-[150px] px-2.5 py-1 rounded-2xl bg-black/85 backdrop-blur-md border border-white/15 text-white shadow-xl text-center cursor-pointer pointer-events-auto hover:border-white/30 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                   style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
                   title="Click to view tasks and notes"
                 >
@@ -289,7 +289,7 @@ export default function DesktopCompanionPage() {
               onClick={() => handleSetMode('expanded')}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="mt-1 px-2.5 py-0.5 rounded-full bg-black/80 backdrop-blur-md border border-white/15 text-white/80 text-[10px] font-semibold flex items-center gap-1.5 shadow-md cursor-pointer pointer-events-auto hover:bg-white/10 hover:text-white transition-all"
+              className="mt-1 px-2.5 py-0.5 rounded-full bg-black/80 backdrop-blur-md border border-white/15 text-white/80 text-[10px] font-semibold flex items-center gap-1.5 shadow-md cursor-pointer pointer-events-auto hover:bg-white/10 hover:text-white transition-[background-color,border-color,color,opacity,transform,box-shadow]"
               style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
               title="Click to open tasks & comments"
             >
@@ -307,7 +307,7 @@ export default function DesktopCompanionPage() {
               <button
                 type="button"
                 onClick={() => handleSetMode('expanded')}
-                className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-all"
+                className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                 title="Open Tasks & Comments"
               >
                 <Maximize2 className="w-3 h-3" />
@@ -316,7 +316,7 @@ export default function DesktopCompanionPage() {
               <button
                 type="button"
                 onClick={handleFlyHome}
-                className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-all"
+                className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                 title="Return to Notch"
               >
                 <Home className="w-3 h-3" />
@@ -325,7 +325,7 @@ export default function DesktopCompanionPage() {
               <button
                 type="button"
                 onClick={() => void window.bridge?.invoke('companion:close', companionId)}
-                className="p-1 rounded-full text-white/70 hover:text-rose-400 hover:bg-rose-500/20 transition-all"
+                className="p-1 rounded-full text-white/70 hover:text-rose-400 hover:bg-rose-500/20 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                 title="Hide Companion"
               >
                 <X className="w-3 h-3" />
@@ -391,7 +391,7 @@ export default function DesktopCompanionPage() {
                 <button
                   type="button"
                   onClick={handleFlyHome}
-                  className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-all"
+                  className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                   title="Return to Notch"
                 >
                   <Home className="w-3.5 h-3.5" />
@@ -399,7 +399,7 @@ export default function DesktopCompanionPage() {
                 <button
                   type="button"
                   onClick={() => handleSetMode('compact')}
-                  className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-all"
+                  className="p-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                   title="Collapse to Pal"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
@@ -407,7 +407,7 @@ export default function DesktopCompanionPage() {
                 <button
                   type="button"
                   onClick={() => void window.bridge?.invoke('companion:close', companionId)}
-                  className="p-1 rounded-full text-white/60 hover:text-rose-400 hover:bg-rose-500/20 transition-all"
+                  className="p-1 rounded-full text-white/60 hover:text-rose-400 hover:bg-rose-500/20 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                   title="Close Companion"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -423,7 +423,7 @@ export default function DesktopCompanionPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('tasks')}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                   activeTab === 'tasks'
                     ? 'bg-white/15 text-white shadow-sm'
                     : 'text-white/50 hover:text-white/80 hover:bg-white/5'
@@ -441,7 +441,7 @@ export default function DesktopCompanionPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('comments')}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                   activeTab === 'comments'
                     ? 'bg-white/15 text-white shadow-sm'
                     : 'text-white/50 hover:text-white/80 hover:bg-white/5'
@@ -459,7 +459,7 @@ export default function DesktopCompanionPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('avatar')}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                   activeTab === 'avatar'
                     ? 'bg-white/15 text-white shadow-sm'
                     : 'text-white/50 hover:text-white/80 hover:bg-white/5'
@@ -485,12 +485,12 @@ export default function DesktopCompanionPage() {
                       placeholder="Add a new task..."
                       value={newTaskTitle}
                       onChange={(e) => setNewTaskTitle(e.target.value)}
-                      className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/40 focus:outline-none focus:border-blue-400 focus:bg-white/15 transition-all"
+                      className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/40 focus:outline-none focus:border-blue-400 focus:bg-white/15 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                     />
                     <button
                       type="submit"
                       disabled={!newTaskTitle.trim()}
-                      className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 text-white text-xs font-semibold transition-all flex items-center justify-center shadow-md"
+                      className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 text-white text-xs font-semibold transition-[background-color,border-color,color,opacity,transform,box-shadow] flex items-center justify-center shadow-md"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -548,7 +548,7 @@ export default function DesktopCompanionPage() {
                           key={t.id}
                           initial={{ opacity: 0, y: 3 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className={`group flex items-center justify-between p-2 rounded-xl transition-all ${
+                          className={`group flex items-center justify-between p-2 rounded-xl transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                             t.done
                               ? 'bg-emerald-950/20 border border-emerald-500/20 text-white/60'
                               : 'bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] text-white/90'
@@ -585,7 +585,7 @@ export default function DesktopCompanionPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteTask(t.id)}
-                            className="p-1 rounded-lg text-white/30 hover:text-rose-400 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-all shrink-0 ml-1.5"
+                            className="p-1 rounded-lg text-white/30 hover:text-rose-400 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-[background-color,border-color,color,opacity,transform,box-shadow] shrink-0 ml-1.5"
                             title="Delete task"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -607,12 +607,12 @@ export default function DesktopCompanionPage() {
                       placeholder="Add a comment or remark..."
                       value={newCommentText}
                       onChange={(e) => setNewCommentText(e.target.value)}
-                      className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/40 focus:outline-none focus:border-blue-400 focus:bg-white/15 transition-all"
+                      className="flex-1 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/40 focus:outline-none focus:border-blue-400 focus:bg-white/15 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                     />
                     <button
                       type="submit"
                       disabled={!newCommentText.trim()}
-                      className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:hover:bg-purple-600 text-white text-xs font-semibold transition-all flex items-center justify-center shadow-md"
+                      className="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:hover:bg-purple-600 text-white text-xs font-semibold transition-[background-color,border-color,color,opacity,transform,box-shadow] flex items-center justify-center shadow-md"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -636,7 +636,7 @@ export default function DesktopCompanionPage() {
                       comments.map((c) => (
                         <div
                           key={c.id}
-                          className={`group p-2.5 rounded-xl border transition-all ${
+                          className={`group p-2.5 rounded-xl border transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                             c.pinned
                               ? 'bg-purple-950/25 border-purple-500/30'
                               : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08]'
@@ -650,7 +650,7 @@ export default function DesktopCompanionPage() {
                               <button
                                 type="button"
                                 onClick={() => handlePinComment(c.id)}
-                                className={`p-1 rounded-lg transition-all ${
+                                className={`p-1 rounded-lg transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                                   c.pinned
                                     ? 'text-purple-400 bg-purple-500/20'
                                     : 'text-white/30 hover:text-purple-300 hover:bg-purple-500/10 opacity-0 group-hover:opacity-100'
@@ -662,7 +662,7 @@ export default function DesktopCompanionPage() {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteComment(c.id)}
-                                className="p-1 rounded-lg text-white/30 hover:text-rose-400 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-all"
+                                className="p-1 rounded-lg text-white/30 hover:text-rose-400 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                                 title="Delete comment"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -692,7 +692,7 @@ export default function DesktopCompanionPage() {
                           key={type}
                           type="button"
                           onClick={() => handleChangeAvatar(type)}
-                          className={`p-2 rounded-2xl flex flex-col items-center gap-1 border transition-all ${
+                          className={`p-2 rounded-2xl flex flex-col items-center gap-1 border transition-[background-color,border-color,color,opacity,transform,box-shadow] ${
                             avatar === type
                               ? 'bg-blue-600/20 border-blue-500 shadow-md shadow-blue-500/10'
                               : 'bg-white/[0.04] border-white/10 hover:bg-white/[0.08]'
@@ -714,7 +714,7 @@ export default function DesktopCompanionPage() {
                     <button
                       type="button"
                       onClick={handleSpawnAnother}
-                      className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg transition-all"
+                      className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg transition-[background-color,border-color,color,opacity,transform,box-shadow]"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Spawn Another Companion on Screen</span>
