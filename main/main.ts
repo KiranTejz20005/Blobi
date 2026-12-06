@@ -44,6 +44,17 @@ if (isProd) {
   serve({ directory: 'app' })
 }
 
+// Memory trims, set before Electron is ready. Each window is its own renderer,
+// so the V8 heap is capped per process and idle Chromium services are left off.
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=160 --max-semi-space-size=4 --optimize-for-size')
+app.commandLine.appendSwitch(
+  'disable-features',
+  'SpareRendererForSitePerProcess,OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,CalculateNativeWinOcclusion',
+)
+app.commandLine.appendSwitch('disable-background-networking')
+app.commandLine.appendSwitch('disable-component-update')
+app.commandLine.appendSwitch('no-pings')
+
 const gotTheLock = app.requestSingleInstanceLock()
 if (!gotTheLock) {
   app.quit()
@@ -78,6 +89,7 @@ const createNotchWindow = (bounds: Rect) => {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false,
     },
   })
 
