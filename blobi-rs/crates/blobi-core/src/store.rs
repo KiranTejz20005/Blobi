@@ -3,11 +3,25 @@ use crate::{paths, Host};
 use parking_lot::Mutex;
 use serde_json::{json, Map, Value};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex as StdMutex};
+use std::time::Duration;
 
-pub struct Store {
+/// Writes are coalesced: a burst of `set`s (typing in Notes, dragging a slider) costs one disk
+/// write after this pause instead of one per call, and none of them blocks the caller.
+const WRITE_DELAY: Duration = Duration::from_millis(400);
+
+struct Inner {
     file: PathBuf,
     data: Mutex<Map<String, Value>>,
+    dirty: AtomicBool,
+    wake: StdMutex<bool>,
+    cv: Condvar,
+}
+
+pub struct Store {
+    inner: Arc<Inner>,
 }
 
 fn defaults() -> Map<String, Value> {
@@ -28,7 +42,7 @@ fn welcome_tasks() -> Value {
 }
 
 /// First start under the new name brings the old DeskNotch files over (copied).
-fn migrate_legacy(dir: &PathBuf, file: &PathBuf) {
+fn migrate_legacy(dir: &Path, file: &Path) {
     if file.exists() {
         return;
     }
@@ -64,34 +78,71 @@ impl Store {
             }
             Err(_) => {}
         }
-        Store { file, data: Mutex::new(data) }
+        let inner = Arc::new(Inner {
+            file,
+            data: Mutex::new(data),
+            dirty: AtomicBool::new(false),
+            wake: StdMutex::new(false),
+            cv: Condvar::new(),
+        });
+        // The writer holds only a weak reference's worth of lifetime: it ends with the process.
+        let w = inner.clone();
+        let _ = std::thread::Builder::new().name("store-writer".into()).stack_size(256 * 1024).spawn(move || loop {
+            {
+                let mut pending = w.wake.lock().unwrap_or_else(|e| e.into_inner());
+                while !*pending {
+                    pending = w.cv.wait(pending).unwrap_or_else(|e| e.into_inner());
+                }
+                *pending = false;
+            }
+            std::thread::sleep(WRITE_DELAY);
+            w.flush();
+        });
+        Store { inner }
     }
 
     pub fn get(&self, key: &str) -> Value {
-        self.data.lock().get(key).cloned().unwrap_or(Value::Null)
+        self.inner.data.lock().get(key).cloned().unwrap_or(Value::Null)
+    }
+
+    /// Writes anything still pending. Call before the process exits.
+    pub fn flush(&self) {
+        self.inner.flush();
     }
 
     /// Returns false when the value was already stored (caller skips the broadcast).
     pub fn set(&self, key: &str, value: Value) -> bool {
-        let mut d = self.data.lock();
-        if d.get(key) == Some(&value) {
-            return false;
+        {
+            let mut d = self.inner.data.lock();
+            if d.get(key) == Some(&value) {
+                return false;
+            }
+            d.insert(key.to_string(), value);
         }
-        d.insert(key.to_string(), value);
-        self.write(&d);
+        self.inner.dirty.store(true, Ordering::SeqCst);
+        *self.inner.wake.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.inner.cv.notify_one();
         true
     }
+}
 
-    fn write(&self, d: &Map<String, Value>) {
+impl Inner {
+    fn flush(&self) {
+        if !self.dirty.swap(false, Ordering::SeqCst) {
+            return;
+        }
+        // Compact JSON, serialised under the lock only long enough to copy the text out.
+        let text = match serde_json::to_string(&*self.data.lock()) {
+            Ok(t) => t,
+            Err(_) => return,
+        };
         if let Some(dir) = self.file.parent() {
             let _ = fs::create_dir_all(dir);
         }
         // Atomic: temp + rename, so a crash never leaves half a file.
         let tmp = self.file.with_extension("json.tmp");
-        if let Ok(text) = serde_json::to_string_pretty(d) {
-            if fs::write(&tmp, text).is_ok() {
-                let _ = fs::rename(&tmp, &self.file);
-            }
+        if fs::write(&tmp, text).is_ok() {
+            let _ = fs::rename(&tmp, &self.file);
         }
     }
 }
@@ -107,6 +158,7 @@ mod tests {
         assert_eq!(s.get("todos").as_array().unwrap().len(), 3);
         assert!(s.set("notes", json!("hi")));
         assert!(!s.set("notes", json!("hi")));
+        s.flush();
         let again = Store::open_in(dir.clone());
         assert_eq!(again.get("notes"), json!("hi"));
         assert_eq!(again.get("aiConsent"), Value::Null);

@@ -25,13 +25,35 @@ fn build_router(host: SharedHost, store: Arc<Store>) -> Router {
 /// Software compositing instead of a GPU process (about 100 MB less; the notch is a small
 /// transparent page, so the CPU cost is a few percent only while it animates), and the network and
 /// audio helpers run inside the browser process instead of as separate processes.
-const WEBVIEW_ARGS: &str = "--disable-gpu --enable-features=NetworkServiceInProcess2 --disable-features=AudioServiceOutOfProcess";
+const WEBVIEW_ARGS: &str = "--disable-gpu --enable-features=NetworkServiceInProcess2 \
+--disable-features=AudioServiceOutOfProcess,Translate,msSmartScreenProtection,OptimizationHints,MediaRouter \
+--renderer-process-limit=1 --disable-background-networking --disable-component-update --disable-sync --no-pings \
+--disable-breakpad --disable-client-side-phishing-detection --disable-default-apps --disable-domain-reliability";
+
+/// Tauri's default runtime starts one worker per core (16 threads on a big desktop) for what is a
+/// handful of timers and small requests. Two workers and a small bounded blocking pool are plenty,
+/// and every thread not started is its stack and allocator arena not paid for.
+fn limit_async_runtime() {
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .max_blocking_threads(8)
+        .thread_stack_size(1024 * 1024)
+        .thread_name("blobi-async")
+        .enable_all()
+        .build();
+    if let Ok(rt) = rt {
+        tauri::async_runtime::set(rt.handle().clone());
+        // Lives until the process ends.
+        std::mem::forget(rt);
+    }
+}
 
 fn main() {
     // A value the user set (for example to turn the GPU back on) wins.
     if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
         std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW_ARGS);
     }
+    limit_async_runtime();
     tauri::Builder::default()
         // A second launch only brings the notches back (main.ts 'second-instance').
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| shell::visibility::apply()))
@@ -56,12 +78,19 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while building Blobi")
-        .run(|_app, event| {
+        .run(|app, event| match event {
             // Sleeping the notch closes every window; only an explicit exit(code) ends the app.
-            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+            tauri::RunEvent::ExitRequested { api, code, .. } => {
                 if code.is_none() {
                     api.prevent_exit();
                 }
             }
+            // Whatever way the app ends (quit, updater restart, session end), settings reach the disk.
+            tauri::RunEvent::Exit => {
+                if let Some(store) = app.try_state::<Arc<Store>>() {
+                    store.flush();
+                }
+            }
+            _ => {}
         });
 }
