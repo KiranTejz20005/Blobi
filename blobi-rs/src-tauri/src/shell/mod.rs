@@ -129,6 +129,7 @@ pub fn start(app: &tauri::AppHandle, _host: SharedHost) -> tauri::Result<()> {
 /// Closing everything: what `window-all-closed` stopped.
 pub fn stop() {
     crate::wiring::stop();
+    sh().store.flush();
     fullscreen::stop_watch();
     native::stop();
     shortcut::stop();

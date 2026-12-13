@@ -69,13 +69,18 @@ export const Backdrop: React.FC<{ kind: 'glass'; host: React.RefObject<HTMLEleme
   const layer = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [live, setLive] = useState(false)
+  // No screen capture here (WebView2 has no Electron desktop capture and `glass:source` is empty): the
+  // surface falls back to solid instead of running a frame loop over a video that never plays.
+  const [failed, setFailed] = useState(false)
 
   // Join the shared capture while mounted (not at all when the surface is solid: nothing to show it on).
   useEffect(() => {
     if (solid) return
     let cancelled = false
     void acquire().then((stream) => {
-      if (cancelled || !stream || !video.current) return
+      if (cancelled) return
+      if (!stream) return setFailed(true)
+      if (!video.current) return
       video.current.srcObject = stream
       void video.current.play()
     })
@@ -90,7 +95,7 @@ export const Backdrop: React.FC<{ kind: 'glass'; host: React.RefObject<HTMLEleme
   // animates. Small surfaces (the closed bar, the dock) blur less, so what is
   // behind them stays recognisable instead of smearing into one colour.
   useEffect(() => {
-    if (solid) return
+    if (solid || failed) return
     let frame = 0
     let small: boolean | null = null
     const follow = () => {
@@ -113,9 +118,9 @@ export const Backdrop: React.FC<{ kind: 'glass'; host: React.RefObject<HTMLEleme
     }
     follow()
     return () => cancelAnimationFrame(frame)
-  }, [host, solid])
+  }, [host, solid, failed])
 
-  if (solid) return <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ borderRadius: 'inherit', background: 'rgb(20, 20, 24)' }} />
+  if (solid || failed) return <div aria-hidden className="pointer-events-none absolute inset-0 -z-10" style={{ borderRadius: 'inherit', background: 'rgb(20, 20, 24)' }} />
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" style={{ borderRadius: 'inherit' }}>
