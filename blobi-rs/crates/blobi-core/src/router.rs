@@ -50,7 +50,12 @@ impl Router {
         });
     }
 
-    pub async fn dispatch(&self, channel: &str, caller: Caller, args: Args) -> Result<Value, String> {
+    pub async fn dispatch(
+        &self,
+        channel: &str,
+        caller: Caller,
+        args: Args,
+    ) -> Result<Value, String> {
         match self.handlers.get(channel) {
             Some(h) => h(caller, args).await,
             None => Err(format!("No handler registered for '{channel}'")),

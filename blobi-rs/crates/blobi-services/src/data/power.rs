@@ -19,7 +19,11 @@ mod win {
 
     #[link(name = "powrprof")]
     extern "system" {
-        fn PowerRegisterSuspendResumeNotification(flags: u32, recipient: *mut c_void, handle: *mut *mut c_void) -> u32;
+        fn PowerRegisterSuspendResumeNotification(
+            flags: u32,
+            recipient: *mut c_void,
+            handle: *mut *mut c_void,
+        ) -> u32;
     }
 
     const DEVICE_NOTIFY_CALLBACK: u32 = 2;
@@ -28,7 +32,11 @@ mod win {
 
     static TARGET: OnceLock<(Handle, Arc<LicenseService>)> = OnceLock::new();
 
-    unsafe extern "system" fn callback(_ctx: *const c_void, kind: u32, _setting: *const c_void) -> u32 {
+    unsafe extern "system" fn callback(
+        _ctx: *const c_void,
+        kind: u32,
+        _setting: *const c_void,
+    ) -> u32 {
         if kind == RESUME_AUTOMATIC {
             if let Some((handle, svc)) = TARGET.get() {
                 let svc = svc.clone();
@@ -45,9 +53,20 @@ mod win {
             return;
         }
         // The parameters must outlive the registration: leak them (one per process).
-        let params = Box::leak(Box::new(SubscribeParameters { callback: Some(callback), context: std::ptr::null_mut() }));
+        let params = Box::leak(Box::new(SubscribeParameters {
+            callback: Some(callback),
+            context: std::ptr::null_mut(),
+        }));
         let mut registration: *mut c_void = std::ptr::null_mut();
-        let rc = unsafe { PowerRegisterSuspendResumeNotification(DEVICE_NOTIFY_CALLBACK, params as *mut _ as *mut c_void, &mut registration) };
+        // SAFETY: `params` is leaked, so the callback and its parameters stay valid for as long as the
+        // registration, which is never undone; `registration` is a valid place for the handle.
+        let rc = unsafe {
+            PowerRegisterSuspendResumeNotification(
+                DEVICE_NOTIFY_CALLBACK,
+                params as *mut _ as *mut c_void,
+                &mut registration,
+            )
+        };
         if rc != 0 {
             eprintln!("[license] resume notification unavailable: {}", rc);
         }

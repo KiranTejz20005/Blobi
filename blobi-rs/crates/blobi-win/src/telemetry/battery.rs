@@ -12,10 +12,14 @@ use std::sync::{Arc, Mutex, OnceLock};
 use windows::core::{w, GUID};
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Power::{GetSystemPowerStatus, RegisterPowerSettingNotification, POWERBROADCAST_SETTING, SYSTEM_POWER_STATUS};
+use windows::Win32::System::Power::{
+    GetSystemPowerStatus, RegisterPowerSettingNotification, POWERBROADCAST_SETTING,
+    SYSTEM_POWER_STATUS,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, TranslateMessage, HWND_MESSAGE, MSG, WINDOW_EX_STYLE,
-    WINDOW_STYLE, WNDCLASSW, REGISTER_NOTIFICATION_FLAGS,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW,
+    TranslateMessage, HWND_MESSAGE, MSG, REGISTER_NOTIFICATION_FLAGS, WINDOW_EX_STYLE,
+    WINDOW_STYLE, WNDCLASSW,
 };
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
@@ -35,17 +39,33 @@ const ACDC: GUID = GUID::from_u128(0x5D3E9A59_E9D5_4B00_A6BD_FF34FF516548);
 /// `ac` 0 = on battery, 1 = AC, 255 = unknown; `percent` 255 = unknown.
 pub fn state_from(ac: u8, flag: u8, percent: u8) -> BatteryState {
     if flag & 128 != 0 || flag == 255 {
-        return BatteryState { level: 1.0, charging: true, supported: false };
+        return BatteryState {
+            level: 1.0,
+            charging: true,
+            supported: false,
+        };
     }
     let on_battery = ac == 0;
-    let level = if percent <= 100 { (percent as f64 / 100.0).clamp(0.0, 1.0) } else { 1.0 };
-    BatteryState { level, charging: !on_battery || flag & 8 != 0, supported: true }
+    let level = if percent <= 100 {
+        (percent as f64 / 100.0).clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    BatteryState {
+        level,
+        charging: !on_battery || flag & 8 != 0,
+        supported: true,
+    }
 }
 
 pub fn query() -> BatteryState {
     let mut s = SYSTEM_POWER_STATUS::default();
     if unsafe { GetSystemPowerStatus(&mut s) }.is_err() {
-        return BatteryState { level: 1.0, charging: true, supported: false };
+        return BatteryState {
+            level: 1.0,
+            charging: true,
+            supported: false,
+        };
     }
     state_from(s.ACLineStatus, s.BatteryFlag, s.BatteryLifePercent)
 }
@@ -62,7 +82,10 @@ fn broadcast() {
     }
     *last = Some(state);
     if let Some(h) = HOST.get() {
-        h.emit_all("battery:state", vec![serde_json::to_value(state).unwrap_or(Value::Null)]);
+        h.emit_all(
+            "battery:state",
+            vec![serde_json::to_value(state).unwrap_or(Value::Null)],
+        );
     }
 }
 
@@ -81,22 +104,47 @@ fn start_listener() {
     if LISTENER.swap(true, std::sync::atomic::Ordering::AcqRel) {
         return;
     }
-    let _ = std::thread::Builder::new().stack_size(256 * 1024).spawn(|| unsafe {
-        let Ok(module) = GetModuleHandleW(None) else { return };
-        let class = w!("BlobiPowerWatch");
-        let wc = WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: module.into(), lpszClassName: class, ..Default::default() };
-        RegisterClassW(&wc);
-        let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), class, w!(""), WINDOW_STYLE(0), 0, 0, 0, 0, Some(HWND_MESSAGE), None, Some(module.into()), None)
-        else {
-            return;
-        };
-        let _ = RegisterPowerSettingNotification(HANDLE(hwnd.0), &ACDC, REGISTER_NOTIFICATION_FLAGS(DEVICE_NOTIFY_WINDOW_HANDLE));
-        let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    });
+    let _ = std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(|| unsafe {
+            let Ok(module) = GetModuleHandleW(None) else {
+                return;
+            };
+            let class = w!("BlobiPowerWatch");
+            let wc = WNDCLASSW {
+                lpfnWndProc: Some(wndproc),
+                hInstance: module.into(),
+                lpszClassName: class,
+                ..Default::default()
+            };
+            RegisterClassW(&wc);
+            let Ok(hwnd) = CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                class,
+                w!(""),
+                WINDOW_STYLE(0),
+                0,
+                0,
+                0,
+                0,
+                Some(HWND_MESSAGE),
+                None,
+                Some(module.into()),
+                None,
+            ) else {
+                return;
+            };
+            let _ = RegisterPowerSettingNotification(
+                HANDLE(hwnd.0),
+                &ACDC,
+                REGISTER_NOTIFICATION_FLAGS(DEVICE_NOTIFY_WINDOW_HANDLE),
+            );
+            let mut msg = MSG::default();
+            while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        });
 }
 
 pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
@@ -115,7 +163,14 @@ mod tests {
 
     #[test]
     fn no_battery_is_unsupported_desktop_default() {
-        assert_eq!(state_from(1, 128, 255), BatteryState { level: 1.0, charging: true, supported: false });
+        assert_eq!(
+            state_from(1, 128, 255),
+            BatteryState {
+                level: 1.0,
+                charging: true,
+                supported: false
+            }
+        );
         assert!(!state_from(1, 255, 255).supported);
     }
 

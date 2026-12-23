@@ -7,7 +7,7 @@ use blobi_core::{Router, SharedHost, Store};
 use parking_lot::Mutex;
 use regex::Regex;
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::sync::{Arc, OnceLock};
 
@@ -26,22 +26,39 @@ fn re(cell: &'static OnceLock<Regex>, p: &str) -> &'static Regex {
 /// and never this PC or its network.
 pub fn safe_url(raw: &Value) -> Option<url::Url> {
     static SCHEME: OnceLock<Regex> = OnceLock::new();
-    static PRIVATE: OnceLock<Regex> = OnceLock::new();
     let raw = raw.as_str().filter(|s| s.chars().count() <= 2000)?;
-    let swapped = re(&SCHEME, r"(?i)^webcals?://").replace(raw.trim(), "https://").to_string();
+    let swapped = re(&SCHEME, r"(?i)^webcals?://")
+        .replace(raw.trim(), "https://")
+        .to_string();
     let url = url::Url::parse(&swapped).ok()?;
+    is_public(&url).then_some(url)
+}
+
+/// Whether an address may be fetched at all: https, and not this PC or its network.
+fn is_public(url: &url::Url) -> bool {
+    static PRIVATE: OnceLock<Regex> = OnceLock::new();
     if url.scheme() != "https" {
-        return None;
+        return false;
     }
-    let host = url.host_str()?.to_lowercase();
-    if host == "localhost" || host.ends_with(".local") || host.ends_with(".internal") || !host.contains('.') {
-        return None;
+    let host = url
+        .host_str()
+        .unwrap_or("")
+        .trim_end_matches('.')
+        .to_lowercase();
+    if host == "localhost"
+        || host.ends_with(".local")
+        || host.ends_with(".internal")
+        || !host.contains('.')
+    {
+        return false;
     }
     // An address in the private ranges, written out.
-    if re(&PRIVATE, r"^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)").is_match(&host) || host.starts_with('[') {
-        return None;
-    }
-    Some(url)
+    !(re(
+        &PRIVATE,
+        r"^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)",
+    )
+    .is_match(&host)
+        || host.starts_with('['))
 }
 
 const BACKOFF_MS: i64 = 60_000;
@@ -50,6 +67,23 @@ const BACKOFF_MS: i64 = 60_000;
 struct Cache {
     held: HashMap<String, (i64, Value)>,
     failed: HashMap<String, (i64, String)>,
+}
+
+/// Links and coin lists kept at once; each change of a widget's setting adds one.
+const MAX_CACHED: usize = 50;
+
+/// Adds an entry, dropping the oldest when there are too many.
+fn keep<T>(map: &mut HashMap<String, (i64, T)>, key: &str, value: T) {
+    if map.len() >= MAX_CACHED && !map.contains_key(key) {
+        if let Some(oldest) = map
+            .iter()
+            .min_by_key(|(_, (at, _))| *at)
+            .map(|(k, _)| k.clone())
+        {
+            map.remove(&oldest);
+        }
+    }
+    map.insert(key.to_string(), (now_ms(), value));
 }
 
 fn cache() -> &'static Mutex<Cache> {
@@ -82,25 +116,40 @@ where
     match read().await {
         Ok(v) => {
             let mut c = cache().lock();
-            c.held.insert(key.to_string(), (now_ms(), v.clone()));
+            keep(&mut c.held, key, v.clone());
             c.failed.remove(key);
             v
         }
         Err(msg) => {
             // Only log on the first failure or when the message changes.
             if failure.as_ref().is_none_or(|(_, m)| *m != msg) {
-                eprintln!("[feeds] {} feed unavailable: {msg}", key.split(':').next().unwrap_or(key));
+                eprintln!(
+                    "[feeds] {} feed unavailable: {msg}",
+                    key.split(':').next().unwrap_or(key)
+                );
             }
-            cache().lock().failed.insert(key.to_string(), (now_ms(), msg));
+            keep(&mut cache().lock().failed, key, msg);
             stale()
         }
     }
 }
 
 /// The links last handed to the page: the only ones the page can ask to open.
-fn offered() -> &'static Mutex<HashSet<String>> {
-    static O: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+fn offered() -> &'static Mutex<VecDeque<String>> {
+    static O: OnceLock<Mutex<VecDeque<String>>> = OnceLock::new();
     O.get_or_init(Default::default)
+}
+
+/// Far more headlines than the widgets show at once.
+const MAX_OFFERED: usize = 500;
+
+fn offer(links: &mut VecDeque<String>, link: &str) {
+    if let Some(i) = links.iter().position(|l| l == link) {
+        links.remove(i);
+    } else if links.len() >= MAX_OFFERED {
+        links.pop_front();
+    }
+    links.push_back(link.to_string());
 }
 
 fn valid_coin(id: &str) -> bool {
@@ -150,7 +199,15 @@ pub fn coin_readings(data: &Value, coins: &[String]) -> Result<Value, String> {
         })
         .collect();
     Ok(Value::Array(
-        coins.iter().flat_map(|id| readings.iter().filter(move |r| r["id"] == json!(id)).cloned()).collect(),
+        coins
+            .iter()
+            .flat_map(|id| {
+                readings
+                    .iter()
+                    .filter(move |r| r["id"] == json!(id))
+                    .cloned()
+            })
+            .collect(),
     ))
 }
 
@@ -161,50 +218,76 @@ fn air_reading(data: &Value, updated_at: i64) -> Value {
 
 pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
     r.handle("weather:get", |_, a| async move {
-        Ok(weather::get(a.first().unwrap_or(&Value::Null), a.get(1).unwrap_or(&Value::Null)).await)
+        Ok(weather::get(
+            a.first().unwrap_or(&Value::Null),
+            a.get(1).unwrap_or(&Value::Null),
+        )
+        .await)
     });
-    r.handle("weather:search", |_, a| async move { Ok(weather::search(a.first().unwrap_or(&Value::Null)).await) });
+    r.handle("weather:search", |_, a| async move {
+        Ok(weather::search(a.first().unwrap_or(&Value::Null)).await)
+    });
 
     r.handle("events:get", |_, a| async move {
-        let Some(url) = safe_url(a.first().unwrap_or(&Value::Null)) else { return Ok(Value::Null) };
-        Ok(cached(&format!("events:{}", url.as_str()), 10 * 60_000, || async move {
-            static CAL: OnceLock<Regex> = OnceLock::new();
-            static HTML: OnceLock<Regex> = OnceLock::new();
-            let text = get_text(url.as_str(), MAX_BYTES).await?;
-            if !re(&CAL, r"(?i)BEGIN:VCALENDAR").is_match(&text) {
-                if re(&HTML, r"(?i)<!DOCTYPE|<html").is_match(&text) {
-                    return Err("URL returns a web page instead of an iCalendar (.ics) feed".into());
+        let Some(url) = safe_url(a.first().unwrap_or(&Value::Null)) else {
+            return Ok(Value::Null);
+        };
+        Ok(cached(
+            &format!("events:{}", url.as_str()),
+            10 * 60_000,
+            || async move {
+                static CAL: OnceLock<Regex> = OnceLock::new();
+                static HTML: OnceLock<Regex> = OnceLock::new();
+                let text = get_text(url.as_str(), MAX_BYTES).await?;
+                if !re(&CAL, r"(?i)BEGIN:VCALENDAR").is_match(&text) {
+                    if re(&HTML, r"(?i)<!DOCTYPE|<html").is_match(&text) {
+                        return Err(
+                            "URL returns a web page instead of an iCalendar (.ics) feed".into()
+                        );
+                    }
+                    return Err("link does not return an iCalendar (.ics) stream".into());
                 }
-                return Err("link does not return an iCalendar (.ics) stream".into());
-            }
-            let now = now_ms();
-            // From the start of today (so an all-day event still shows) to a month out.
-            let start_of_today = {
-                use chrono::TimeZone;
-                let d = chrono::Local::now().date_naive().and_hms_opt(0, 0, 0).unwrap();
-                chrono::Local.from_local_datetime(&d).earliest().map_or(now, |t| t.timestamp_millis())
-            };
-            let events = ics::parse_ics(&text, start_of_today, now + 31 * 86_400_000);
-            Ok(json!({ "events": events, "updatedAt": now }))
-        })
+                let now = now_ms();
+                // From the start of today (so an all-day event still shows) to a month out.
+                let start_of_today = {
+                    use chrono::TimeZone;
+                    let d = chrono::Local::now()
+                        .date_naive()
+                        .and_hms_opt(0, 0, 0)
+                        .unwrap();
+                    chrono::Local
+                        .from_local_datetime(&d)
+                        .earliest()
+                        .map_or(now, |t| t.timestamp_millis())
+                };
+                let events = ics::parse_ics(&text, start_of_today, now + 31 * 86_400_000);
+                Ok(json!({ "events": events, "updatedAt": now }))
+            },
+        )
         .await)
     });
 
     r.handle("news:get", |_, a| async move {
-        let Some(url) = safe_url(a.first().unwrap_or(&Value::Null)) else { return Ok(Value::Null) };
-        let reading = cached(&format!("news:{}", url.as_str()), 10 * 60_000, || async move {
-            let items = rss::parse_feed(&get_text(url.as_str(), MAX_BYTES).await?, 20);
-            if items.is_empty() {
-                return Err("no items".into());
-            }
-            Ok(json!({ "items": items, "updatedAt": now_ms() }))
-        })
+        let Some(url) = safe_url(a.first().unwrap_or(&Value::Null)) else {
+            return Ok(Value::Null);
+        };
+        let reading = cached(
+            &format!("news:{}", url.as_str()),
+            10 * 60_000,
+            || async move {
+                let items = rss::parse_feed(&get_text(url.as_str(), MAX_BYTES).await?, 20);
+                if items.is_empty() {
+                    return Err("no items".into());
+                }
+                Ok(json!({ "items": items, "updatedAt": now_ms() }))
+            },
+        )
         .await;
         if let Some(items) = reading["items"].as_array() {
             let mut o = offered().lock();
             for i in items {
                 if let Some(l) = i["link"].as_str() {
-                    o.insert(l.to_string());
+                    offer(&mut o, l);
                 }
             }
         }
@@ -214,7 +297,7 @@ pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
     // Opens a headline in the browser: only a link a feed handed out, never one the page made up.
     r.handle("news:open", |_, a| async move {
         if let Some(link) = a.first().and_then(Value::as_str) {
-            if offered().lock().contains(link) {
+            if offered().lock().iter().any(|l| l == link) {
                 crate::data::provider::open_external(link)?;
             }
         }
@@ -274,7 +357,7 @@ mod tests {
         assert!(!ok("https://127.0.0.1/x"));
         assert!(!ok("https://[::1]/x"));
         assert!(!ok("not a url"));
-        assert!(!safe_url(&json!(5)).is_none() == false);
+        assert!(safe_url(&json!(5)).is_none());
         assert!(!ok(&format!("https://example.com/{}", "a".repeat(2000))));
     }
 
@@ -296,8 +379,14 @@ mod tests {
 
     #[test]
     fn air_reading_keeps_only_numbers() {
-        let r = air_reading(&json!({ "current": { "us_aqi": 42, "pm2_5": 8.5, "pm10": "x" } }), 7);
-        assert_eq!(r, json!({ "aqi": 42.0, "pm25": 8.5, "pm10": null, "uv": null, "updatedAt": 7 }));
+        let r = air_reading(
+            &json!({ "current": { "us_aqi": 42, "pm2_5": 8.5, "pm10": "x" } }),
+            7,
+        );
+        assert_eq!(
+            r,
+            json!({ "aqi": 42.0, "pm25": 8.5, "pm10": null, "uv": null, "updatedAt": 7 })
+        );
     }
 
     #[test]
@@ -313,9 +402,19 @@ mod tests {
             }
         }
         let host: SharedHost = Arc::new(H);
-        let store = Arc::new(Store::open_in(std::env::temp_dir().join(format!("blobi-feeds-{}", uuid::Uuid::new_v4()))));
+        let store = Arc::new(Store::open_in(
+            std::env::temp_dir().join(format!("blobi-feeds-{}", uuid::Uuid::new_v4())),
+        ));
         register(&mut r, host, store);
-        for c in ["weather:get", "weather:search", "events:get", "news:get", "news:open", "crypto:get", "air:get"] {
+        for c in [
+            "weather:get",
+            "weather:search",
+            "events:get",
+            "news:get",
+            "news:open",
+            "crypto:get",
+            "air:get",
+        ] {
             assert!(r.has(c), "{c}");
         }
     }
@@ -332,14 +431,77 @@ mod tests {
                 vec![]
             }
         }
-        let store = Arc::new(Store::open_in(std::env::temp_dir().join(format!("blobi-feeds-{}", uuid::Uuid::new_v4()))));
+        let store = Arc::new(Store::open_in(
+            std::env::temp_dir().join(format!("blobi-feeds-{}", uuid::Uuid::new_v4())),
+        ));
         register(&mut r, Arc::new(H), store);
         let c = || blobi_core::Caller { window: "t".into() };
-        assert_eq!(r.dispatch("events:get", c(), vec![json!("http://x.com/a")]).await.unwrap(), Value::Null);
-        assert_eq!(r.dispatch("crypto:get", c(), vec![json!(["BAD ID"]), json!("usd")]).await.unwrap(), Value::Null);
-        assert_eq!(r.dispatch("crypto:get", c(), vec![json!(["bitcoin"]), json!("dollars")]).await.unwrap(), Value::Null);
-        assert_eq!(r.dispatch("air:get", c(), vec![json!("a"), json!(1)]).await.unwrap(), Value::Null);
+        assert_eq!(
+            r.dispatch("events:get", c(), vec![json!("http://x.com/a")])
+                .await
+                .unwrap(),
+            Value::Null
+        );
+        assert_eq!(
+            r.dispatch("crypto:get", c(), vec![json!(["BAD ID"]), json!("usd")])
+                .await
+                .unwrap(),
+            Value::Null
+        );
+        assert_eq!(
+            r.dispatch(
+                "crypto:get",
+                c(),
+                vec![json!(["bitcoin"]), json!("dollars")]
+            )
+            .await
+            .unwrap(),
+            Value::Null
+        );
+        assert_eq!(
+            r.dispatch("air:get", c(), vec![json!("a"), json!(1)])
+                .await
+                .unwrap(),
+            Value::Null
+        );
         // A link a feed never handed out is not opened.
-        assert_eq!(r.dispatch("news:open", c(), vec![json!("https://evil.example/")]).await.unwrap(), Value::Null);
+        assert_eq!(
+            r.dispatch("news:open", c(), vec![json!("https://evil.example/")])
+                .await
+                .unwrap(),
+            Value::Null
+        );
+    }
+
+    #[test]
+    fn caches_stay_small() {
+        let mut m: HashMap<String, (i64, u8)> = HashMap::new();
+        m.insert("first".into(), (0, 0));
+        (0..MAX_CACHED).for_each(|i| keep(&mut m, &i.to_string(), 1));
+        assert!(m.len() == MAX_CACHED && !m.contains_key("first"));
+
+        let mut q = VecDeque::new();
+        (0..=MAX_OFFERED).for_each(|i| offer(&mut q, &i.to_string()));
+        offer(&mut q, "5");
+        assert_eq!(
+            (
+                q.len(),
+                q.front().map(String::as_str),
+                q.back().map(String::as_str)
+            ),
+            (MAX_OFFERED, Some("1"), Some("5"))
+        );
+    }
+
+    #[test]
+    fn a_trailing_dot_does_not_hide_this_pc() {
+        for bad in [
+            "https://localhost./x",
+            "https://printer.local./x",
+            "https://2130706433/",
+            "https://0x7f.1/",
+        ] {
+            assert!(safe_url(&json!(bad)).is_none(), "{bad}");
+        }
     }
 }

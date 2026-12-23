@@ -24,11 +24,19 @@ pub trait PipeAgentResponder: Send + Sync {
 /// "handler not configured" branch.
 pub trait PipeHandlers: Send + Sync + 'static {
     /// Return `false` when not configured (the relay answers `{"status":"received"}`).
-    fn apply_agent_event(&self, _event: &Map<String, Value>, _responder: &Arc<dyn PipeAgentResponder>) -> bool {
+    fn apply_agent_event(
+        &self,
+        _event: &Map<String, Value>,
+        _responder: &Arc<dyn PipeAgentResponder>,
+    ) -> bool {
         false
     }
     /// `false` = not configured (the relay answers `{"continue":true,"permission":"allow"}`).
-    fn apply_cursor_event(&self, _event: &Map<String, Value>, _responder: &Arc<dyn PipeAgentResponder>) -> bool {
+    fn apply_cursor_event(
+        &self,
+        _event: &Map<String, Value>,
+        _responder: &Arc<dyn PipeAgentResponder>,
+    ) -> bool {
         false
     }
     /// `None` = not configured (counts as unresolved).
@@ -57,7 +65,10 @@ struct NoHandlers;
 impl PipeHandlers for NoHandlers {}
 
 fn active() -> Arc<dyn PipeHandlers> {
-    HANDLERS.lock().clone().unwrap_or_else(|| Arc::new(NoHandlers))
+    HANDLERS
+        .lock()
+        .clone()
+        .unwrap_or_else(|| Arc::new(NoHandlers))
 }
 
 fn line(v: Value) -> String {
@@ -98,15 +109,35 @@ pub fn handle_pipe_message(
             write(line(json!({ "success": true, "sessions": sessions })));
         }
         "approve" | "decision" => {
-            let session_id = match obj.get("session_id") {
+            let text = |k: &str| match obj.get(k) {
                 None | Some(Value::Null) => String::new(),
                 Some(Value::String(s)) => s.clone(),
                 Some(v) => v.to_string(),
             };
-            let decision = if obj.get("decision").and_then(Value::as_str) == Some("deny") { "deny" } else { "allow" };
+            let session_id = text("session_id");
+            // The request's own id, when given, goes before "whatever this session is showing".
+            let id = Some(text("request_id"))
+                .filter(|r| !r.is_empty())
+                .unwrap_or_else(|| session_id.clone());
+            // Approving takes saying so: "allow", or the action "approve" on its own.
+            let decision = match obj.get("decision").filter(|d| !d.is_null()) {
+                None if action == "approve" => Some("allow"),
+                Some(Value::String(s)) if s == "allow" => Some("allow"),
+                Some(Value::String(s)) if s == "deny" => Some("deny"),
+                _ => None,
+            };
             let input = obj.get("input").and_then(Value::as_object);
-            let resolved = handlers.resolve_pending_agent(&session_id, decision, input).unwrap_or(false);
-            write(line(json!({ "success": resolved, "sessionId": session_id, "decision": decision })));
+            let resolved = decision.is_some_and(|d| {
+                handlers
+                    .resolve_pending_agent(&id, d, input)
+                    .unwrap_or(false)
+            });
+            let mut reply =
+                json!({ "success": resolved, "sessionId": session_id, "decision": decision });
+            if decision.is_none() {
+                reply["error"] = json!("decision must be \"allow\" or \"deny\"");
+            }
+            write(line(reply));
         }
         "cursor_event" => {
             if !handlers.apply_cursor_event(obj, responder) {
@@ -120,21 +151,38 @@ pub fn handle_pipe_message(
                     responder.reply(json!({ "status": "received" }));
                 }
             } else {
-                write(line(json!({ "status": "acknowledged", "received": payload })));
+                write(line(
+                    json!({ "status": "acknowledged", "received": payload }),
+                ));
             }
         }
     }
 }
 
-/// Chunk-to-line buffer, same as the TS `buffer.split('\n')` loop.
+/// Chunk-to-line buffer. Bytes are only read as text once a line is whole, so a character split
+/// over two chunks stays intact.
 #[derive(Default)]
-pub struct LineBuffer(String);
+pub struct LineBuffer(Vec<u8>);
+
+/// A line longer than this is no message of ours; it is dropped rather than collected.
+const MAX_LINE: usize = 16 * 1024 * 1024;
+
 impl LineBuffer {
     pub fn push(&mut self, chunk: &[u8]) -> Vec<String> {
-        self.0.push_str(&String::from_utf8_lossy(chunk));
-        let mut parts: Vec<String> = self.0.split('\n').map(str::to_string).collect();
-        self.0 = parts.pop().unwrap_or_default();
-        parts.into_iter().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()
+        let mut lines = Vec::new();
+        let mut parts = chunk.split(|b| *b == b'\n');
+        // The first part ends the line kept from before; each later one starts a new line.
+        self.0.extend_from_slice(parts.next().unwrap_or_default());
+        for part in parts {
+            lines.push(String::from_utf8_lossy(&self.0).trim().to_string());
+            self.0.clear();
+            self.0.extend_from_slice(part);
+        }
+        if self.0.len() > MAX_LINE {
+            self.0 = Vec::new();
+        }
+        lines.retain(|l| !l.is_empty());
+        lines
     }
 }
 
@@ -147,13 +195,16 @@ pub fn handle_line(
 ) {
     match serde_json::from_str::<Value>(text) {
         Ok(payload) => handle_pipe_message(&payload, handlers, write, responder),
-        Err(e) => write(line(json!({ "error": "Invalid JSON", "message": e.to_string() }))),
+        Err(e) => write(line(
+            json!({ "error": "Invalid JSON", "message": e.to_string() }),
+        )),
     }
 }
 
 #[cfg(windows)]
 mod server {
     use super::*;
+    use std::time::Duration;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
     use tokio::sync::{mpsc, Notify};
@@ -226,14 +277,37 @@ mod server {
         }
     }
 
-    /// Accept loop on `name`. Runs until the task is aborted.
-    pub async fn run(name: String, handlers: Option<Arc<dyn PipeHandlers>>) -> std::io::Result<()> {
-        let mut server = ServerOptions::new().first_pipe_instance(true).create(&name)?;
+    /// Pause before trying again when the pipe cannot be made, e.g. while another copy has it.
+    const RETRY: Duration = Duration::from_secs(2);
+
+    /// Accept loop on `name`. Runs until the task is aborted: one client that hangs up at the wrong
+    /// moment, or one failure to make the next instance, must not end it.
+    pub async fn run(name: String, handlers: Option<Arc<dyn PipeHandlers>>) {
+        let mut first = true;
+        let mut waiting: Option<NamedPipeServer> = None;
         loop {
-            server.connect().await?;
-            let conn = server;
-            server = ServerOptions::new().create(&name)?;
-            tokio::spawn(serve_conn(conn, handlers.clone()));
+            let server = match waiting.take() {
+                Some(s) => s,
+                None => match ServerOptions::new()
+                    .first_pipe_instance(first)
+                    .create(&name)
+                {
+                    Ok(s) => s,
+                    Err(e) => {
+                        eprintln!("[NamedPipe] cannot create {name}, trying again: {e}");
+                        tokio::time::sleep(RETRY).await;
+                        continue;
+                    }
+                },
+            };
+            first = false;
+            if let Err(e) = server.connect().await {
+                eprintln!("[NamedPipe] a client was lost while connecting: {e}");
+                continue;
+            }
+            // The next instance exists before this one is served, so there is always one to find.
+            waiting = ServerOptions::new().create(&name).ok();
+            tokio::spawn(serve_conn(server, handlers.clone()));
         }
     }
 }
@@ -251,11 +325,7 @@ pub fn start_named_pipe_server(handlers: Option<Arc<dyn PipeHandlers>>) {
     if task.is_some() {
         return;
     }
-    *task = Some(tokio::spawn(async {
-        if let Err(e) = server::run(PIPE_PATH.to_string(), None).await {
-            eprintln!("[NamedPipe] Server error: {e}");
-        }
-    }));
+    *task = Some(tokio::spawn(server::run(PIPE_PATH.to_string(), None)));
 }
 
 #[cfg(not(windows))]
@@ -293,10 +363,19 @@ mod tests {
 
     struct H;
     impl PipeHandlers for H {
-        fn resolve_pending_agent(&self, id: &str, d: &str, _i: Option<&Map<String, Value>>) -> Option<bool> {
+        fn resolve_pending_agent(
+            &self,
+            id: &str,
+            d: &str,
+            _i: Option<&Map<String, Value>>,
+        ) -> Option<bool> {
             Some(id == "agent-42" && d == "allow")
         }
-        fn apply_agent_event(&self, e: &Map<String, Value>, r: &Arc<dyn PipeAgentResponder>) -> bool {
+        fn apply_agent_event(
+            &self,
+            e: &Map<String, Value>,
+            r: &Arc<dyn PipeAgentResponder>,
+        ) -> bool {
             assert_eq!(e["tool_name"], "Edit");
             r.reply(json!({"status": "ok"}));
             true
@@ -311,7 +390,10 @@ mod tests {
         let resp: Arc<dyn PipeAgentResponder> = rec.clone();
         let mut out = Vec::new();
         handle_pipe_message(&payload, h, &mut |s| out.push(s), &resp);
-        let direct = out.iter().map(|s| serde_json::from_str(s.trim()).unwrap()).collect();
+        let direct = out
+            .iter()
+            .map(|s| serde_json::from_str(s.trim()).unwrap())
+            .collect();
         let replies = rec.replies.lock().clone();
         (direct, replies)
     }
@@ -324,27 +406,121 @@ mod tests {
         assert_eq!(d[0]["version"], "1.0.6");
         assert_eq!(d[0]["pipe"], r"\\.\pipe\blobi");
         // `type` works too.
-        assert_eq!(run(&NoHandlers, json!({"type": "ping"})).0[0]["status"], "ok");
+        assert_eq!(
+            run(&NoHandlers, json!({"type": "ping"})).0[0]["status"],
+            "ok"
+        );
     }
 
     #[test]
     fn approve_routes_to_resolver() {
-        let (d, _) = run(&H, json!({"action": "approve", "session_id": "agent-42", "decision": "allow"}));
-        assert_eq!(d[0], json!({"success": true, "sessionId": "agent-42", "decision": "allow"}));
-        let (d, _) = run(&H, json!({"action": "decision", "session_id": "x", "decision": "weird"}));
-        assert_eq!(d[0], json!({"success": false, "sessionId": "x", "decision": "allow"}));
-        let (d, _) = run(&NoHandlers, json!({"action": "approve", "decision": "deny"}));
-        assert_eq!(d[0], json!({"success": false, "sessionId": "", "decision": "deny"}));
+        let (d, _) = run(
+            &H,
+            json!({"action": "approve", "session_id": "agent-42", "decision": "allow"}),
+        );
+        assert_eq!(
+            d[0],
+            json!({"success": true, "sessionId": "agent-42", "decision": "allow"})
+        );
+        let (d, _) = run(&H, json!({"action": "approve", "session_id": "agent-42"}));
+        assert_eq!(
+            d[0],
+            json!({"success": true, "sessionId": "agent-42", "decision": "allow"})
+        );
+        // The request's own id counts, not the session it came from.
+        let (d, _) = run(
+            &H,
+            json!({"action": "approve", "session_id": "agent-42", "request_id": "agent-42:1-1"}),
+        );
+        assert_eq!(d[0]["success"], false);
+        let (d, _) = run(
+            &H,
+            json!({"action": "approve", "session_id": "x", "request_id": "agent-42"}),
+        );
+        assert_eq!(d[0]["success"], true);
+        let (d, _) = run(
+            &NoHandlers,
+            json!({"action": "approve", "decision": "deny"}),
+        );
+        assert_eq!(
+            d[0],
+            json!({"success": false, "sessionId": "", "decision": "deny"})
+        );
+    }
+
+    #[test]
+    fn only_a_clear_decision_approves() {
+        for bad in [
+            json!("weird"),
+            json!("Deny"),
+            json!(""),
+            json!(true),
+            json!({}),
+            json!(0),
+        ] {
+            for action in ["approve", "decision"] {
+                let (d, _) = run(
+                    &H,
+                    json!({"action": action, "session_id": "agent-42", "decision": bad}),
+                );
+                assert!(
+                    d[0]["success"] == false
+                        && d[0]["decision"].is_null()
+                        && d[0]["error"].is_string(),
+                    "{action} {bad}"
+                );
+            }
+        }
+        let (d, _) = run(&H, json!({"action": "decision", "session_id": "agent-42"}));
+        assert_eq!(d[0]["success"], false);
+    }
+
+    #[test]
+    fn a_character_split_over_two_chunks_survives() {
+        let mut b = LineBuffer::default();
+        let text = "{\"a\":\"é😀\"}\n".as_bytes();
+        let got: Vec<String> = text.chunks(1).flat_map(|c| b.push(c)).collect();
+        assert_eq!(got, ["{\"a\":\"é😀\"}"]);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn the_server_outlives_a_pipe_it_cannot_create() {
+        use tokio::net::windows::named_pipe::{ClientOptions, ServerOptions};
+        let name = format!(r"\\.\pipe\blobi-test-busy-{}", std::process::id());
+        let other = ServerOptions::new()
+            .first_pipe_instance(true)
+            .create(&name)
+            .unwrap();
+        let task = tokio::spawn(server::run(name.clone(), None));
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        assert!(!task.is_finished());
+        drop(other);
+        let start = std::time::Instant::now();
+        while ClientOptions::new().open(&name).is_err() {
+            assert!(start.elapsed().as_secs() < 10, "never came back");
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        // That client left without a word; the next one is still served.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        assert!(ClientOptions::new().open(&name).is_ok());
+        task.abort();
     }
 
     #[test]
     fn agent_event_routes_and_defaults() {
-        let (_, r) = run(&H, json!({"hook_event_name": "PreToolUse", "session_id": "s-99", "tool_name": "Edit"}));
+        let (_, r) = run(
+            &H,
+            json!({"hook_event_name": "PreToolUse", "session_id": "s-99", "tool_name": "Edit"}),
+        );
         assert_eq!(r[0]["status"], "ok");
         let (_, r) = run(&NoHandlers, json!({"session_id": "s"}));
         assert_eq!(r[0], json!({"status": "received"}));
         let (d, _) = run(&NoHandlers, json!({"foo": 1}));
-        assert_eq!(d[0], json!({"status": "acknowledged", "received": {"foo": 1}}));
+        assert_eq!(
+            d[0],
+            json!({"status": "acknowledged", "received": {"foo": 1}})
+        );
     }
 
     #[test]
@@ -361,7 +537,10 @@ mod tests {
     fn line_buffer_and_invalid_json() {
         let mut b = LineBuffer::default();
         assert!(b.push(b"{\"a\":").is_empty());
-        assert_eq!(b.push(b"1}\n\n  {\"b\":2} \r\npart"), vec!["{\"a\":1}", "{\"b\":2}"]);
+        assert_eq!(
+            b.push(b"1}\n\n  {\"b\":2} \r\npart"),
+            vec!["{\"a\":1}", "{\"b\":2}"]
+        );
         assert_eq!(b.push(b"\n"), vec!["part"]);
         let rec = Arc::new(Rec::default());
         let resp: Arc<dyn PipeAgentResponder> = rec;
@@ -370,6 +549,37 @@ mod tests {
         let v: Value = serde_json::from_str(out[0].trim()).unwrap();
         assert_eq!(v["error"], "Invalid JSON");
         assert!(v["message"].is_string());
+    }
+
+    /// The way `blobi-hook` does it: the pipe opened as a plain file.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_plain_file_handle_gets_its_reply() {
+        use std::io::{BufRead, Write};
+        let name = format!(r"\\.\pipe\blobi-test-file-{}", std::process::id());
+        let task = tokio::spawn(server::run(name.clone(), None));
+        let reply = tokio::task::spawn_blocking(move || {
+            let mut f = loop {
+                match std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(&name)
+                {
+                    Ok(f) => break f,
+                    Err(_) => std::thread::sleep(std::time::Duration::from_millis(20)),
+                }
+            };
+            f.write_all(b"{\"action\":\"ping\"}\n").unwrap();
+            let mut l = String::new();
+            std::io::BufReader::new(f).read_line(&mut l).unwrap();
+            l
+        });
+        let reply = tokio::time::timeout(std::time::Duration::from_secs(10), reply)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(reply.contains("blobi-pipe"));
+        task.abort();
     }
 
     #[cfg(windows)]
@@ -385,7 +595,12 @@ mod tests {
                 Err(_) => tokio::time::sleep(std::time::Duration::from_millis(20)).await,
             }
         };
-        client.write_all(b"{\"action\":\"ping\"}\nnot json\n{\"session_id\":\"s\",\"tool_name\":\"Edit\"}\n").await.unwrap();
+        client
+            .write_all(
+                b"{\"action\":\"ping\"}\nnot json\n{\"session_id\":\"s\",\"tool_name\":\"Edit\"}\n",
+            )
+            .await
+            .unwrap();
         let mut r = BufReader::new(client);
         let mut got = Vec::new();
         for _ in 0..3 {

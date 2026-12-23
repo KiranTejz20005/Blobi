@@ -1,0 +1,348 @@
+{
+ "name": "widget-batteries-oddM",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Batteries",
+   "lines": [
+    [
+     15,
+     13,
+     56.33,
+     17
+    ]
+   ],
+   "color": "rgb(52, 199, 89)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 44 44\" width=\"44\" height=\"44\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.4\"></circle><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4.4\" stroke-linecap=\"round\" stroke-dasharray=\"124.40706908215581\" stroke-dashoffset=\"105.74600871983245\"></circle></svg>",
+   "box": [
+    56,
+    34.5,
+    44,
+    44
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-zap text-ios-green\" aria-hidden=\"true\"><path d=\"M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z\"></path></svg>",
+   "box": [
+    70.5,
+    49,
+    15,
+    15
+   ],
+   "color": "rgb(52, 199, 89)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    64.69,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "1",
+   "lines": [
+    [
+     64.69,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    72.72,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "5",
+   "lines": [
+    [
+     72.72,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    80.75,
+    84.5,
+    10.55,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     80.75,
+     82.5,
+     10.55,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Charging",
+   "lines": [
+    [
+     54.45,
+     101.5,
+     47.09,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 44 44\" width=\"44\" height=\"44\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.4\"></circle><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"var(--color-ios-red)\" stroke-width=\"4.4\" stroke-linecap=\"round\" stroke-dasharray=\"124.40706908215581\" stroke-dashoffset=\"109.47822079229712\"></circle></svg>",
+   "box": [
+    182,
+    34.5,
+    44,
+    44
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-bluetooth text-white\" aria-hidden=\"true\"><path d=\"m7 7 10 10-5 5V2l5 5L7 17\"></path></svg>",
+   "box": [
+    196.5,
+    49,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    190.69,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "1",
+   "lines": [
+    [
+     190.69,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    198.72,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "2",
+   "lines": [
+    [
+     198.72,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    206.75,
+    84.5,
+    10.55,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     206.75,
+     82.5,
+     10.55,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "WH-1000XM4",
+   "lines": [
+    [
+     175,
+     101.5,
+     73.61,
+     14
+    ],
+    [
+     175,
+     101.5,
+     50.11,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

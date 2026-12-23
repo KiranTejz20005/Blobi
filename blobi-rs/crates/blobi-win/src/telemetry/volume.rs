@@ -33,7 +33,8 @@ enum Cmd {
 fn run(cmd: Cmd) -> Option<(f64, bool)> {
     super::win::com_mta();
     unsafe {
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
         let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
         let vol: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None).ok()?;
         let ctx = GUID::zeroed();
@@ -49,7 +50,10 @@ fn run(cmd: Cmd) -> Option<(f64, bool)> {
 }
 
 async fn ask(cmd: Cmd) -> Value {
-    let r = tokio::task::spawn_blocking(move || run(cmd)).await.ok().flatten();
+    let r = tokio::task::spawn_blocking(move || run(cmd))
+        .await
+        .ok()
+        .flatten();
     match r {
         Some((level, muted)) => json!({ "level": level, "muted": muted }),
         None => Value::Null,

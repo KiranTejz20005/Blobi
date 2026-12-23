@@ -1,0 +1,278 @@
+{
+ "name": "widget-news-busyL",
+ "width": 282,
+ "height": 282,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    282
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "BBC World",
+   "lines": [
+    [
+     15,
+     13,
+     66.25,
+     17
+    ]
+   ],
+   "color": "rgb(255, 55, 95)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "Harbour bridge reopens after repairs",
+   "lines": [
+    [
+     15,
+     40.19,
+     209.59,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 500,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "37m",
+   "lines": [
+    [
+     15,
+     56.38,
+     23.34,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "New survey maps the deep sea floor, and what lives on it surprises even those who have looked for it all their lives",
+   "lines": [
+    [
+     15,
+     79.52,
+     235.77,
+     17
+    ],
+    [
+     15,
+     96.7,
+     235.56,
+     17
+    ],
+    [
+     15,
+     113.89,
+     174.73,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 500,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "1h",
+   "lines": [
+    [
+     15,
+     130.08,
+     13.33,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Small towns bring back night trains",
+   "lines": [
+    [
+     15,
+     153.22,
+     203.52,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 500,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "2h",
+   "lines": [
+    [
+     15,
+     169.41,
+     13.33,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Museum finds a lost sketchbook",
+   "lines": [
+    [
+     15,
+     192.53,
+     186.95,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 500,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "2h",
+   "lines": [
+    [
+     15,
+     208.72,
+     13.33,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Rain expected through the weekend",
+   "lines": [
+    [
+     15,
+     231.86,
+     207.61,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 500,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "3h",
+   "lines": [
+    [
+     15,
+     248.05,
+     13.33,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

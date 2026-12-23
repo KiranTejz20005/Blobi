@@ -182,11 +182,24 @@ pub fn extname(p: &str) -> String {
 pub fn get_safe_file_path(dir: &Path, base_name: &str) -> PathBuf {
     let clean: String = basename(base_name)
         .chars()
-        .map(|c| if matches!(c, '/' | '\\' | '?' | '%' | '*' | ':' | '|' | '"' | '<' | '>') { '_' } else { c })
+        .map(|c| {
+            if matches!(
+                c,
+                '/' | '\\' | '?' | '%' | '*' | ':' | '|' | '"' | '<' | '>'
+            ) {
+                '_'
+            } else {
+                c
+            }
+        })
         .collect();
     let ext = extname(&clean);
     let stem_full = clean.strip_suffix(ext.as_str()).unwrap_or(&clean);
-    let stem = if stem_full.is_empty() { "file" } else { stem_full };
+    let stem = if stem_full.is_empty() {
+        "file"
+    } else {
+        stem_full
+    };
     let mut target = dir.join(&clean);
     let mut count = 1;
     while target.exists() {
@@ -200,7 +213,13 @@ pub fn get_safe_file_path(dir: &Path, base_name: &str) -> PathBuf {
 pub fn clean_segment(segment: &str) -> String {
     let s: String = segment
         .chars()
-        .map(|c| if matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') || (c as u32) < 0x20 { '_' } else { c })
+        .map(|c| {
+            if matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*') || (c as u32) < 0x20 {
+                '_'
+            } else {
+                c
+            }
+        })
         .collect();
     s.trim().to_string()
 }
@@ -229,7 +248,8 @@ pub fn resolve_inside_folder(root: &Path, rel: &str) -> Option<PathBuf> {
 /// `data:image/png;base64,...` QR for `text`, `margin: 1`, ~`width` px, black on white.
 pub fn qr_data_url(text: &str, width: u32) -> Result<String, String> {
     use qrcode::{Color, EcLevel, QrCode};
-    let code = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::M).map_err(|e| e.to_string())?;
+    let code = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::M)
+        .map_err(|e| e.to_string())?;
     let n = code.width() as u32;
     let margin = 1u32;
     let scale = (width / (n + margin * 2)).max(1);
@@ -241,7 +261,11 @@ pub fn qr_data_url(text: &str, width: u32) -> Result<String, String> {
             if colors[(y * n + x) as usize] == Color::Dark {
                 for dy in 0..scale {
                     for dx in 0..scale {
-                        img.put_pixel((x + margin) * scale + dx, (y + margin) * scale + dy, image::Luma([0u8]));
+                        img.put_pixel(
+                            (x + margin) * scale + dx,
+                            (y + margin) * scale + dy,
+                            image::Luma([0u8]),
+                        );
                     }
                 }
             }
@@ -254,7 +278,10 @@ pub fn qr_data_url(text: &str, width: u32) -> Result<String, String> {
             .write_image(img.as_raw(), size, size, image::ExtendedColorType::L8)
             .map_err(|e| e.to_string())?;
     }
-    Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)))
+    Ok(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png)
+    ))
 }
 
 /// 16 random bytes, hex encoded (`crypto.randomBytes(16).toString('hex')`).

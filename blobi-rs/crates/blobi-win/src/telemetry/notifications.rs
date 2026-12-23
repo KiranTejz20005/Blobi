@@ -30,7 +30,14 @@ pub struct History {
 
 impl History {
     /// Adds a toast; `None` when it is empty or a duplicate inside the window.
-    pub fn push(&mut self, app: &str, title: &str, body: &str, now: u64, id: String) -> Option<StoredNotification> {
+    pub fn push(
+        &mut self,
+        app: &str,
+        title: &str,
+        body: &str,
+        now: u64,
+        id: String,
+    ) -> Option<StoredNotification> {
         let title = title.trim();
         let body = body.trim();
         if title.is_empty() && body.is_empty() {
@@ -43,7 +50,8 @@ impl History {
             }
         }
         // The TS map grows forever; entries older than the window can never matter.
-        self.recent.retain(|_, t| now.saturating_sub(*t) < DEDUPE_MS);
+        self.recent
+            .retain(|_, t| now.saturating_sub(*t) < DEDUPE_MS);
         self.recent.insert(key, now);
         let shown = if !title.is_empty() {
             title.to_string()
@@ -52,7 +60,13 @@ impl History {
         } else {
             "Notification".to_string()
         };
-        let item = StoredNotification { id, app: app.to_string(), title: shown, body: body.to_string(), at: now };
+        let item = StoredNotification {
+            id,
+            app: app.to_string(),
+            title: shown,
+            body: body.to_string(),
+            at: now,
+        };
         self.items.insert(0, item.clone());
         self.items.truncate(MAX);
         Some(item)
@@ -104,7 +118,11 @@ fn random_suffix() -> String {
 /// Called by the activity service for every toast Windows reports.
 pub fn push_notification(app: &str, title: &str, body: &str) -> Option<StoredNotification> {
     let now = now_ms();
-    let item = history().lock().unwrap().push(app, title, body, now, format!("{now}-{}", random_suffix()));
+    let item =
+        history()
+            .lock()
+            .unwrap()
+            .push(app, title, body, now, format!("{now}-{}", random_suffix()));
     if item.is_some() {
         broadcast();
     }
@@ -113,7 +131,9 @@ pub fn push_notification(app: &str, title: &str, body: &str) -> Option<StoredNot
 
 pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
     let _ = HOST.set(host);
-    r.handle_sync("notifications:list", |_c, _a| Ok(serde_json::to_value(history().lock().unwrap().list()).unwrap_or(Value::Null)));
+    r.handle_sync("notifications:list", |_c, _a| {
+        Ok(serde_json::to_value(history().lock().unwrap().list()).unwrap_or(Value::Null))
+    });
     r.handle_sync("notifications:dismiss", |_c, a| {
         if let Some(Value::String(id)) = a.first() {
             let changed = history().lock().unwrap().dismiss(id);
@@ -155,7 +175,10 @@ mod tests {
     fn title_falls_back_and_newest_first_capped_at_40() {
         let mut h = History::default();
         assert_eq!(push(&mut h, "Mail", "", "body", 1).unwrap().title, "Mail");
-        assert_eq!(push(&mut h, "", "", "body2", 2).unwrap().title, "Notification");
+        assert_eq!(
+            push(&mut h, "", "", "body2", 2).unwrap().title,
+            "Notification"
+        );
         for i in 0..50u64 {
             push(&mut h, "A", &format!("t{i}"), "", 100 + i);
         }

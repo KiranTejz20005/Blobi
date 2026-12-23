@@ -23,7 +23,10 @@ pub fn media_key_code(key: &str) -> Option<u16> {
 
 /// `/^[\w.!-]+$/` (ASCII `\w`).
 pub fn valid_source_app_id(id: &str) -> bool {
-    !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '!' | '-'))
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '!' | '-'))
 }
 
 /// Tap a key: down then up, like `keybd_event(vk,0,0)` / `(vk,0,KEYEUP)`.
@@ -33,7 +36,13 @@ pub fn press_key(vk: u16) {
     let input = |flags: KEYBD_EVENT_FLAGS| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(vk), wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 },
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vk),
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
         },
     };
     let inputs = [input(KEYBD_EVENT_FLAGS(0)), input(KEYEVENTF_KEYUP)];
@@ -52,7 +61,8 @@ fn raise_exe(name: &str) {
     use windows::core::{BOOL, PWSTR};
     use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM};
     use windows::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -62,19 +72,27 @@ fn raise_exe(name: &str) {
     }
     unsafe extern "system" fn each(hwnd: HWND, lparam: LPARAM) -> BOOL {
         let ctx = &mut *(lparam.0 as *mut Ctx);
-        if !IsWindowVisible(hwnd).as_bool() || GetWindow(hwnd, GW_OWNER).is_ok_and(|w| !w.is_invalid()) {
+        if !IsWindowVisible(hwnd).as_bool()
+            || GetWindow(hwnd, GW_OWNER).is_ok_and(|w| !w.is_invalid())
+        {
             return BOOL(1);
         }
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return BOOL(1) };
+        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+            return BOOL(1);
+        };
         let mut buf = [0u16; 520];
         let mut len = buf.len() as u32;
-        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let ok =
+            QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len)
+                .is_ok();
         let _ = CloseHandle(h);
         if ok {
             let path = String::from_utf16_lossy(&buf[..len as usize]);
-            let stem = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_lowercase());
+            let stem = std::path::Path::new(&path)
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_lowercase());
             if stem.as_deref() == Some(ctx.name.as_str()) {
                 ctx.found = Some(hwnd);
                 return BOOL(0);
@@ -82,7 +100,10 @@ fn raise_exe(name: &str) {
         }
         BOOL(1)
     }
-    let mut ctx = Ctx { name: name.to_lowercase(), found: None };
+    let mut ctx = Ctx {
+        name: name.to_lowercase(),
+        found: None,
+    };
     unsafe {
         let _ = EnumWindows(Some(each), LPARAM(&mut ctx as *mut Ctx as isize));
         if let Some(h) = ctx.found {
@@ -110,14 +131,20 @@ fn open_aumid(_id: &str) {}
 
 pub fn register(r: &mut Router) {
     r.handle_sync("media:key", |_c, args| {
-        if let Some(code) = args.first().and_then(Value::as_str).and_then(media_key_code) {
+        if let Some(code) = args
+            .first()
+            .and_then(Value::as_str)
+            .and_then(media_key_code)
+        {
             press_key(code);
         }
         Ok(Value::Null)
     });
 
     r.handle("media:focus", |_c, args| async move {
-        let Some(id) = args.first().and_then(Value::as_str).map(str::to_string) else { return Ok(Value::Null) };
+        let Some(id) = args.first().and_then(Value::as_str).map(str::to_string) else {
+            return Ok(Value::Null);
+        };
         if !valid_source_app_id(&id) {
             return Ok(Value::Null);
         }
@@ -154,7 +181,9 @@ mod tests {
     #[test]
     fn aumid_validation() {
         assert!(valid_source_app_id("Spotify.exe"));
-        assert!(valid_source_app_id("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"));
+        assert!(valid_source_app_id(
+            "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"
+        ));
         assert!(!valid_source_app_id(""));
         assert!(!valid_source_app_id("a b"));
         assert!(!valid_source_app_id(r"a\b"));

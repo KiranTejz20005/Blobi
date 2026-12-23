@@ -29,7 +29,8 @@ fn mk(status: u16, content_type: Option<&str>, body: impl Into<Body>) -> Respons
     let mut r = Response::new(body.into());
     *r.status_mut() = StatusCode::from_u16(status).unwrap();
     if let Some(ct) = content_type {
-        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_str(ct).unwrap());
+        r.headers_mut()
+            .insert(header::CONTENT_TYPE, HeaderValue::from_str(ct).unwrap());
     }
     r
 }
@@ -41,7 +42,10 @@ fn json_resp(status: u16, v: Value) -> Response {
 fn with_cors(mut r: Response) -> Response {
     let h = r.headers_mut();
     h.insert("access-control-allow-origin", HeaderValue::from_static("*"));
-    h.insert("access-control-allow-methods", HeaderValue::from_static("GET, POST, OPTIONS, PUT, DELETE"));
+    h.insert(
+        "access-control-allow-methods",
+        HeaderValue::from_static("GET, POST, OPTIONS, PUT, DELETE"),
+    );
     h.insert(
         "access-control-allow-headers",
         HeaderValue::from_static("Content-Type, Authorization, x-notch-token, Range"),
@@ -64,9 +68,10 @@ async fn handle(State(svc): State<Arc<PhoneService>>, req: Request<Body>) -> Res
 async fn route(svc: Arc<PhoneService>, req: Request<Body>) -> Response {
     let method = req.method().clone();
     let path = req.uri().path().to_string();
-    let query: HashMap<String, String> = url::form_urlencoded::parse(req.uri().query().unwrap_or("").as_bytes())
-        .into_owned()
-        .collect();
+    let query: HashMap<String, String> =
+        url::form_urlencoded::parse(req.uri().query().unwrap_or("").as_bytes())
+            .into_owned()
+            .collect();
     let headers = req.headers().clone();
 
     if method == Method::OPTIONS {
@@ -76,13 +81,28 @@ async fn route(svc: Arc<PhoneService>, req: Request<Body>) -> Response {
     let token = svc.token();
 
     match path.as_str() {
-        "/sw.js" => return mk(200, Some("application/javascript; charset=utf-8"), assets::SERVICE_WORKER_JS),
-        "/manifest.json" => {
-            return mk(200, Some("application/manifest+json; charset=utf-8"), assets::render_manifest(&token))
+        "/sw.js" => {
+            return mk(
+                200,
+                Some("application/javascript; charset=utf-8"),
+                assets::SERVICE_WORKER_JS,
+            )
         }
         "/icon.svg" => return mk(200, Some("image/svg+xml"), assets::ICON_SVG),
-        "/icon-192.png" => return mk(200, Some("image/png"), Bytes::from_static(assets::ICON_192_PNG)),
-        "/icon-512.png" => return mk(200, Some("image/png"), Bytes::from_static(assets::ICON_512_PNG)),
+        "/icon-192.png" => {
+            return mk(
+                200,
+                Some("image/png"),
+                Bytes::from_static(assets::ICON_192_PNG),
+            )
+        }
+        "/icon-512.png" => {
+            return mk(
+                200,
+                Some("image/png"),
+                Bytes::from_static(assets::ICON_512_PNG),
+            )
+        }
         _ => {}
     }
 
@@ -92,20 +112,53 @@ async fn route(svc: Arc<PhoneService>, req: Request<Body>) -> Response {
         .get("token")
         .filter(|s| !s.is_empty())
         .cloned()
-        .or_else(|| cookies.get("notch_remote_token").filter(|s| !s.is_empty()).cloned())
-        .or_else(|| headers.get("x-notch-token").and_then(|v| v.to_str().ok()).map(str::to_string));
-    if effective.as_deref() != Some(token.as_str()) {
-        return mk(401, Some("text/html; charset=utf-8"), assets::PAIRING_REQUIRED_HTML);
+        .or_else(|| {
+            cookies
+                .get("notch_remote_token")
+                .filter(|s| !s.is_empty())
+                .cloned()
+        })
+        .or_else(|| {
+            headers
+                .get("x-notch-token")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string)
+        });
+    let paired = effective.as_deref() == Some(token.as_str());
+
+    // Anyone may read the manifest, as browsers fetch it without credentials; only a paired phone
+    // gets the token in it. The page links to it with its token, so installing works as before.
+    if path == "/manifest.json" {
+        return mk(
+            200,
+            Some("application/manifest+json; charset=utf-8"),
+            assets::render_manifest(paired.then_some(token.as_str())),
+        );
+    }
+
+    if !paired {
+        return mk(
+            401,
+            Some("text/html; charset=utf-8"),
+            assets::PAIRING_REQUIRED_HTML,
+        );
     }
 
     if path == "/" {
-        let https = headers.get("x-forwarded-proto").and_then(|v| v.to_str().ok()) == Some("https");
+        let https = headers
+            .get("x-forwarded-proto")
+            .and_then(|v| v.to_str().ok())
+            == Some("https");
         let cookie = if https {
             format!("notch_remote_token={token}; Path=/; Max-Age=31536000; SameSite=None; Secure")
         } else {
             format!("notch_remote_token={token}; Path=/; Max-Age=31536000; SameSite=Lax")
         };
-        let mut r = mk(200, Some("text/html; charset=utf-8"), assets::render_mobile_app(&token));
+        let mut r = mk(
+            200,
+            Some("text/html; charset=utf-8"),
+            assets::render_mobile_app(&token),
+        );
         r.headers_mut().insert(header::SET_COOKIE, hv(&cookie));
         return r;
     }
@@ -123,26 +176,45 @@ async fn route(svc: Arc<PhoneService>, req: Request<Body>) -> Response {
     }
 
     if path == "/api/decision" && method == Method::POST {
-        let Some(data) = read_json_body(req).await else { return mk(400, None, Body::empty()) };
-        let session_id = data.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string();
-        let decision = data.get("decision").and_then(Value::as_str).unwrap_or("").to_string();
+        let Some(data) = read_json_body(req).await else {
+            return mk(400, None, Body::empty());
+        };
+        let decision = data
+            .get("decision")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let answers = data.get("answers").filter(|v| !v.is_null()).cloned();
-        let resolved = svc.backend().resolve_pending_agent(&session_id, &decision, answers);
+        let resolved = svc
+            .backend()
+            .resolve_pending_agent(&decided_on(&data), &decision, answers);
         svc.broadcast_agents_to_phones();
         return json_resp(200, json!({ "success": resolved }));
     }
 
     if path == "/api/message" && method == Method::POST {
-        let Some(data) = read_json_body(req).await else { return mk(400, None, Body::empty()) };
-        let session_id = data.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string();
+        let Some(data) = read_json_body(req).await else {
+            return mk(400, None, Body::empty());
+        };
+        let session_id = data
+            .get("sessionId")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         let text = data.get("text").and_then(Value::as_str).unwrap_or("");
         let mut handled = false;
         if !text.is_empty() {
             handled = svc.backend().send_agent_message(&session_id, text).await;
         } else if truthy(data.get("decision")) {
-            let decision = data.get("decision").and_then(Value::as_str).unwrap_or("").to_string();
+            let decision = data
+                .get("decision")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             let input = data.get("input").filter(|v| !v.is_null()).cloned();
-            handled = svc.backend().resolve_pending_agent(&session_id, &decision, input);
+            handled = svc
+                .backend()
+                .resolve_pending_agent(&decided_on(&data), &decision, input);
         }
         svc.broadcast_agents_to_phones();
         return json_resp(200, json!({ "success": handled }));
@@ -171,7 +243,10 @@ async fn route(svc: Arc<PhoneService>, req: Request<Body>) -> Response {
         };
         svc.add_transfer(item.clone());
         svc.broadcast_transfer(&item);
-        return json_resp(200, json!({ "success": true, "file": item, "files": session.files }));
+        return json_resp(
+            200,
+            json!({ "success": true, "file": item, "files": session.files }),
+        );
     }
 
     if let Some(rest) = path.strip_prefix("/api/files/") {
@@ -186,6 +261,20 @@ async fn route(svc: Arc<PhoneService>, req: Request<Body>) -> Response {
     mk(404, None, Body::empty())
 }
 
+/// The request a decision is for: its own id when the page sent it, so a decision made on one
+/// request cannot reach another that took its place on screen. An older page only names the session.
+fn decided_on(data: &Value) -> String {
+    let field = |k: &str| {
+        data.get(k)
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+    };
+    field("requestId")
+        .or_else(|| field("sessionId"))
+        .unwrap_or("")
+        .to_string()
+}
+
 fn truthy(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => false,
@@ -198,7 +287,9 @@ fn truthy(v: Option<&Value>) -> bool {
 
 /// `JSON.parse(body)` where `null` (property access would throw) counts as a failure.
 async fn read_json_body(req: Request<Body>) -> Option<Value> {
-    let bytes = axum::body::to_bytes(req.into_body(), 16 * 1024 * 1024).await.ok()?;
+    let bytes = axum::body::to_bytes(req.into_body(), 16 * 1024 * 1024)
+        .await
+        .ok()?;
     match serde_json::from_slice::<Value>(&bytes).ok()? {
         Value::Null => None,
         v => Some(v),
@@ -211,7 +302,12 @@ struct ClientGuard {
 }
 impl Drop for ClientGuard {
     fn drop(&mut self) {
-        self.svc.state.lock().unwrap().clients.retain(|(i, _)| *i != self.id);
+        self.svc
+            .state
+            .lock()
+            .unwrap()
+            .clients
+            .retain(|(i, _)| *i != self.id);
     }
 }
 
@@ -237,7 +333,10 @@ fn sse(svc: Arc<PhoneService>) -> Response {
     pending.push_back(format!("data: {}\n\n", snapshot));
     let st = SseState {
         rx,
-        interval: tokio::time::interval_at(tokio::time::Instant::now() + Duration::from_secs(15), Duration::from_secs(15)),
+        interval: tokio::time::interval_at(
+            tokio::time::Instant::now() + Duration::from_secs(15),
+            Duration::from_secs(15),
+        ),
         pending,
         _guard: ClientGuard { svc, id },
     };
@@ -252,8 +351,14 @@ fn sse(svc: Arc<PhoneService>) -> Response {
     });
     let mut r = Response::new(Body::from_stream(body));
     let h = r.headers_mut();
-    h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/event-stream; charset=utf-8"));
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache, no-transform"));
+    h.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/event-stream; charset=utf-8"),
+    );
+    h.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-cache, no-transform"),
+    );
     h.insert(header::CONNECTION, HeaderValue::from_static("keep-alive"));
     h.insert("x-accel-buffering", HeaderValue::from_static("no"));
     r
@@ -272,25 +377,58 @@ impl Drop for PartialFile {
     }
 }
 
-async fn upload(svc: Arc<PhoneService>, query: HashMap<String, String>, req: Request<Body>) -> Response {
-    let raw_name = query.get("name").filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| format!("file_{}", now_ms()));
-    let size = query.get("size").and_then(|s| parse_int(s)).unwrap_or(0).max(0) as u64;
-    let mime = query.get("type").filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| util::get_mime_type(&raw_name));
-    let sender = query.get("sender").filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| "mobile".into());
-    let too_large = || json_resp(413, json!({ "error": "File exceeds the 10 GB transfer limit" }));
+async fn upload(
+    svc: Arc<PhoneService>,
+    query: HashMap<String, String>,
+    req: Request<Body>,
+) -> Response {
+    let raw_name = query
+        .get("name")
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .unwrap_or_else(|| format!("file_{}", now_ms()));
+    let size = query
+        .get("size")
+        .and_then(|s| parse_int(s))
+        .unwrap_or(0)
+        .max(0) as u64;
+    let mime = query
+        .get("type")
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .unwrap_or_else(|| util::get_mime_type(&raw_name));
+    let sender = query
+        .get("sender")
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .unwrap_or_else(|| "mobile".into());
+    let too_large = || {
+        json_resp(
+            413,
+            json!({ "error": "File exceeds the 10 GB transfer limit" }),
+        )
+    };
 
     if size > MAX_TRANSFER_BYTES {
         return too_large();
     }
 
     let session_id = query.get("session").filter(|s| !s.is_empty()).cloned();
-    let folder_name = query.get("folder").filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| "Folder".into());
-    let rel_path = query.get("rel").filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| raw_name.clone());
+    let folder_name = query
+        .get("folder")
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .unwrap_or_else(|| "Folder".into());
+    let rel_path = query
+        .get("rel")
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .unwrap_or_else(|| raw_name.clone());
 
     let target: PathBuf;
     if let Some(sid) = &session_id {
         let (dir, bytes) = svc.folder_session_dir(sid, &folder_name);
-        if bytes + size > MAX_TRANSFER_BYTES {
+        if bytes.saturating_add(size) > MAX_TRANSFER_BYTES {
             return too_large();
         }
         let Some(resolved) = util::resolve_inside_folder(&dir, &rel_path) else {
@@ -308,7 +446,10 @@ async fn upload(svc: Arc<PhoneService>, query: HashMap<String, String>, req: Req
         Ok(f) => f,
         Err(e) => return json_resp(500, json!({ "error": e.to_string() })),
     };
-    let mut guard = PartialFile { path: target.clone(), armed: true };
+    let mut guard = PartialFile {
+        path: target.clone(),
+        armed: true,
+    };
     let mut out = tokio::io::BufWriter::new(file);
     let mut body = req.into_body().into_data_stream();
     let mut received: u64 = 0;
@@ -358,14 +499,29 @@ async fn upload(svc: Arc<PhoneService>, query: HashMap<String, String>, req: Req
     json_resp(200, json!({ "success": true, "file": item }))
 }
 
-async fn serve_file(svc: Arc<PhoneService>, id: &str, query: &HashMap<String, String>, headers: &HeaderMap) -> Response {
+async fn serve_file(
+    svc: Arc<PhoneService>,
+    id: &str,
+    query: &HashMap<String, String>,
+    headers: &HeaderMap,
+) -> Response {
     let transfer = svc.get_transfers().into_iter().find(|t| t.id == id);
     let not_found = || mk(404, Some("text/plain"), "File Not Found");
-    let Some(transfer) = transfer else { return not_found() };
-    let Some(fp) = transfer.file_path.clone() else { return not_found() };
+    let Some(transfer) = transfer else {
+        return not_found();
+    };
+    let Some(fp) = transfer.file_path.clone() else {
+        return not_found();
+    };
     let path = PathBuf::from(&fp);
-    let Ok(meta) = tokio::fs::metadata(&path).await else { return not_found() };
-    let ctype = if transfer.mime_type.is_empty() { "application/octet-stream".to_string() } else { transfer.mime_type.clone() };
+    let Ok(meta) = tokio::fs::metadata(&path).await else {
+        return not_found();
+    };
+    let ctype = if transfer.mime_type.is_empty() {
+        "application/octet-stream".to_string()
+    } else {
+        transfer.mime_type.clone()
+    };
     let enc_name = encode_uri_component(&transfer.name);
 
     // A received folder is served as a zip built on the fly.
@@ -376,7 +532,10 @@ async fn serve_file(svc: Arc<PhoneService>, id: &str, query: &HashMap<String, St
             let _ = zip_directory_to_writer(&folder, SyncIoBridge::new(w));
         });
         let mut resp = Response::new(Body::from_stream(ReaderStream::new(r)));
-        resp.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/zip"));
+        resp.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/zip"),
+        );
         resp.headers_mut().insert(
             header::CONTENT_DISPOSITION,
             hv(&format!("attachment; filename=\"{enc_name}\"")),
@@ -385,14 +544,24 @@ async fn serve_file(svc: Arc<PhoneService>, id: &str, query: &HashMap<String, St
     }
 
     let total = meta.len();
-    let Ok(mut file) = tokio::fs::File::open(&path).await else { return not_found() };
+    let Ok(mut file) = tokio::fs::File::open(&path).await else {
+        return not_found();
+    };
 
-    if let Some(range) = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).filter(|s| !s.is_empty()) {
+    if let Some(range) = headers
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+        .filter(|s| !s.is_empty())
+    {
         let spec = range.replacen("bytes=", "", 1);
         let mut parts = spec.split('-');
         let start = parts.next().and_then(parse_int);
         let end_part = parts.next().unwrap_or("");
-        let end = if end_part.is_empty() { Some(total as i64 - 1) } else { parse_int(end_part) };
+        let end = if end_part.is_empty() {
+            Some(total as i64 - 1)
+        } else {
+            parse_int(end_part)
+        };
         let (Some(start), Some(end)) = (start, end) else {
             return range_not_satisfiable(total);
         };
@@ -407,7 +576,10 @@ async fn serve_file(svc: Arc<PhoneService>, id: &str, query: &HashMap<String, St
         let mut resp = Response::new(Body::from_stream(ReaderStream::new(file.take(chunk))));
         *resp.status_mut() = StatusCode::PARTIAL_CONTENT;
         let h = resp.headers_mut();
-        h.insert(header::CONTENT_RANGE, hv(&format!("bytes {start}-{end}/{total}")));
+        h.insert(
+            header::CONTENT_RANGE,
+            hv(&format!("bytes {start}-{end}/{total}")),
+        );
         h.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
         h.insert(header::CONTENT_LENGTH, hv(&chunk.to_string()));
         h.insert(header::CONTENT_TYPE, hv(&ctype));
@@ -421,22 +593,31 @@ async fn serve_file(svc: Arc<PhoneService>, id: &str, query: &HashMap<String, St
     h.insert(header::CONTENT_TYPE, hv(&ctype));
     h.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     let disp = if download { "attachment" } else { "inline" };
-    h.insert(header::CONTENT_DISPOSITION, hv(&format!("{disp}; filename=\"{enc_name}\"")));
+    h.insert(
+        header::CONTENT_DISPOSITION,
+        hv(&format!("{disp}; filename=\"{enc_name}\"")),
+    );
     resp
 }
 
 fn range_not_satisfiable(total: u64) -> Response {
     let mut r = mk(416, None, Body::empty());
-    r.headers_mut().insert(header::CONTENT_RANGE, hv(&format!("bytes */{total}")));
+    r.headers_mut()
+        .insert(header::CONTENT_RANGE, hv(&format!("bytes */{total}")));
     r
 }
 
-/// Parses a `Range` header the way the TS does (used by tests).
+/// Parses a `Range` header the way the TS does.
+#[cfg(test)]
 pub fn parse_range(range_header: &str, total: u64) -> (i64, i64, i64) {
     let spec = range_header.replacen("bytes=", "", 1);
     let mut parts = spec.split('-');
     let start = parts.next().and_then(parse_int).unwrap_or(0);
     let end_part = parts.next().unwrap_or("");
-    let end = if end_part.is_empty() { total as i64 - 1 } else { parse_int(end_part).unwrap_or(0) };
+    let end = if end_part.is_empty() {
+        total as i64 - 1
+    } else {
+        parse_int(end_part).unwrap_or(0)
+    };
     (start, end, end - start + 1)
 }

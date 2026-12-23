@@ -1,0 +1,103 @@
+{
+ "name": "widget-volume-none",
+ "width": 282,
+ "height": 63,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    63
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "tag": "button",
+   "label": "Mute",
+   "box": [
+    15,
+    17.5,
+    28,
+    28
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 3
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-volume-x\" aria-hidden=\"true\"><path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\"></path><path d=\"m16.5 14.5 5-5\"></path><path d=\"m16.5 9.5 5 5\"></path></svg>",
+   "box": [
+    22,
+    24.5,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 0.4,
+   "depth": 4
+  },
+  {
+   "tag": "div",
+   "label": "Volume",
+   "box": [
+    53,
+    20.5,
+    174,
+    22
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 2px 4px 0px inset",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "3.35544e+07px",
+   "overflow": "hidden",
+   "opacity": 0.4,
+   "depth": 3
+  },
+  {
+   "tag": "div",
+   "box": [
+    54,
+    21.5,
+    0,
+    20
+   ],
+   "background": "rgb(255, 255, 255)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 4
+  },
+  {
+   "text": "–",
+   "lines": [
+    [
+     263.36,
+     22.75,
+     7.64,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "19.5px",
+   "tracking": "-0.096px",
+   "align": "right",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  }
+ ]
+}

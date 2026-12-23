@@ -1825,38 +1825,38 @@
       container.innerHTML = filtered.map(agent => {
         const isWaiting = agent.state === 'waiting' && agent.pending;
         const pending = agent.pending;
-        const sourceClass = 'agent-icon-' + (agent.source || 'claude');
-        const sourceChar = (agent.source || 'C').charAt(0).toUpperCase();
+        const sourceClass = 'agent-icon-' + escapeHtml(agent.source || 'claude');
+        const sourceChar = escapeHtml((agent.source || 'C').charAt(0).toUpperCase());
 
         return `
-          <div class="session-card ${isWaiting ? 'waiting' : ''}" id="card-${agent.id}">
+          <div class="session-card ${isWaiting ? 'waiting' : ''}" id="card-${escapeHtml(agent.id)}">
             <div class="card-top">
               <div class="agent-header">
                 <div class="agent-icon-badge ${sourceClass}">${sourceChar}</div>
                 <div class="agent-title-col">
-                  <span class="agent-name">${agent.name}</span>
-                  ${agent.git ? `<span class="git-branch-tag">⎇ ${agent.git.branch || 'main'} (${agent.git.changed || 0} changes)</span>` : ''}
+                  <span class="agent-name">${escapeHtml(agent.name)}</span>
+                  ${agent.git ? `<span class="git-branch-tag">⎇ ${escapeHtml(agent.git.branch || 'main')} (${Number(agent.git.changed) || 0} changes)</span>` : ''}
                 </div>
               </div>
-              <span class="state-badge ${agent.state}">${agent.state}</span>
+              <span class="state-badge ${escapeHtml(agent.state)}">${escapeHtml(agent.state)}</span>
             </div>
 
-            <div class="task-detail">${agent.detail || agent.title || 'Running session…'}</div>
+            <div class="task-detail">${escapeHtml(agent.detail || agent.title || 'Running session…')}</div>
 
             ${isWaiting ? `
               <div class="pending-box">
                 <div class="pending-title">
-                  <span>⚠️ Action Required: ${pending.tool || 'Terminal / Git'}</span>
+                  <span>⚠️ Action Required: ${escapeHtml(pending.tool || 'Terminal / Git')}</span>
                 </div>
-                <div class="pending-summary">${pending.summary || 'Approve execution?'}</div>
+                <div class="pending-summary">${escapeHtml(pending.summary || 'Approve execution?')}</div>
                 <div class="pending-actions">
-                  <button class="btn btn-deny" onclick="sendDecision('${agent.id}', 'deny')">Deny</button>
-                  <button class="btn btn-allow" onclick="sendDecision('${agent.id}', 'allow')">Allow</button>
+                  <button class="btn btn-deny" data-agent="${escapeHtml(agent.id)}" data-request="${escapeHtml(pending.id)}" onclick="sendDecision(this.dataset.agent, 'deny', this.dataset.request)">Deny</button>
+                  <button class="btn btn-allow" data-agent="${escapeHtml(agent.id)}" data-request="${escapeHtml(pending.id)}" onclick="sendDecision(this.dataset.agent, 'allow', this.dataset.request)">Allow</button>
                 </div>
               </div>
             ` : ''}
 
-            <button class="btn-chat-trigger" onclick="openChat('${agent.id}')">
+            <button class="btn-chat-trigger" data-agent="${escapeHtml(agent.id)}" onclick="openChat(this.dataset.agent)">
               <span>💬 Open Live Session Chat</span>
             </button>
           </div>
@@ -1864,13 +1864,13 @@
       }).join('');
     }
 
-    async function sendDecision(sessionId, decision) {
+    async function sendDecision(sessionId, decision, requestId) {
       if (navigator.vibrate) navigator.vibrate([20]);
       try {
         await fetch('/api/decision?token=' + encodeURIComponent(serverToken), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId, decision })
+          body: JSON.stringify({ sessionId, decision, requestId })
         });
       } catch (err) {
         alert('Failed to send decision: ' + err.message);
@@ -1923,7 +1923,7 @@
         const role = msg.role || 'assistant';
         const dateStr = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
         return `
-          <div class="chat-bubble ${role}">
+          <div class="chat-bubble ${escapeHtml(role)}">
             <div>${escapeHtml(msg.text)}</div>
             ${dateStr ? `<span class="chat-time">${dateStr}</span>` : ''}
           </div>
@@ -1935,7 +1935,8 @@
     function escapeHtml(text) {
       const div = document.createElement('div');
       div.innerText = text;
-      return div.innerHTML;
+      // Quotes too: this also goes into attributes.
+      return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     async function quickSend(text) {
@@ -2025,8 +2026,8 @@
               </div>
             </div>
             <div class="airdrop-item-actions">
-              ${isMedia ? `<button class="btn-item-action primary" onclick="openMediaPreview('${item.id}')">View</button>` : ''}
-              <a class="btn-item-action" href="/api/files/${item.id}?token=${encodeURIComponent(serverToken)}&dl=1" download="${escapeHtml(item.name)}">Get</a>
+              ${isMedia ? `<button class="btn-item-action primary" data-id="${escapeHtml(item.id)}" onclick="openMediaPreview(this.dataset.id)">View</button>` : ''}
+              <a class="btn-item-action" href="/api/files/${encodeURIComponent(item.id)}?token=${encodeURIComponent(serverToken)}&dl=1" download="${escapeHtml(item.name)}">Get</a>
             </div>
           </div>
         `;

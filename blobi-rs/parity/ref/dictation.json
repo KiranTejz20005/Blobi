@@ -1,0 +1,263 @@
+{
+ "name": "dictation",
+ "width": 1920,
+ "height": 640,
+ "scale": 1,
+ "items": [
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-left\"><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    760,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-right\"><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    1149,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "main",
+   "box": [
+    770,
+    0,
+    380,
+    30
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0.8) 0px 10px 28px -6px, rgba(255, 255, 255, 0.07) 0px 0px 0px 1px, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset",
+   "border": "1px 1px 1px 1px solid rgba(0, 0, 0, 0)",
+   "radius": "0px 0px 15px 15px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    804,
+    12,
+    8,
+    8
+   ],
+   "background": "lab(52.0183 66.11 -78.2316)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    821,
+    19.92,
+    2,
+    3.08
+   ],
+   "image": "linear-gradient(to top, lab(52.0183 66.11 -78.2316) 0%, lab(59.866 22.4833 -64.4485) 100%)",
+   "transform": "matrix(1, 0, 0, 0.22, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    825.5,
+    18.8,
+    2,
+    4.2
+   ],
+   "image": "linear-gradient(to top, lab(52.0183 66.11 -78.2316) 0%, lab(59.866 22.4833 -64.4485) 100%)",
+   "transform": "matrix(1, 0, 0, 0.3, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    830,
+    16.7,
+    2,
+    6.3
+   ],
+   "image": "linear-gradient(to top, lab(52.0183 66.11 -78.2316) 0%, lab(59.866 22.4833 -64.4485) 100%)",
+   "transform": "matrix(1, 0, 0, 0.45, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    834.5,
+    19.33,
+    2,
+    3.67
+   ],
+   "image": "linear-gradient(to top, lab(52.0183 66.11 -78.2316) 0%, lab(59.866 22.4833 -64.4485) 100%)",
+   "transform": "matrix(1, 0, 0, 0.2625, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    839,
+    18.27,
+    2,
+    4.73
+   ],
+   "image": "linear-gradient(to top, lab(52.0183 66.11 -78.2316) 0%, lab(59.866 22.4833 -64.4485) 100%)",
+   "transform": "matrix(1, 0, 0, 0.3375, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    843.5,
+    19.92,
+    2,
+    3.08
+   ],
+   "image": "linear-gradient(to top, lab(52.0183 66.11 -78.2316) 0%, lab(59.866 22.4833 -64.4485) 100%)",
+   "transform": "matrix(1, 0, 0, 0.22, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    857.5,
+    7.38,
+    45.36,
+    17.25
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Flow Voice",
+   "lines": [
+    [
+     857.5,
+     8.38,
+     58.69,
+     15
+    ],
+    [
+     857.5,
+     8.38,
+     35.92,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "span",
+   "box": [
+    910.86,
+    7.75,
+    152.14,
+    16.5
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Speak now… (Ctrl+Shift+Space to finish)",
+   "lines": [
+    [
+     910.86,
+     8.75,
+     196.81,
+     14
+    ],
+    [
+     910.86,
+     8.75,
+     145.28,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 400,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "div",
+   "box": [
+    1071,
+    5.5,
+    46,
+    21
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-check\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"></path></svg>",
+   "box": [
+    1075,
+    9.5,
+    13,
+    13
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-x\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg>",
+   "box": [
+    1100,
+    9.5,
+    13,
+    13
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.4)",
+   "opacity": 1,
+   "depth": 12
+  }
+ ]
+}

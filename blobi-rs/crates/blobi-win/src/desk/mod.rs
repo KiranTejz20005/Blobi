@@ -17,6 +17,7 @@ pub mod screenshots;
 pub mod screentime;
 pub mod screentime_store;
 pub mod shellimg;
+pub mod speech;
 pub mod winutil;
 
 pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {

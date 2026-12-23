@@ -14,6 +14,11 @@ pub fn render_mobile_app(token: &str) -> String {
     MOBILE_APP_HTML.replace(TOKEN_PLACEHOLDER, token)
 }
 
-pub fn render_manifest(token: &str) -> String {
-    MANIFEST_JSON.replace(TOKEN_PLACEHOLDER, token)
+/// The app manifest. With a token the installed app opens paired; without, it opens at `/`, where
+/// the cookie set on pairing does the same.
+pub fn render_manifest(token: Option<&str>) -> String {
+    match token {
+        Some(t) => MANIFEST_JSON.replace(TOKEN_PLACEHOLDER, t),
+        None => MANIFEST_JSON.replace(&format!("?token={TOKEN_PLACEHOLDER}"), ""),
+    }
 }

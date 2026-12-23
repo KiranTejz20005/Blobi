@@ -76,8 +76,14 @@ pub fn open_external(url: &str) -> Result<(), String> {
 
 #[derive(Clone)]
 pub enum PurchaseProvider {
-    Dodo { website_url: String, windows_store: bool },
-    MicrosoftStore { api_url: String, windows_store: bool },
+    Dodo {
+        website_url: String,
+        windows_store: bool,
+    },
+    MicrosoftStore {
+        api_url: String,
+        windows_store: bool,
+    },
 }
 
 impl PurchaseProvider {
@@ -125,7 +131,10 @@ impl PurchaseProvider {
     /// The checkout URL the Dodo provider opens.
     pub fn dodo_target(website_url: &str, token: Option<&str>) -> String {
         match token.filter(|t| !t.is_empty()) {
-            Some(t) => format!("{website_url}/pricing?token={}&source=desktop", encode_uri_component(t)),
+            Some(t) => format!(
+                "{website_url}/pricing?token={}&source=desktop",
+                encode_uri_component(t)
+            ),
             None => format!("{website_url}/pricing?source=desktop"),
         }
     }
@@ -135,22 +144,44 @@ impl PurchaseProvider {
             Self::Dodo { website_url, .. } => {
                 let target = Self::dodo_target(website_url, token);
                 Ok(match open_external(&target) {
-                    Ok(()) => PurchaseResult { success: true, checkout_url: Some(target), ..Default::default() },
-                    Err(e) => PurchaseResult { success: false, error: Some(e), ..Default::default() },
+                    Ok(()) => PurchaseResult {
+                        success: true,
+                        checkout_url: Some(target),
+                        ..Default::default()
+                    },
+                    Err(e) => PurchaseResult {
+                        success: false,
+                        error: Some(e),
+                        ..Default::default()
+                    },
                 })
             }
             Self::MicrosoftStore { windows_store, .. } => {
                 if *windows_store {
-                    let id = non_empty_env("MS_STORE_PRODUCT_ID").unwrap_or_else(|| "9N0TCHF0RY0U".into());
-                    return Ok(match open_external(&format!("ms-windows-store://pdp/?ProductId={id}")) {
-                        Ok(()) => PurchaseResult { success: true, ..Default::default() },
-                        Err(e) => PurchaseResult { success: false, error: Some(e), ..Default::default() },
-                    });
+                    let id = non_empty_env("MS_STORE_PRODUCT_ID")
+                        .unwrap_or_else(|| "9N0TCHF0RY0U".into());
+                    return Ok(
+                        match open_external(&format!("ms-windows-store://pdp/?ProductId={id}")) {
+                            Ok(()) => PurchaseResult {
+                                success: true,
+                                ..Default::default()
+                            },
+                            Err(e) => PurchaseResult {
+                                success: false,
+                                error: Some(e),
+                                ..Default::default()
+                            },
+                        },
+                    );
                 }
                 // Dev / uncurated testing: redirect to the Store web page (a failure rejects, as in the TS).
                 let fallback = "https://apps.microsoft.com/detail/notchforyou";
                 open_external(fallback)?;
-                Ok(PurchaseResult { success: true, checkout_url: Some(fallback.into()), ..Default::default() })
+                Ok(PurchaseResult {
+                    success: true,
+                    checkout_url: Some(fallback.into()),
+                    ..Default::default()
+                })
             }
         }
     }
@@ -161,7 +192,9 @@ impl PurchaseProvider {
             Self::Dodo { website_url, .. } => website_url,
             Self::MicrosoftStore { api_url, .. } => api_url,
         };
-        let Some(token) = token.filter(|t| !t.is_empty()) else { return Value::Null };
+        let Some(token) = token.filter(|t| !t.is_empty()) else {
+            return Value::Null;
+        };
         let res = super::license::http()
             .get(format!("{base}/api/entitlements"))
             .bearer_auth(token)
@@ -202,12 +235,18 @@ mod tests {
         assert!(PurchaseProvider::dodo(None, false).is_available());
         assert!(!PurchaseProvider::dodo(None, true).is_available());
         assert!(PurchaseProvider::microsoft_store(None, true).is_available());
-        assert_eq!(PurchaseProvider::microsoft_store(None, false).id(), "microsoft_store");
+        assert_eq!(
+            PurchaseProvider::microsoft_store(None, false).id(),
+            "microsoft_store"
+        );
     }
 
     #[test]
     fn purchase_result_omits_absent_fields() {
-        let r = PurchaseResult { success: true, ..Default::default() };
+        let r = PurchaseResult {
+            success: true,
+            ..Default::default()
+        };
         assert_eq!(r.to_json(), json!({ "success": true }));
     }
 }

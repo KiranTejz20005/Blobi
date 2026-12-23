@@ -59,20 +59,34 @@ pub fn clean_text(raw: &str) -> String {
     let s = re(&ENT, r"(?i)&(#x?[0-9a-f]+|[a-z]+);").replace_all(&s, |c: &Captures| {
         let code = &c[1];
         if let Some(num) = code.strip_prefix('#') {
-            let n = if num.starts_with(['x', 'X']) { parse_int(&num[1..], 16) } else { parse_int(num, 10) };
+            let n = if num.starts_with(['x', 'X']) {
+                parse_int(&num[1..], 16)
+            } else {
+                parse_int(num, 10)
+            };
             return match n {
-                Some(n) if n > 0 && n < 0x110000 => char::from_u32(n as u32).map(String::from).unwrap_or_default(),
+                Some(n) if n > 0 && n < 0x110000 => char::from_u32(n as u32)
+                    .map(String::from)
+                    .unwrap_or_default(),
                 _ => String::new(),
             };
         }
-        entity(&code.to_lowercase()).map(String::from).unwrap_or_else(|| c[0].to_string())
+        entity(&code.to_lowercase())
+            .map(String::from)
+            .unwrap_or_else(|| c[0].to_string())
     });
     re(&WS, r"\s+").replace_all(&s, " ").trim().to_string()
 }
 
 fn tag(block: &str, name: &str) -> String {
-    let r = Regex::new(&format!(r"(?i)<{n}(?:\s[^>]*)?>([\s\S]*?)</{n}>", n = regex::escape(name))).unwrap();
-    r.captures(block).map(|m| m[1].to_string()).unwrap_or_default()
+    let r = Regex::new(&format!(
+        r"(?i)<{n}(?:\s[^>]*)?>([\s\S]*?)</{n}>",
+        n = regex::escape(name)
+    ))
+    .unwrap();
+    r.captures(block)
+        .map(|m| m[1].to_string())
+        .unwrap_or_default()
 }
 
 /// An Atom `<link href="..."/>`, preferring rel="alternate".
@@ -81,13 +95,21 @@ fn atom_link(block: &str) -> String {
     static ALT: OnceLock<Regex> = OnceLock::new();
     static REL: OnceLock<Regex> = OnceLock::new();
     static HREF: OnceLock<Regex> = OnceLock::new();
-    let links: Vec<String> = re(&LINK, r"(?i)<link\b([^>]*)>").captures_iter(block).map(|m| m[1].to_string()).collect();
+    let links: Vec<String> = re(&LINK, r"(?i)<link\b([^>]*)>")
+        .captures_iter(block)
+        .map(|m| m[1].to_string())
+        .collect();
     let pick = links
         .iter()
         .find(|l| re(&ALT, r#"(?i)rel=["']alternate["']"#).is_match(l))
         .or_else(|| links.iter().find(|l| !re(&REL, r"(?i)rel=").is_match(l)))
         .or_else(|| links.first());
-    pick.and_then(|p| re(&HREF, r#"(?i)href=["']([^"']+)["']"#).captures(p).map(|m| m[1].to_string())).unwrap_or_default()
+    pick.and_then(|p| {
+        re(&HREF, r#"(?i)href=["']([^"']+)["']"#)
+            .captures(p)
+            .map(|m| m[1].to_string())
+    })
+    .unwrap_or_default()
 }
 
 fn http_url(value: &str) -> String {
@@ -107,22 +129,39 @@ pub fn js_date_parse(s: &str) -> Option<i64> {
         return Some(d.timestamp_millis());
     }
     static WEEKDAY: OnceLock<Regex> = OnceLock::new();
-    let no_day = re(&WEEKDAY, r"^[A-Za-z]{3,9},?\s+").replace(s, "").to_string();
+    let no_day = re(&WEEKDAY, r"^[A-Za-z]{3,9},?\s+")
+        .replace(s, "")
+        .to_string();
     if let Ok(d) = DateTime::parse_from_rfc2822(&no_day) {
         return Some(d.timestamp_millis());
     }
-    for f in ["%d %b %Y %H:%M:%S %z", "%d %b %Y %H:%M %z", "%Y-%m-%dT%H:%M:%S%.f%z", "%Y-%m-%d %H:%M:%S%.f%z"] {
+    for f in [
+        "%d %b %Y %H:%M:%S %z",
+        "%d %b %Y %H:%M %z",
+        "%Y-%m-%dT%H:%M:%S%.f%z",
+        "%Y-%m-%d %H:%M:%S%.f%z",
+    ] {
         if let Ok(d) = DateTime::parse_from_str(&no_day, f) {
             return Some(d.timestamp_millis());
         }
     }
     // No zone: date-time is local time, a bare date is UTC (as in JS).
-    for f in ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f", "%d %b %Y %H:%M:%S", "%Y-%m-%dT%H:%M"] {
+    for f in [
+        "%Y-%m-%dT%H:%M:%S%.f",
+        "%Y-%m-%d %H:%M:%S%.f",
+        "%d %b %Y %H:%M:%S",
+        "%Y-%m-%dT%H:%M",
+    ] {
         if let Ok(n) = NaiveDateTime::parse_from_str(&no_day, f) {
-            return Local.from_local_datetime(&n).earliest().map(|d| d.timestamp_millis());
+            return Local
+                .from_local_datetime(&n)
+                .earliest()
+                .map(|d| d.timestamp_millis());
         }
     }
-    NaiveDate::parse_from_str(s, "%Y-%m-%d").ok().map(|d| d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis())
+    NaiveDate::parse_from_str(s, "%Y-%m-%d")
+        .ok()
+        .map(|d| d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis())
 }
 
 /// The newest `limit` items of a feed. An unreadable feed gives an empty list.
@@ -133,10 +172,15 @@ pub fn parse_feed(xml: &str, limit: usize) -> Vec<NewsItem> {
     static ENTRY: OnceLock<Regex> = OnceLock::new();
     static ITEM: OnceLock<Regex> = OnceLock::new();
     let head: String = xml.chars().take(2000).collect();
-    let atom = re(&FEED, r"(?i)<feed[\s>]").is_match(&head) && !re(&RSS, r"(?i)<rss[\s>]").is_match(&head);
+    let atom =
+        re(&FEED, r"(?i)<feed[\s>]").is_match(&head) && !re(&RSS, r"(?i)<rss[\s>]").is_match(&head);
     let before_items = re(&HEAD, r"(?i)<(item|entry)[\s>][\s\S]*$").replace(xml, "");
     let feed_title = clean_text(&tag(&before_items, "title"));
-    let block_re = if atom { re(&ENTRY, r"(?i)<entry[\s>][\s\S]*?</entry>") } else { re(&ITEM, r"(?i)<item[\s>][\s\S]*?</item>") };
+    let block_re = if atom {
+        re(&ENTRY, r"(?i)<entry[\s>][\s\S]*?</entry>")
+    } else {
+        re(&ITEM, r"(?i)<item[\s>][\s\S]*?</item>")
+    };
 
     let mut items = Vec::new();
     for m in block_re.find_iter(xml) {
@@ -173,7 +217,16 @@ pub fn parse_feed(xml: &str, limit: usize) -> Vec<NewsItem> {
         };
         let at = js_date_parse(&clean_text(&date_raw)).unwrap_or(0);
         let src = clean_text(&tag(block, "source"));
-        items.push(NewsItem { title, link, at, source: if src.is_empty() { feed_title.clone() } else { src } });
+        items.push(NewsItem {
+            title,
+            link,
+            at,
+            source: if src.is_empty() {
+                feed_title.clone()
+            } else {
+                src
+            },
+        });
     }
     // Newest first; a feed with no dates keeps its own order (stable sort).
     items.sort_by(|a, b| b.at.cmp(&a.at));
@@ -187,7 +240,9 @@ mod tests {
     use chrono::Utc;
 
     fn utc(y: i32, m: u32, d: u32, h: u32) -> i64 {
-        Utc.with_ymd_and_hms(y, m, d, h, 0, 0).unwrap().timestamp_millis()
+        Utc.with_ymd_and_hms(y, m, d, h, 0, 0)
+            .unwrap()
+            .timestamp_millis()
     }
 
     #[test]
@@ -225,7 +280,10 @@ mod tests {
 
     #[test]
     fn strips_markup_and_numeric_entities() {
-        assert_eq!(clean_text("<b>Hi</b>&nbsp;there &#8217;s &#x41;"), "Hi there ’s A");
+        assert_eq!(
+            clean_text("<b>Hi</b>&nbsp;there &#8217;s &#x41;"),
+            "Hi there ’s A"
+        );
     }
 
     #[test]
@@ -235,7 +293,18 @@ mod tests {
 
     #[test]
     fn respects_the_limit() {
-        let items: String = (0..30).map(|i| format!("<item><title>N{i}</title><link>https://example.com/{i}</link></item>")).collect();
-        assert_eq!(parse_feed(&format!("<rss><channel><title>T</title>{items}</channel></rss>"), 5).len(), 5);
+        let items: String = (0..30)
+            .map(|i| {
+                format!("<item><title>N{i}</title><link>https://example.com/{i}</link></item>")
+            })
+            .collect();
+        assert_eq!(
+            parse_feed(
+                &format!("<rss><channel><title>T</title>{items}</channel></rss>"),
+                5
+            )
+            .len(),
+            5
+        );
     }
 }

@@ -8,7 +8,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 fn is_ipv4(s: &str) -> bool {
     let p: Vec<&str> = s.split('.').collect();
-    p.len() == 4 && p.iter().all(|x| !x.is_empty() && x.len() <= 3 && x.chars().all(|c| c.is_ascii_digit()))
+    p.len() == 4
+        && p.iter()
+            .all(|x| !x.is_empty() && x.len() <= 3 && x.chars().all(|c| c.is_ascii_digit()))
 }
 
 #[test]
@@ -42,24 +44,36 @@ fn t4_decision_validation() {
 #[test]
 fn t5_message_payload_validation() {
     let valid = |p: &Value| {
-        p.get("sessionId").and_then(Value::as_str).map(|s| !s.trim().is_empty()).unwrap_or(false)
-            && p.get("text").and_then(Value::as_str).map(|s| !s.trim().is_empty()).unwrap_or(false)
+        p.get("sessionId")
+            .and_then(Value::as_str)
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false)
+            && p.get("text")
+                .and_then(Value::as_str)
+                .map(|s| !s.trim().is_empty())
+                .unwrap_or(false)
     };
-    assert!(valid(&json!({ "sessionId": "antigravity:123", "text": "Run tests" })));
-    assert!(valid(&json!({ "sessionId": "claude:abc", "text": "Yes, proceed" })));
+    assert!(valid(
+        &json!({ "sessionId": "antigravity:123", "text": "Run tests" })
+    ));
+    assert!(valid(
+        &json!({ "sessionId": "claude:abc", "text": "Yes, proceed" })
+    ));
     assert!(!valid(&json!({ "sessionId": "", "text": "Hello" })));
     assert!(!valid(&json!({ "sessionId": "claude:1", "text": "   " })));
 }
 
 #[test]
 fn t6_manifest_spec() {
-    let m: Value = serde_json::from_str(&super::assets::render_manifest("tok")).unwrap();
+    let m: Value = serde_json::from_str(&super::assets::render_manifest(Some("tok"))).unwrap();
     assert_eq!(m["name"], "Notch Remote Companion");
     assert_eq!(m["short_name"], "Notch");
     assert_eq!(m["display"], "standalone");
     assert_eq!(m["background_color"], "#000000");
     assert_eq!(m["theme_color"], "#000000");
     assert_eq!(m["start_url"], "/?token=tok");
+    let open: Value = serde_json::from_str(&super::assets::render_manifest(None)).unwrap();
+    assert_eq!(open["start_url"], "/");
     let icons = m["icons"].as_array().unwrap();
     assert_eq!(icons[0]["src"], "/icon-192.png");
     assert_eq!(icons[1]["src"], "/icon-512.png");
@@ -100,7 +114,10 @@ fn t8_airdrop_transfer_structure() {
 #[test]
 fn t9_parse_range_headers() {
     assert_eq!(parse_range("bytes=0-1023", 1_000_000), (0, 1023, 1024));
-    assert_eq!(parse_range("bytes=500000-", 1_000_000), (500000, 999999, 500000));
+    assert_eq!(
+        parse_range("bytes=500000-", 1_000_000),
+        (500000, 999999, 500000)
+    );
 }
 
 #[test]
@@ -172,10 +189,16 @@ fn safe_path_and_folder_resolution() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("a.txt"), b"x").unwrap();
     assert_eq!(get_safe_file_path(&dir, "a.txt"), dir.join("a (1).txt"));
-    assert_eq!(get_safe_file_path(&dir, "..\\b:c?.txt"), dir.join("b_c_.txt"));
+    assert_eq!(
+        get_safe_file_path(&dir, "..\\b:c?.txt"),
+        dir.join("b_c_.txt")
+    );
     assert!(resolve_inside_folder(&dir, "../x").is_none());
     assert!(resolve_inside_folder(&dir, "").is_none());
-    assert_eq!(resolve_inside_folder(&dir, "sub\\dir/f.txt"), Some(dir.join("sub").join("dir").join("f.txt")));
+    assert_eq!(
+        resolve_inside_folder(&dir, "sub\\dir/f.txt"),
+        Some(dir.join("sub").join("dir").join("f.txt"))
+    );
     assert_eq!(extname(".bashrc"), "");
     assert_eq!(extname("a.tar.gz"), ".gz");
     let _ = std::fs::remove_dir_all(dir);
@@ -193,11 +216,16 @@ fn tokens_are_32_hex_chars_and_unique() {
 // ---- live HTTP -------------------------------------------------------------
 
 async fn http(port: u16, raw: Vec<u8>) -> (String, Vec<u8>) {
-    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port))
+        .await
+        .unwrap();
     s.write_all(&raw).await.unwrap();
     let mut buf = Vec::new();
     s.read_to_end(&mut buf).await.unwrap();
-    let pos = buf.windows(4).position(|w| w == b"\r\n\r\n").unwrap_or(buf.len());
+    let pos = buf
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .unwrap_or(buf.len());
     let head = String::from_utf8_lossy(&buf[..pos]).to_string();
     let body = buf.get(pos + 4..).unwrap_or(&[]).to_vec();
     (head, body)
@@ -234,34 +262,87 @@ async fn http_auth_static_routes_and_cookie() {
     assert!(head.starts_with("HTTP/1.1 401"), "{head}");
     assert!(String::from_utf8_lossy(&body).contains("Pairing Required"));
 
-    let (head, _) = http(port, get("/manifest.json", "")).await;
+    let (head, body) = http(port, get("/manifest.json", "")).await;
     assert!(head.starts_with("HTTP/1.1 200"));
-    assert!(head.to_lowercase().contains("application/manifest+json; charset=utf-8"));
-    assert!(head.to_lowercase().contains("access-control-allow-origin: *"));
+    // Nobody gets the token without already having it: not here, nor from any other open file.
+    assert!(!String::from_utf8_lossy(&body).contains(&token));
+    for path in [
+        "/manifest.json?token=wrong",
+        "/sw.js",
+        "/icon.svg",
+        "/",
+        "/api/transfers",
+    ] {
+        let (h, b) = http(port, get(path, "")).await;
+        assert!(
+            !h.contains(&token) && !String::from_utf8_lossy(&b).contains(&token),
+            "{path}"
+        );
+    }
+    // The paired phone does, by its link or its cookie, so the installed app opens paired.
+    for (path, extra) in [
+        (format!("/manifest.json?token={token}"), String::new()),
+        (
+            "/manifest.json".into(),
+            format!("Cookie: notch_remote_token={token}\r\n"),
+        ),
+    ] {
+        let (_, b) = http(port, get(&path, &extra)).await;
+        assert!(
+            String::from_utf8_lossy(&b).contains(&format!("/?token={token}")),
+            "{path}"
+        );
+    }
+    assert!(head
+        .to_lowercase()
+        .contains("application/manifest+json; charset=utf-8"));
+    assert!(head
+        .to_lowercase()
+        .contains("access-control-allow-origin: *"));
 
     let (head, body) = http(port, get(&format!("/?token={token}"), "")).await;
     assert!(head.starts_with("HTTP/1.1 200"));
-    assert!(head.contains(&format!("notch_remote_token={token}; Path=/; Max-Age=31536000; SameSite=Lax")));
+    assert!(head.contains(&format!(
+        "notch_remote_token={token}; Path=/; Max-Age=31536000; SameSite=Lax"
+    )));
     let html = String::from_utf8_lossy(&body);
     assert!(html.contains(&format!("const serverToken = '{token}';")));
     assert!(!html.contains("%%NOTCH_TOKEN%%"));
 
-    let (head, _) = http(port, get("/", &format!("Cookie: notch_remote_token={token}\r\nX-Forwarded-Proto: https\r\n"))).await;
+    let (head, _) = http(
+        port,
+        get(
+            "/",
+            &format!("Cookie: notch_remote_token={token}\r\nX-Forwarded-Proto: https\r\n"),
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 200"));
     assert!(head.contains("SameSite=None; Secure"));
 
-    let (head, _) = http(port, get("/api/transfers", &format!("x-notch-token: {token}\r\n"))).await;
+    let (head, _) = http(
+        port,
+        get("/api/transfers", &format!("x-notch-token: {token}\r\n")),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 200"));
 
     let (head, _) = http(port, get(&format!("/nope?token={token}"), "")).await;
     assert!(head.starts_with("HTTP/1.1 404"));
 
-    let (head, _) = http(port, b"OPTIONS /api/upload HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".to_vec()).await;
+    let (head, _) = http(
+        port,
+        b"OPTIONS /api/upload HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".to_vec(),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 204"));
 
     let (head, body) = http(port, get(&format!("/api/transcript?token={token}"), "")).await;
     assert!(head.starts_with("HTTP/1.1 400"));
-    assert_eq!(String::from_utf8_lossy(&body), "{\"error\":\"Missing sessionId\"}");
+    assert_eq!(
+        String::from_utf8_lossy(&body),
+        "{\"error\":\"Missing sessionId\"}"
+    );
 
     svc.stop();
     let _ = std::fs::remove_dir_all(dir);
@@ -286,16 +367,65 @@ async fn http_agent_api_uses_backend() {
     svc.set_backend(Arc::new(TestBackend));
     let t = svc.token();
 
-    let (_, body) = http(port, post(&format!("/api/decision?token={t}"), br#"{"sessionId":"claude:1","decision":"allow"}"#, "")).await;
+    let (_, body) = http(
+        port,
+        post(
+            &format!("/api/decision?token={t}"),
+            br#"{"sessionId":"claude:1","decision":"allow"}"#,
+            "",
+        ),
+    )
+    .await;
     assert_eq!(String::from_utf8_lossy(&body), "{\"success\":true}");
-    let (_, body) = http(port, post(&format!("/api/decision?token={t}"), br#"{"sessionId":"x","decision":"allow"}"#, "")).await;
+    let (_, body) = http(
+        port,
+        post(
+            &format!("/api/decision?token={t}"),
+            br#"{"sessionId":"x","decision":"allow"}"#,
+            "",
+        ),
+    )
+    .await;
     assert_eq!(String::from_utf8_lossy(&body), "{\"success\":false}");
-    let (head, _) = http(port, post(&format!("/api/decision?token={t}"), b"not json", "")).await;
+    // The request the phone was showing goes before the session.
+    let (_, body) = http(
+        port,
+        post(
+            &format!("/api/decision?token={t}"),
+            br#"{"sessionId":"claude:1","requestId":"claude:1:5-2","decision":"allow"}"#,
+            "",
+        ),
+    )
+    .await;
+    assert_eq!(String::from_utf8_lossy(&body), "{\"success\":false}");
+    let (head, _) = http(
+        port,
+        post(&format!("/api/decision?token={t}"), b"not json", ""),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 400"));
-    let (_, body) = http(port, post(&format!("/api/message?token={t}"), br#"{"sessionId":"claude:1","text":"hi"}"#, "")).await;
+    let (_, body) = http(
+        port,
+        post(
+            &format!("/api/message?token={t}"),
+            br#"{"sessionId":"claude:1","text":"hi"}"#,
+            "",
+        ),
+    )
+    .await;
     assert_eq!(String::from_utf8_lossy(&body), "{\"success\":true}");
-    let (_, body) = http(port, get(&format!("/api/transcript?token={t}&sessionId=claude%3A9"), "")).await;
-    assert_eq!(String::from_utf8_lossy(&body), "{\"transcript\":[{\"role\":\"user\",\"text\":\"claude:9\"}]}");
+    let (_, body) = http(
+        port,
+        get(
+            &format!("/api/transcript?token={t}&sessionId=claude%3A9"),
+            "",
+        ),
+    )
+    .await;
+    assert_eq!(
+        String::from_utf8_lossy(&body),
+        "{\"transcript\":[{\"role\":\"user\",\"text\":\"claude:9\"}]}"
+    );
 
     svc.stop();
     let _ = std::fs::remove_dir_all(dir);
@@ -309,7 +439,13 @@ async fn http_upload_download_range_and_transfers() {
 
     let (head, body) = http(
         port,
-        post(&format!("/api/upload?token={t}&name=hello.bin&size=5000&type=application%2Foctet-stream"), &data, ""),
+        post(
+            &format!(
+                "/api/upload?token={t}&name=hello.bin&size=5000&type=application%2Foctet-stream"
+            ),
+            &data,
+            "",
+        ),
     )
     .await;
     assert!(head.starts_with("HTTP/1.1 200"), "{head}");
@@ -321,25 +457,53 @@ async fn http_upload_download_range_and_transfers() {
     assert_eq!(std::fs::read(dir.join("hello.bin")).unwrap(), data);
 
     // same name again -> collision-free
-    http(port, post(&format!("/api/upload?token={t}&name=hello.bin&size=5000"), &data, "")).await;
+    http(
+        port,
+        post(
+            &format!("/api/upload?token={t}&name=hello.bin&size=5000"),
+            &data,
+            "",
+        ),
+    )
+    .await;
     assert!(dir.join("hello (1).bin").exists());
 
     let (head, body) = http(port, get(&format!("/api/files/{id}?token={t}"), "")).await;
     assert!(head.starts_with("HTTP/1.1 200"));
-    assert!(head.to_lowercase().contains("content-disposition: inline; filename=\"hello.bin\""));
+    assert!(head
+        .to_lowercase()
+        .contains("content-disposition: inline; filename=\"hello.bin\""));
     assert_eq!(body, data);
 
-    let (head, body) = http(port, get(&format!("/api/files/{id}?token={t}"), "Range: bytes=100-199\r\n")).await;
+    let (head, body) = http(
+        port,
+        get(
+            &format!("/api/files/{id}?token={t}"),
+            "Range: bytes=100-199\r\n",
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 206"), "{head}");
-    assert!(head.to_lowercase().contains("content-range: bytes 100-199/5000"));
+    assert!(head
+        .to_lowercase()
+        .contains("content-range: bytes 100-199/5000"));
     assert_eq!(body, data[100..200]);
 
-    let (head, body) = http(port, get(&format!("/api/files/{id}?token={t}"), "Range: bytes=4900-\r\n")).await;
+    let (head, body) = http(
+        port,
+        get(
+            &format!("/api/files/{id}?token={t}"),
+            "Range: bytes=4900-\r\n",
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 206"));
     assert_eq!(body, data[4900..]);
 
     let (head, _) = http(port, get(&format!("/api/files/{id}?token={t}&dl=1"), "")).await;
-    assert!(head.to_lowercase().contains("attachment; filename=\"hello.bin\""));
+    assert!(head
+        .to_lowercase()
+        .contains("attachment; filename=\"hello.bin\""));
 
     let (head, body) = http(port, get(&format!("/api/files/nope?token={t}"), "")).await;
     assert!(head.starts_with("HTTP/1.1 404"));
@@ -350,7 +514,15 @@ async fn http_upload_download_range_and_transfers() {
     assert_eq!(list["transfers"].as_array().unwrap().len(), 2);
     assert_eq!(svc.get_transfers().len(), 2);
 
-    let (head, _) = http(port, post(&format!("/api/upload?token={t}&name=big&size=99999999999"), b"", "")).await;
+    let (head, _) = http(
+        port,
+        post(
+            &format!("/api/upload?token={t}&name=big&size=99999999999"),
+            b"",
+            "",
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 413"));
 
     svc.stop();
@@ -362,11 +534,18 @@ async fn http_folder_upload_session_and_zip_download() {
     let (svc, port, dir) = start_test_service().await;
     let t = svc.token();
 
-    for (rel, content) in [("Pics/a.txt", &b"AAA"[..]), ("Pics/sub/b.txt", &b"BBBB"[..])] {
+    for (rel, content) in [
+        ("Pics/a.txt", &b"AAA"[..]),
+        ("Pics/sub/b.txt", &b"BBBB"[..]),
+    ] {
         let (head, _) = http(
             port,
             post(
-                &format!("/api/upload?token={t}&name=x&size={}&session=s1&folder=Pics&rel={}", content.len(), encode_uri_component(rel)),
+                &format!(
+                    "/api/upload?token={t}&name=x&size={}&session=s1&folder=Pics&rel={}",
+                    content.len(),
+                    encode_uri_component(rel)
+                ),
                 content,
                 "",
             ),
@@ -375,11 +554,29 @@ async fn http_folder_upload_session_and_zip_download() {
         assert!(head.starts_with("HTTP/1.1 200"), "{head}");
     }
     // path escape is refused
-    let (head, _) = http(port, post(&format!("/api/upload?token={t}&name=x&size=1&session=s1&folder=Pics&rel=..%2F..%2Fevil"), b"x", "")).await;
+    let (head, _) = http(
+        port,
+        post(
+            &format!(
+                "/api/upload?token={t}&name=x&size=1&session=s1&folder=Pics&rel=..%2F..%2Fevil"
+            ),
+            b"x",
+            "",
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 400"));
     assert!(svc.get_transfers().is_empty());
 
-    let (head, body) = http(port, post(&format!("/api/upload-folder-done?token={t}&session=s1"), b"", "")).await;
+    let (head, body) = http(
+        port,
+        post(
+            &format!("/api/upload-folder-done?token={t}&session=s1"),
+            b"",
+            "",
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 200"));
     let v: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(v["files"], 2);
@@ -387,7 +584,15 @@ async fn http_folder_upload_session_and_zip_download() {
     assert_eq!(v["file"]["size"], 7);
     let id = v["file"]["id"].as_str().unwrap();
 
-    let (head, _) = http(port, post(&format!("/api/upload-folder-done?token={t}&session=s1"), b"", "")).await;
+    let (head, _) = http(
+        port,
+        post(
+            &format!("/api/upload-folder-done?token={t}&session=s1"),
+            b"",
+            "",
+        ),
+    )
+    .await;
     assert!(head.starts_with("HTTP/1.1 404"));
 
     let (head, body) = http(port, get(&format!("/api/files/{id}?token={t}&dl=1"), "")).await;
@@ -405,12 +610,19 @@ async fn http_folder_upload_session_and_zip_download() {
 async fn http_sse_connected_snapshot_and_transfer_event() {
     let (svc, port, dir) = start_test_service().await;
     let t = svc.token();
-    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
-    s.write_all(&get(&format!("/events?token={t}"), "")).await.unwrap();
+    let mut s = tokio::net::TcpStream::connect(("127.0.0.1", port))
+        .await
+        .unwrap();
+    s.write_all(&get(&format!("/events?token={t}"), ""))
+        .await
+        .unwrap();
     let mut acc = String::new();
     let mut buf = [0u8; 4096];
     while !acc.contains("data: []") {
-        let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut buf)).await.unwrap().unwrap();
+        let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut buf))
+            .await
+            .unwrap()
+            .unwrap();
         assert!(n > 0);
         acc.push_str(&String::from_utf8_lossy(&buf[..n]));
     }
@@ -422,9 +634,13 @@ async fn http_sse_connected_snapshot_and_transfer_event() {
     let f = dir.join("out.txt");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(&f, b"hi").unwrap();
-    svc.register_outbound_file(&f.to_string_lossy(), None).unwrap();
+    svc.register_outbound_file(&f.to_string_lossy(), None)
+        .unwrap();
     while !acc.contains("airdrop_incoming") {
-        let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut buf)).await.unwrap().unwrap();
+        let n = tokio::time::timeout(Duration::from_secs(5), s.read(&mut buf))
+            .await
+            .unwrap()
+            .unwrap();
         assert!(n > 0);
         acc.push_str(&String::from_utf8_lossy(&buf[..n]));
     }
@@ -456,7 +672,9 @@ async fn outbound_folder_is_zipped_and_limited() {
     assert_eq!(r.items[0].sender, "laptop");
     let zp = r.items[0].file_path.clone().unwrap();
     let mut z = zip::ZipArchive::new(std::fs::File::open(&zp).unwrap()).unwrap();
-    let mut names: Vec<String> = (0..z.len()).map(|i| z.by_index(i).unwrap().name().unwrap().to_string()).collect();
+    let mut names: Vec<String> = (0..z.len())
+        .map(|i| z.by_index(i).unwrap().name().unwrap().to_string())
+        .collect();
     names.sort();
     assert_eq!(names, vec!["proj/a.txt", "proj/sub/b.txt"]);
     let _ = std::fs::remove_file(zp);
@@ -479,7 +697,9 @@ fn ipc_channels_are_registered() {
     }
     let mut r = Router::new();
     let host: SharedHost = Arc::new(H);
-    let store = Arc::new(Store::open_in(std::env::temp_dir().join(format!("blobi-phone-store-{}", uuid::Uuid::new_v4()))));
+    let store = Arc::new(Store::open_in(
+        std::env::temp_dir().join(format!("blobi-phone-store-{}", uuid::Uuid::new_v4())),
+    ));
     register(&mut r, host, store);
     for c in [
         "phone:get-info",
@@ -494,4 +714,27 @@ fn ipc_channels_are_registered() {
     ] {
         assert!(r.has(c), "missing {c}");
     }
+}
+
+#[tokio::test]
+async fn the_server_waits_to_be_asked_and_stays_off_when_turned_off() {
+    let svc = PhoneService::with_options(
+        None,
+        Some(std::env::temp_dir().join("blobi-phone-none")),
+        51980,
+    );
+    assert!(!svc.is_running() && !svc.get_info().await.enabled);
+    // Two views asking at once share one server.
+    let (a, b) = tokio::join!(svc.pairing_info(), svc.pairing_info());
+    assert!(a.enabled && b.enabled && a.port == b.port);
+    assert!(tokio::net::TcpStream::connect(("127.0.0.1", a.port))
+        .await
+        .is_ok());
+    svc.stop();
+    svc.state.lock().unwrap().turned_off = true;
+    assert!(!svc.pairing_info().await.enabled);
+    // Turning it on again is what brings it back.
+    assert!(svc.start().await.unwrap().enabled);
+    svc.stop();
+    assert!(!svc.is_running());
 }

@@ -11,9 +11,13 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::CloseHandle;
-use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::SystemInformation::GetTickCount;
-use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
@@ -75,14 +79,26 @@ pub struct Acct {
 }
 
 /// One sample. Sets `acct.dirty` when time was credited.
-pub fn credit(file: &mut ScreenTimeFile, acct: &mut Acct, now: u64, idle_ms: u64, name: &str, path: &str, local: Local) {
-    let elapsed = if acct.last_tick != 0 { now.saturating_sub(acct.last_tick).min(MAX_CREDIT_MS) } else { TICK_MS };
+pub fn credit(
+    file: &mut ScreenTimeFile,
+    acct: &mut Acct,
+    now: u64,
+    idle_ms: u64,
+    name: &str,
+    path: &str,
+    local: Local,
+) {
+    let elapsed = if acct.last_tick != 0 {
+        now.saturating_sub(acct.last_tick).min(MAX_CREDIT_MS)
+    } else {
+        TICK_MS
+    };
     acct.last_tick = now;
     if idle_ms >= IDLE_MS || name.is_empty() || AWAY.contains(&name.to_lowercase().as_str()) {
         return;
     }
     let key = day_key(local.year, local.month, local.day);
-    let day = file.days.entry(key).or_insert_with(Day::default);
+    let day = file.days.entry(key).or_default();
     day.total += elapsed;
     let app = friendly(name);
     *day.apps.entry(app.clone()).or_insert(0) += elapsed;
@@ -99,13 +115,17 @@ pub fn credit(file: &mut ScreenTimeFile, acct: &mut Acct, now: u64, idle_ms: u64
 }
 
 fn sorted_apps(day: Option<&Day>) -> Vec<(String, u64)> {
-    let mut apps: Vec<(String, u64)> = day.map(|d| d.apps.iter().map(|(k, v)| (k.clone(), *v)).collect()).unwrap_or_default();
+    let mut apps: Vec<(String, u64)> = day
+        .map(|d| d.apps.iter().map(|(k, v)| (k.clone(), *v)).collect())
+        .unwrap_or_default();
     apps.sort_by(|a, b| b.1.cmp(&a.1));
     apps
 }
 
 fn name_ms(apps: &[(String, u64)]) -> Vec<Value> {
-    apps.iter().map(|(n, ms)| json!({"name": n, "ms": ms})).collect()
+    apps.iter()
+        .map(|(n, ms)| json!({"name": n, "ms": ms}))
+        .collect()
 }
 
 /// `screentime:report`.
@@ -133,7 +153,7 @@ pub fn report(file: &ScreenTimeFile, today: Local, tracking: bool) -> Value {
     }
     let mut top: Option<&(String, u64)> = None;
     for t in &totals {
-        if top.map_or(true, |b| t.1 > b.1) {
+        if top.is_none_or(|b| t.1 > b.1) {
             top = Some(t);
         }
     }
@@ -147,7 +167,14 @@ pub fn report(file: &ScreenTimeFile, today: Local, tracking: bool) -> Value {
 
 fn valid_date(s: &str) -> bool {
     let b = s.as_bytes();
-    b.len() == 10 && b.iter().enumerate().all(|(i, c)| if i == 4 || i == 7 { *c == b'-' } else { c.is_ascii_digit() })
+    b.len() == 10
+        && b.iter().enumerate().all(|(i, c)| {
+            if i == 4 || i == 7 {
+                *c == b'-'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
 }
 
 /// `screentime:day`.
@@ -175,7 +202,10 @@ static SHARED: OnceLock<Arc<Shared>> = OnceLock::new();
 
 impl Shared {
     fn enabled(&self) -> bool {
-        self.store.get("settings").get("trackScreenTime").map_or(true, |v| v != &Value::Bool(false))
+        self.store
+            .get("settings")
+            .get("trackScreenTime")
+            .is_none_or(|v| v != &Value::Bool(false))
     }
 
     fn save(&self) {
@@ -203,7 +233,13 @@ impl Handle {
 pub fn screen_time_today() -> u64 {
     SHARED.get().map_or(0, |s| {
         let t = local_now();
-        s.data.lock().data.days.get(&day_key(t.year, t.month, t.day)).map(|d| d.total).unwrap_or(0)
+        s.data
+            .lock()
+            .data
+            .days
+            .get(&day_key(t.year, t.month, t.day))
+            .map(|d| d.total)
+            .unwrap_or(0)
     })
 }
 
@@ -216,8 +252,13 @@ pub fn stop_screen_time() {
 
 fn process_name_from_snapshot(pid: u32) -> String {
     unsafe {
-        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return String::new() };
-        let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return String::new();
+        };
+        let mut entry = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
         let mut found = String::new();
         if Process32FirstW(snap, &mut entry).is_ok() {
             loop {
@@ -231,15 +272,25 @@ fn process_name_from_snapshot(pid: u32) -> String {
             }
         }
         let _ = CloseHandle(snap);
-        found.strip_suffix(".exe").map(str::to_string).unwrap_or(found)
+        found
+            .strip_suffix(".exe")
+            .map(str::to_string)
+            .unwrap_or(found)
     }
 }
 
 /// (idle ms, process name, exe path) of the foreground app.
 fn sample() -> (u64, String, String) {
     unsafe {
-        let mut lii = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
-        let idle = if GetLastInputInfo(&mut lii).as_bool() { GetTickCount().wrapping_sub(lii.dwTime) as u64 } else { 0 };
+        let mut lii = LASTINPUTINFO {
+            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        let idle = if GetLastInputInfo(&mut lii).as_bool() {
+            GetTickCount().wrapping_sub(lii.dwTime) as u64
+        } else {
+            0
+        };
         let hwnd = GetForegroundWindow();
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
@@ -250,7 +301,14 @@ fn sample() -> (u64, String, String) {
         if let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
             let mut buf = vec![0u16; 1024];
             let mut len = buf.len() as u32;
-            if QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok() {
+            if QueryFullProcessImageNameW(
+                h,
+                PROCESS_NAME_WIN32,
+                windows::core::PWSTR(buf.as_mut_ptr()),
+                &mut len,
+            )
+            .is_ok()
+            {
                 path = String::from_utf16_lossy(&buf[..len as usize]);
             }
             let _ = CloseHandle(h);
@@ -258,7 +316,10 @@ fn sample() -> (u64, String, String) {
         let name = if path.is_empty() {
             process_name_from_snapshot(pid)
         } else {
-            std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
+            std::path::Path::new(&path)
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_default()
         };
         (idle, name, path)
     }
@@ -269,16 +330,25 @@ fn tick(s: &Shared) {
     let t = local_now();
     let mut data = s.data.lock();
     let mut acct = s.acct.lock();
-    credit(&mut data.data, &mut acct, now_ms(), idle, name.trim(), path.trim(), t);
+    credit(
+        &mut data.data,
+        &mut acct,
+        now_ms(),
+        idle,
+        name.trim(),
+        path.trim(),
+        t,
+    );
 }
 
 pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) -> Handle {
     // Loaded now, so a damaged file is found at start, not when first needed.
     let legacy = {
         let days = store.get("screenTime");
-        if days.as_object().map_or(false, |m| !m.is_empty()) {
+        if days.as_object().is_some_and(|m| !m.is_empty()) {
             let apps = store.get("screenTimeApps");
-            let v = json!({ "days": days, "apps": if apps.is_object() { apps } else { json!({}) } });
+            let v =
+                json!({ "days": days, "apps": if apps.is_object() { apps } else { json!({}) } });
             super::screentime_store::parse_file(&v.to_string()).map(|days| Legacy { days })
         } else {
             None
@@ -289,38 +359,55 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) -> Handle {
         store.set("screenTime", Value::Null);
         store.set("screenTimeApps", Value::Null);
     }
-    let shared = Arc::new(Shared { store, data: Mutex::new(data), acct: Mutex::new(Acct::default()), icons: Mutex::new(HashMap::new()) });
+    let shared = Arc::new(Shared {
+        store,
+        data: Mutex::new(data),
+        acct: Mutex::new(Acct::default()),
+        icons: Mutex::new(HashMap::new()),
+    });
     let _ = SHARED.set(shared.clone());
 
     // The sampler sleeps between ticks; while tracking is off it only wakes to look.
     {
         let s = shared.clone();
-        let _ = std::thread::Builder::new().name("screentime".into()).stack_size(256 * 1024).spawn(move || {
-            let mut last_save = Instant::now();
-            loop {
-                if s.enabled() {
-                    tick(&s);
-                    std::thread::sleep(Duration::from_millis(TICK_MS));
-                } else {
-                    s.acct.lock().last_tick = 0;
-                    std::thread::sleep(SAVE_EVERY);
+        let _ = std::thread::Builder::new()
+            .name("screentime".into())
+            .stack_size(256 * 1024)
+            .spawn(move || {
+                let mut last_save = Instant::now();
+                loop {
+                    if s.enabled() {
+                        tick(&s);
+                        std::thread::sleep(Duration::from_millis(TICK_MS));
+                    } else {
+                        s.acct.lock().last_tick = 0;
+                        std::thread::sleep(SAVE_EVERY);
+                    }
+                    if last_save.elapsed() >= SAVE_EVERY {
+                        s.save();
+                        last_save = Instant::now();
+                    }
                 }
-                if last_save.elapsed() >= SAVE_EVERY {
-                    s.save();
-                    last_save = Instant::now();
-                }
-            }
-        });
+            });
     }
 
     let s = shared.clone();
     r.handle_sync("screentime:get", move |_c, _a| {
         let t = local_now();
-        let ms = s.data.lock().data.days.get(&day_key(t.year, t.month, t.day)).map(|d| d.total).unwrap_or(0);
+        let ms = s
+            .data
+            .lock()
+            .data
+            .days
+            .get(&day_key(t.year, t.month, t.day))
+            .map(|d| d.total)
+            .unwrap_or(0);
         Ok(json!({ "installed": true, "ms": ms }))
     });
     let s = shared.clone();
-    r.handle_sync("screentime:report", move |_c, _a| Ok(report(&s.data.lock().data, local_now(), s.enabled())));
+    r.handle_sync("screentime:report", move |_c, _a| {
+        Ok(report(&s.data.lock().data, local_now(), s.enabled()))
+    });
     let s = shared.clone();
     r.handle_sync("screentime:day", move |_c, a| {
         Ok(match a.first().and_then(Value::as_str) {
@@ -332,8 +419,16 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) -> Handle {
     r.handle("screentime:icons", move |_c, a| {
         let s = s.clone();
         async move {
-            let names: Vec<String> =
-                a.first().and_then(Value::as_array).map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).take(40).collect()).unwrap_or_default();
+            let names: Vec<String> = a
+                .first()
+                .and_then(Value::as_array)
+                .map(|v| {
+                    v.iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .take(40)
+                        .collect()
+                })
+                .unwrap_or_default();
             let mut out = serde_json::Map::new();
             let mut todo = Vec::new();
             for name in names {
@@ -382,7 +477,12 @@ mod tests {
     use super::*;
 
     fn at(h: usize) -> Local {
-        Local { year: 2026, month: 5, day: 10, hour: h }
+        Local {
+            year: 2026,
+            month: 5,
+            day: 10,
+            hour: h,
+        }
     }
 
     #[test]
@@ -401,10 +501,26 @@ mod tests {
         let mut a = Acct::default();
         credit(&mut f, &mut a, 1_000_000, 0, "chrome", "C:\\c.exe", at(9));
         assert_eq!(f.days["2026-05-10"].total, 5000);
-        credit(&mut f, &mut a, 1_005_200, 0, "chrome", "C:\\other.exe", at(9));
+        credit(
+            &mut f,
+            &mut a,
+            1_005_200,
+            0,
+            "chrome",
+            "C:\\other.exe",
+            at(9),
+        );
         assert_eq!(f.days["2026-05-10"].total, 10200);
         // Woke from a night of sleep: at most two ticks.
-        credit(&mut f, &mut a, 1_005_200 + 8 * 3_600_000, 0, "chrome", "", at(9));
+        credit(
+            &mut f,
+            &mut a,
+            1_005_200 + 8 * 3_600_000,
+            0,
+            "chrome",
+            "",
+            at(9),
+        );
         assert_eq!(f.days["2026-05-10"].total, 20200);
         let d = &f.days["2026-05-10"];
         assert_eq!(d.apps["Chrome"], 20200);
@@ -433,9 +549,28 @@ mod tests {
     #[test]
     fn report_week_and_top() {
         let mut f = ScreenTimeFile::default();
-        let today = Local { year: 2026, month: 3, day: 2, hour: 0 };
-        f.days.insert("2026-03-02".into(), Day { total: 300, apps: [("A".to_string(), 100), ("B".to_string(), 200)].into(), hours: None });
-        f.days.insert("2026-02-28".into(), Day { total: 500, apps: [("A".to_string(), 500)].into(), hours: None });
+        let today = Local {
+            year: 2026,
+            month: 3,
+            day: 2,
+            hour: 0,
+        };
+        f.days.insert(
+            "2026-03-02".into(),
+            Day {
+                total: 300,
+                apps: [("A".to_string(), 100), ("B".to_string(), 200)].into(),
+                hours: None,
+            },
+        );
+        f.days.insert(
+            "2026-02-28".into(),
+            Day {
+                total: 500,
+                apps: [("A".to_string(), 500)].into(),
+                hours: None,
+            },
+        );
         let r = report(&f, today, true);
         let week = r["week"].as_array().unwrap();
         assert_eq!(week.len(), 7);
@@ -445,13 +580,23 @@ mod tests {
         assert_eq!(r["apps"][0]["name"], "B");
         assert_eq!(r["weekTop"], json!({"name": "A", "ms": 600}));
         assert_eq!(r["tracking"], true);
-        assert_eq!(report(&ScreenTimeFile::default(), today, false)["weekTop"], Value::Null);
+        assert_eq!(
+            report(&ScreenTimeFile::default(), today, false)["weekTop"],
+            Value::Null
+        );
     }
 
     #[test]
     fn day_detail_validates_date() {
         let mut f = ScreenTimeFile::default();
-        f.days.insert("2026-03-02".into(), Day { total: 3, apps: [("A".to_string(), 3)].into(), hours: Some(vec![1; 24]) });
+        f.days.insert(
+            "2026-03-02".into(),
+            Day {
+                total: 3,
+                apps: [("A".to_string(), 3)].into(),
+                hours: Some(vec![1; 24]),
+            },
+        );
         assert_eq!(day_detail(&f, "nope"), Value::Null);
         assert_eq!(day_detail(&f, "2026-3-2"), Value::Null);
         assert_eq!(day_detail(&f, "2026-03-02")["total"], 3);

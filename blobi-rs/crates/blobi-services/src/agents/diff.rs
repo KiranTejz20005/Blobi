@@ -98,9 +98,20 @@ fn count_fallback(old: &str, new: &str, path: &str, session_id: &str) -> FileDif
     let new_lines: Vec<&str> = new.split('\n').collect();
     let old_set: std::collections::HashSet<&str> = old_lines.iter().copied().collect();
     let new_set: std::collections::HashSet<&str> = new_lines.iter().copied().collect();
-    let added = new_lines.iter().filter(|l| !l.is_empty() && !old_set.contains(*l)).count();
-    let removed = old_lines.iter().filter(|l| !l.is_empty() && !new_set.contains(*l)).count();
-    FileDiff { added, removed, too_large: true, ..base(path, session_id) }
+    let added = new_lines
+        .iter()
+        .filter(|l| !l.is_empty() && !old_set.contains(*l))
+        .count();
+    let removed = old_lines
+        .iter()
+        .filter(|l| !l.is_empty() && !new_set.contains(*l))
+        .count();
+    FileDiff {
+        added,
+        removed,
+        too_large: true,
+        ..base(path, session_id)
+    }
 }
 
 fn build_diff_lines(old: &[String], new: &[String]) -> Vec<DiffLine> {
@@ -132,8 +143,18 @@ fn build_diff_lines(old: &[String], new: &[String]) -> Vec<DiffLine> {
     }
     matches.reverse();
 
-    let removed = |k: usize| DiffLine { kind: DiffKind::Removed, text: old[k].clone(), orig_line: k as i64 + 1, new_line: -1 };
-    let added = |k: usize| DiffLine { kind: DiffKind::Added, text: new[k].clone(), orig_line: -1, new_line: k as i64 + 1 };
+    let removed = |k: usize| DiffLine {
+        kind: DiffKind::Removed,
+        text: old[k].clone(),
+        orig_line: k as i64 + 1,
+        new_line: -1,
+    };
+    let added = |k: usize| DiffLine {
+        kind: DiffKind::Added,
+        text: new[k].clone(),
+        orig_line: -1,
+        new_line: k as i64 + 1,
+    };
     let mut result = vec![];
     let mut prev_old: i64 = -1;
     let mut prev_new: i64 = -1;
@@ -144,7 +165,12 @@ fn build_diff_lines(old: &[String], new: &[String]) -> Vec<DiffLine> {
         for k in (prev_new + 1) as usize..ni {
             result.push(added(k));
         }
-        result.push(DiffLine { kind: DiffKind::Context, text: old[oi].clone(), orig_line: oi as i64 + 1, new_line: ni as i64 + 1 });
+        result.push(DiffLine {
+            kind: DiffKind::Context,
+            text: old[oi].clone(),
+            orig_line: oi as i64 + 1,
+            new_line: ni as i64 + 1,
+        });
         prev_old = oi as i64;
         prev_new = ni as i64;
     }
@@ -175,8 +201,16 @@ fn build_hunks(lines: &[DiffLine], context: usize) -> Vec<DiffHunk> {
         .map(|(start, end)| {
             let hl = lines[start..=end].to_vec();
             DiffHunk {
-                orig_start: hl.iter().find(|l| l.orig_line > 0).map(|l| l.orig_line).unwrap_or(1),
-                new_start: hl.iter().find(|l| l.new_line > 0).map(|l| l.new_line).unwrap_or(1),
+                orig_start: hl
+                    .iter()
+                    .find(|l| l.orig_line > 0)
+                    .map(|l| l.orig_line)
+                    .unwrap_or(1),
+                new_start: hl
+                    .iter()
+                    .find(|l| l.new_line > 0)
+                    .map(|l| l.new_line)
+                    .unwrap_or(1),
                 lines: hl,
             }
         })
@@ -189,33 +223,63 @@ pub fn from_edit(old: &str, new: &str, path: &str, session_id: &str) -> FileDiff
     }
     let old_lines = split_lines(old);
     let new_lines = split_lines(new);
-    if old_lines.len() + new_lines.len() > DIFF_MAX_LINES || old_lines.len() * new_lines.len() > DIFF_MAX_CELLS {
+    if old_lines.len() + new_lines.len() > DIFF_MAX_LINES
+        || old_lines.len() * new_lines.len() > DIFF_MAX_CELLS
+    {
         return count_fallback(old, new, path, session_id);
     }
     let flat = build_diff_lines(&old_lines, &new_lines);
     let added = flat.iter().filter(|l| l.kind == DiffKind::Added).count();
     let removed = flat.iter().filter(|l| l.kind == DiffKind::Removed).count();
-    FileDiff { added, removed, hunks: build_hunks(&flat, CONTEXT), ..base(path, session_id) }
+    FileDiff {
+        added,
+        removed,
+        hunks: build_hunks(&flat, CONTEXT),
+        ..base(path, session_id)
+    }
 }
 
 pub fn from_new(content: &str, path: &str, session_id: &str) -> FileDiff {
     if content.len() > DIFF_MAX_BYTES {
         let line_count = content.split('\n').count();
-        return FileDiff { added: line_count, too_large: true, is_new_file: true, ..base(path, session_id) };
+        return FileDiff {
+            added: line_count,
+            too_large: true,
+            is_new_file: true,
+            ..base(path, session_id)
+        };
     }
     let lines = split_lines(content);
     if lines.len() > DIFF_MAX_LINES {
-        return FileDiff { added: lines.len(), too_large: true, is_new_file: true, ..base(path, session_id) };
+        return FileDiff {
+            added: lines.len(),
+            too_large: true,
+            is_new_file: true,
+            ..base(path, session_id)
+        };
     }
     let diff_lines: Vec<DiffLine> = lines
         .into_iter()
         .enumerate()
-        .map(|(i, text)| DiffLine { kind: DiffKind::Added, text, orig_line: -1, new_line: i as i64 + 1 })
+        .map(|(i, text)| DiffLine {
+            kind: DiffKind::Added,
+            text,
+            orig_line: -1,
+            new_line: i as i64 + 1,
+        })
         .collect();
     let n = diff_lines.len();
     FileDiff {
         added: n,
-        hunks: if n > 0 { vec![DiffHunk { orig_start: 0, new_start: 1, lines: diff_lines }] } else { vec![] },
+        hunks: if n > 0 {
+            vec![DiffHunk {
+                orig_start: 0,
+                new_start: 1,
+                lines: diff_lines,
+            }]
+        } else {
+            vec![]
+        },
         is_new_file: true,
         ..base(path, session_id)
     }
@@ -228,8 +292,17 @@ fn s<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
 /// Universal parser that extracts a FileDiff from Claude Code, Cursor, or Antigravity tool payloads.
 pub fn build_file_diff(tool: &str, input: Option<&Value>, session_id: &str) -> Option<FileDiff> {
     let input = input.filter(|v| v.is_object())?;
-    let path = s(input, "file_path").or_else(|| s(input, "path")).or_else(|| s(input, "Path")).or_else(|| s(input, "filepath"));
-    let nonzero = |d: FileDiff| if d.added > 0 || d.removed > 0 { Some(d) } else { None };
+    let path = s(input, "file_path")
+        .or_else(|| s(input, "path"))
+        .or_else(|| s(input, "Path"))
+        .or_else(|| s(input, "filepath"));
+    let nonzero = |d: FileDiff| {
+        if d.added > 0 || d.removed > 0 {
+            Some(d)
+        } else {
+            None
+        }
+    };
 
     match tool {
         "Edit" => {
@@ -251,7 +324,9 @@ pub fn build_file_diff(tool: &str, input: Option<&Value>, session_id: &str) -> O
                 if !e.is_object() {
                     continue;
                 }
-                let (Some(old), Some(new)) = (s(e, "old_string"), s(e, "new_string")) else { continue };
+                let (Some(old), Some(new)) = (s(e, "old_string"), s(e, "new_string")) else {
+                    continue;
+                };
                 let d = from_edit(old, new, path, session_id);
                 added += d.added;
                 removed += d.removed;
@@ -261,7 +336,13 @@ pub fn build_file_diff(tool: &str, input: Option<&Value>, session_id: &str) -> O
             if added == 0 && removed == 0 {
                 return None;
             }
-            Some(FileDiff { added, removed, hunks, too_large, ..base(path, session_id) })
+            Some(FileDiff {
+                added,
+                removed,
+                hunks,
+                too_large,
+                ..base(path, session_id)
+            })
         }
         "Write" | "write_file" => {
             let content = s(input, "content").or_else(|| s(input, "Content"))?;
@@ -272,7 +353,8 @@ pub fn build_file_diff(tool: &str, input: Option<&Value>, session_id: &str) -> O
             nonzero(from_new(content, path, session_id))
         }
         "edit_file" => {
-            let (target, replacement, path) = (s(input, "Target")?, s(input, "Replacement")?, path?);
+            let (target, replacement, path) =
+                (s(input, "Target")?, s(input, "Replacement")?, path?);
             nonzero(from_edit(target, replacement, path, session_id))
         }
         _ => None,
@@ -286,7 +368,12 @@ mod tests {
 
     #[test]
     fn edit_counts_and_hunks() {
-        let d = build_file_diff("Edit", Some(&json!({"file_path":"C:\\a\\b.ts","old_string":"a\nb\nc","new_string":"a\nX\nc"})), "s").unwrap();
+        let d = build_file_diff(
+            "Edit",
+            Some(&json!({"file_path":"C:\\a\\b.ts","old_string":"a\nb\nc","new_string":"a\nX\nc"})),
+            "s",
+        )
+        .unwrap();
         assert_eq!((d.added, d.removed), (1, 1));
         assert_eq!(d.file_name, "b.ts");
         assert_eq!(d.hunks.len(), 1);
@@ -295,17 +382,32 @@ mod tests {
 
     #[test]
     fn write_is_new_file_and_noop_edits_are_none() {
-        let d = build_file_diff("Write", Some(&json!({"file_path":"/x/y.rs","content":"one\ntwo\n"})), "s").unwrap();
+        let d = build_file_diff(
+            "Write",
+            Some(&json!({"file_path":"/x/y.rs","content":"one\ntwo\n"})),
+            "s",
+        )
+        .unwrap();
         assert!(d.is_new_file);
         assert_eq!(d.added, 2);
-        assert!(build_file_diff("Edit", Some(&json!({"file_path":"x","old_string":"","new_string":""})), "s").is_none());
+        assert!(build_file_diff(
+            "Edit",
+            Some(&json!({"file_path":"x","old_string":"","new_string":""})),
+            "s"
+        )
+        .is_none());
         assert!(build_file_diff("Bash", Some(&json!({"command":"ls"})), "s").is_none());
     }
 
     #[test]
     fn serialises_camel_case() {
-        let d = build_file_diff("Write", Some(&json!({"path":"p.txt","content":"x"})), "s").unwrap();
+        let d =
+            build_file_diff("Write", Some(&json!({"path":"p.txt","content":"x"})), "s").unwrap();
         let v = serde_json::to_value(&d).unwrap();
-        assert!(v.get("isNewFile").is_some() && v.get("tooLarge").is_some() && v["hunks"][0]["lines"][0]["kind"] == "added");
+        assert!(
+            v.get("isNewFile").is_some()
+                && v.get("tooLarge").is_some()
+                && v["hunks"][0]["lines"][0]["kind"] == "added"
+        );
     }
 }

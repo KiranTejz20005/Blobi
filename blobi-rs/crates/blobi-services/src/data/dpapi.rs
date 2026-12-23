@@ -20,7 +20,10 @@ mod win {
 
     pub fn protect(data: &[u8]) -> Option<Vec<u8>> {
         unsafe {
-            let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
+            let input = CRYPT_INTEGER_BLOB {
+                cbData: data.len() as u32,
+                pbData: data.as_ptr() as *mut u8,
+            };
             let mut out = CRYPT_INTEGER_BLOB::default();
             CryptProtectData(&input, None, None, None, None, 0, &mut out).ok()?;
             let v = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
@@ -31,7 +34,10 @@ mod win {
 
     pub fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
         unsafe {
-            let input = CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 };
+            let input = CRYPT_INTEGER_BLOB {
+                cbData: data.len() as u32,
+                pbData: data.as_ptr() as *mut u8,
+            };
             let mut out = CRYPT_INTEGER_BLOB::default();
             CryptUnprotectData(&input, None, None, None, None, 0, &mut out).ok()?;
             let v = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
@@ -135,7 +141,10 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let enc = encrypt_string(&dir, r#"{"plan":"pro_lifetime"}"#).unwrap();
         assert_ne!(enc, br#"{"plan":"pro_lifetime"}"#);
-        assert_eq!(decrypt_string(&dir, &enc).unwrap(), r#"{"plan":"pro_lifetime"}"#);
+        assert_eq!(
+            decrypt_string(&dir, &enc).unwrap(),
+            r#"{"plan":"pro_lifetime"}"#
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -148,7 +157,11 @@ mod tests {
         let mut wrapped = b"DPAPI".to_vec();
         wrapped.extend(protect(&key).unwrap());
         let b64 = base64::engine::general_purpose::STANDARD.encode(wrapped);
-        std::fs::write(dir.join("Local State"), format!(r#"{{"os_crypt":{{"encrypted_key":"{b64}"}}}}"#)).unwrap();
+        std::fs::write(
+            dir.join("Local State"),
+            format!(r#"{{"os_crypt":{{"encrypted_key":"{b64}"}}}}"#),
+        )
+        .unwrap();
         let enc = encrypt_string(&dir, "hello").unwrap();
         assert_eq!(&enc[..3], b"v10");
         assert_eq!(decrypt_string(&dir, &enc).unwrap(), "hello");

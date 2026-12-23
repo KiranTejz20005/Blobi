@@ -8,6 +8,8 @@
 //! * [`Store`]: `desknotch-store.json`, byte-compatible with the Electron app.
 
 pub mod host;
+#[cfg(windows)]
+pub mod job;
 pub mod paths;
 pub mod router;
 pub mod store;
@@ -22,5 +24,6 @@ pub type Result<T> = std::result::Result<T, String>;
 
 /// Read argument `i` as a typed value, `null`/missing -> `None`.
 pub fn arg<T: serde::de::DeserializeOwned>(args: &Args, i: usize) -> Option<T> {
-    args.get(i).and_then(|v| serde_json::from_value(v.clone()).ok())
+    args.get(i)
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
 }

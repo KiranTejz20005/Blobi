@@ -1,0 +1,188 @@
+{
+ "name": "widget-water-native",
+ "width": 136,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    136,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Water",
+   "lines": [
+    [
+     11,
+     9,
+     36.95,
+     17
+    ]
+   ],
+   "color": "rgb(10, 132, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "8",
+   "lines": [
+    [
+     93.08,
+     11,
+     6.78,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": " goal",
+   "lines": [
+    [
+     99.86,
+     11,
+     25.14,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 52 52\" width=\"52\" height=\"52\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"26\" cy=\"26\" r=\"23.25\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"5.5\"></circle><circle cx=\"26\" cy=\"26\" r=\"23.25\" fill=\"none\" stroke=\"var(--color-ios-blue)\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-dasharray=\"146.08405839192537\" stroke-dashoffset=\"146.08405839192537\"></circle></svg>",
+   "box": [
+    42,
+    36.16,
+    52,
+    52
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    62.67,
+    52.25,
+    10.66,
+    19.8
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "0",
+   "lines": [
+    [
+     62.67,
+     50.25,
+     10.66,
+     23
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 18,
+   "weight": 600,
+   "leading": "19.8px",
+   "tracking": "-0.576px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "button",
+   "label": "Remove a glass",
+   "box": [
+    39,
+    99,
+    26,
+    26
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.3,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-minus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path></svg>",
+   "box": [
+    45.5,
+    105.5,
+    13,
+    13
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 0.3,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "Add a glass of water",
+   "box": [
+    71,
+    99,
+    26,
+    26
+   ],
+   "background": "rgb(10, 132, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>",
+   "box": [
+    77,
+    105,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

@@ -7,10 +7,15 @@ use std::sync::OnceLock;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::AddClipboardFormatListener;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
-use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_SPACE};
+use windows::Win32::System::RemoteDesktop::{
+    WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
+};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    RegisterHotKey, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, VK_SPACE,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, TranslateMessage, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSW,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW,
+    TranslateMessage, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSW,
 };
 
 const WM_HOTKEY: u32 = 0x0312;
@@ -56,29 +61,56 @@ pub fn start(hooks: Hooks) {
         return;
     }
     let (tx, rx) = std::sync::mpsc::channel::<()>();
-    let spawned = std::thread::Builder::new().name("desk-msgwin".into()).stack_size(256 * 1024).spawn(move || unsafe {
-        let class = wide("BlobiDeskMsgWin");
-        let hinst = GetModuleHandleW(None).unwrap_or_default();
-        let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: hinst.into(), lpszClassName: pcwstr(&class), ..Default::default() };
-        RegisterClassW(&wc);
-        let title = wide("");
-        // A hidden, never-shown top-level window (message-only windows get no broadcasts).
-        let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), pcwstr(&class), pcwstr(&title), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(hinst.into()), None);
-        let Ok(hwnd) = hwnd else {
+    let spawned = std::thread::Builder::new()
+        .name("desk-msgwin".into())
+        .stack_size(256 * 1024)
+        .spawn(move || unsafe {
+            let class = wide("BlobiDeskMsgWin");
+            let hinst = GetModuleHandleW(None).unwrap_or_default();
+            let wc = WNDCLASSW {
+                lpfnWndProc: Some(proc),
+                hInstance: hinst.into(),
+                lpszClassName: pcwstr(&class),
+                ..Default::default()
+            };
+            RegisterClassW(&wc);
+            let title = wide("");
+            // A hidden, never-shown top-level window (message-only windows get no broadcasts).
+            let hwnd = CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                pcwstr(&class),
+                pcwstr(&title),
+                WINDOW_STYLE(0),
+                0,
+                0,
+                0,
+                0,
+                None,
+                None,
+                Some(hinst.into()),
+                None,
+            );
+            let Ok(hwnd) = hwnd else {
+                let _ = tx.send(());
+                return;
+            };
+            let _ = AddClipboardFormatListener(hwnd);
+            let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
+            let ok = RegisterHotKey(
+                Some(hwnd),
+                1,
+                MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT,
+                VK_SPACE.0 as u32,
+            )
+            .is_ok();
+            HOTKEY_OK.store(ok, Ordering::Relaxed);
             let _ = tx.send(());
-            return;
-        };
-        let _ = AddClipboardFormatListener(hwnd);
-        let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
-        let ok = RegisterHotKey(Some(hwnd), 1, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_SPACE.0 as u32).is_ok();
-        HOTKEY_OK.store(ok, Ordering::Relaxed);
-        let _ = tx.send(());
-        let mut msg = MSG::default();
-        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
-            let _ = TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    });
+            let mut msg = MSG::default();
+            while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        });
     if spawned.is_ok() {
         let _ = rx.recv_timeout(std::time::Duration::from_secs(2));
     }

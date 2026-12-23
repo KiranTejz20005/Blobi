@@ -1,10 +1,10 @@
 //! Port of `main/ipc/claudeIpc.ts`: Claude Code session discovery (`~/.claude/sessions`),
 //! delivery into a running session's messaging socket, and the session transcript.
 use super::files::parse_time;
-use super::ChatMessage;
+use super::{home_dir, ChatMessage};
 use serde_json::{json, Value};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 
@@ -16,10 +16,6 @@ pub struct ActiveClaudeSession {
     pub messaging_socket_path: String,
     pub peer_token: String,
     pub updated_at: i64,
-}
-
-fn home() -> PathBuf {
-    dirs::home_dir().unwrap_or_default()
 }
 
 fn num(v: Option<&Value>) -> i64 {
@@ -40,17 +36,31 @@ fn truthy_str(v: Option<&Value>) -> Option<String> {
 
 /// Active Claude Code sessions on this machine, newest first.
 pub fn get_active_claude_sessions() -> Vec<ActiveClaudeSession> {
-    active_sessions_in(&home().join(".claude").join("sessions"))
+    active_sessions_in(&home_dir().join(".claude").join("sessions"))
 }
 
 pub(crate) fn active_sessions_in(dir: &Path) -> Vec<ActiveClaudeSession> {
-    let Ok(rd) = fs::read_dir(dir) else { return vec![] };
-    let files: Vec<String> = rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    let Ok(rd) = fs::read_dir(dir) else {
+        return vec![];
+    };
+    let files: Vec<String> = rd
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
     let mut active = vec![];
     for jf in files.iter().filter(|f| f.ends_with(".json")) {
-        let Ok(text) = fs::read_to_string(dir.join(jf)) else { continue };
-        let Ok(content) = serde_json::from_str::<Value>(&text) else { continue };
-        let (Some(socket), Some(session_id)) = (truthy_str(content.get("messagingSocketPath")), truthy_str(content.get("sessionId"))) else { continue };
+        let Ok(text) = fs::read_to_string(dir.join(jf)) else {
+            continue;
+        };
+        let Ok(content) = serde_json::from_str::<Value>(&text) else {
+            continue;
+        };
+        let (Some(socket), Some(session_id)) = (
+            truthy_str(content.get("messagingSocketPath")),
+            truthy_str(content.get("sessionId")),
+        ) else {
+            continue;
+        };
 
         // Companion key file: <pid>.<hash>.key
         let pid_prefix = match content.get("pid") {
@@ -59,14 +69,25 @@ pub(crate) fn active_sessions_in(dir: &Path) -> Vec<ActiveClaudeSession> {
             _ => "undefined.".into(),
         };
         let mut peer_token = String::new();
-        if let Some(key_file) = files.iter().find(|f| f.starts_with(&pid_prefix) && f.ends_with(".key")) {
+        if let Some(key_file) = files
+            .iter()
+            .find(|f| f.starts_with(&pid_prefix) && f.ends_with(".key"))
+        {
             if let Ok(k) = fs::read_to_string(dir.join(key_file)) {
                 if let Ok(kv) = serde_json::from_str::<Value>(&k) {
-                    peer_token = kv.get("peerToken").and_then(Value::as_str).unwrap_or("").to_string();
+                    peer_token = kv
+                        .get("peerToken")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
                 }
             }
         }
-        let updated = if num(content.get("updatedAt")) != 0 { num(content.get("updatedAt")) } else { num(content.get("startedAt")) };
+        let updated = if num(content.get("updatedAt")) != 0 {
+            num(content.get("updatedAt"))
+        } else {
+            num(content.get("startedAt"))
+        };
         active.push(ActiveClaudeSession {
             pid: num(content.get("pid")),
             session_id,
@@ -80,28 +101,41 @@ pub(crate) fn active_sessions_in(dir: &Path) -> Vec<ActiveClaudeSession> {
     active
 }
 
-/// Finds the matching active Claude session by sessionId, then cwd, falling back to the newest.
-pub fn find_active_claude_session(session_id: Option<&str>, cwd: Option<&str>) -> Option<ActiveClaudeSession> {
+/// The running Claude Code session with this id. Without an id, the only one in the folder `cwd`.
+pub fn find_active_claude_session(
+    session_id: Option<&str>,
+    cwd: Option<&str>,
+) -> Option<ActiveClaudeSession> {
     pick_session(get_active_claude_sessions(), session_id, cwd)
 }
 
-pub(crate) fn pick_session(all: Vec<ActiveClaudeSession>, session_id: Option<&str>, cwd: Option<&str>) -> Option<ActiveClaudeSession> {
-    if all.is_empty() {
-        return None;
-    }
+/// No match is `None`, never "the newest": a message typed for one session must not land in
+/// another, even one in the same folder.
+pub(crate) fn pick_session(
+    all: Vec<ActiveClaudeSession>,
+    session_id: Option<&str>,
+    cwd: Option<&str>,
+) -> Option<ActiveClaudeSession> {
     if let Some(id) = session_id.filter(|s| !s.is_empty()) {
-        let clean = id.strip_prefix("claude:").unwrap_or(id).trim().to_lowercase();
-        if let Some(m) = all.iter().find(|s| s.session_id.to_lowercase() == clean) {
-            return Some(m.clone());
-        }
+        let clean = id
+            .strip_prefix("claude:")
+            .unwrap_or(id)
+            .trim()
+            .to_lowercase();
+        return all
+            .into_iter()
+            .find(|s| s.session_id.to_lowercase() == clean);
     }
-    if let Some(cwd) = cwd.filter(|s| !s.is_empty()) {
-        let norm = cwd.to_lowercase().replace('\\', "/");
-        if let Some(m) = all.iter().find(|s| s.cwd.to_lowercase().replace('\\', "/") == norm) {
-            return Some(m.clone());
-        }
-    }
-    all.into_iter().next()
+    let norm = |p: &str| {
+        p.to_lowercase()
+            .replace('\\', "/")
+            .trim_end_matches('/')
+            .to_string()
+    };
+    let cwd = norm(cwd.filter(|s| !s.is_empty())?);
+    let mut here = all.into_iter().filter(|s| norm(&s.cwd) == cwd);
+    let only = here.next()?;
+    here.next().is_none().then_some(only)
 }
 
 /// The wire payload: an auth frame (when a peer token exists) then the user message frame.
@@ -146,20 +180,33 @@ pub async fn send_to_claude_socket(session: &ActiveClaudeSession, text: &str) ->
         }
     };
     // Safety timeout, as the TS has.
-    tokio::time::timeout(Duration::from_secs(3), attempt).await.unwrap_or(false)
+    tokio::time::timeout(Duration::from_secs(3), attempt)
+        .await
+        .unwrap_or(false)
 }
 
 /// Real-time chat transcript from Claude Code's session jsonl file.
 pub fn get_claude_transcript(session_id: &str) -> Vec<ChatMessage> {
-    transcript_in(&home().join(".claude").join("projects"), session_id)
+    transcript_in(&home_dir().join(".claude").join("projects"), session_id)
 }
 
 pub(crate) fn transcript_in(projects: &Path, session_id: &str) -> Vec<ChatMessage> {
-    let clean = session_id.strip_prefix("claude:").unwrap_or(session_id).trim().to_string();
-    let Ok(rd) = fs::read_dir(projects) else { return vec![] };
-    let target = rd.filter_map(|e| e.ok()).map(|e| e.path().join(format!("{clean}.jsonl"))).find(|p| p.exists());
+    let clean = session_id
+        .strip_prefix("claude:")
+        .unwrap_or(session_id)
+        .trim()
+        .to_string();
+    let Ok(rd) = fs::read_dir(projects) else {
+        return vec![];
+    };
+    let target = rd
+        .filter_map(|e| e.ok())
+        .map(|e| e.path().join(format!("{clean}.jsonl")))
+        .find(|p| p.exists());
     let Some(target) = target else { return vec![] };
-    let Ok(text) = fs::read_to_string(target) else { return vec![] };
+    let Ok(text) = fs::read_to_string(target) else {
+        return vec![];
+    };
     let lines: Vec<&str> = text.split('\n').filter(|l| !l.is_empty()).collect();
     parse_transcript(&clean, &lines)
 }
@@ -174,19 +221,33 @@ fn cut(s: &str, max: usize) -> String {
 
 pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> {
     let mut msgs: Vec<ChatMessage> = vec![];
-    let mut push = |id: String, role: &str, text: String, timestamp: i64| msgs.push(ChatMessage { id, role: role.into(), text, timestamp });
+    let mut push = |id: String, role: &str, text: String, timestamp: i64| {
+        msgs.push(ChatMessage {
+            id,
+            role: role.into(),
+            text,
+            timestamp,
+        })
+    };
     for (i, line) in lines.iter().enumerate() {
-        let Ok(row) = serde_json::from_str::<Value>(line) else { continue };
+        let Ok(row) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
         let time = parse_time(row.get("timestamp"));
         let ty = row.get("type").and_then(Value::as_str);
-        let Some(message) = row.get("message").filter(|m| !m.is_null()) else { continue };
+        let Some(message) = row.get("message").filter(|m| !m.is_null()) else {
+            continue;
+        };
         let content = message.get("content");
         if ty == Some("user") {
             let text = match content {
                 Some(Value::String(s)) => s.clone(),
                 Some(Value::Array(a)) => a
                     .iter()
-                    .filter(|c| c.get("type").and_then(Value::as_str) == Some("text") && c.get("text").map(Value::is_string).unwrap_or(false))
+                    .filter(|c| {
+                        c.get("type").and_then(Value::as_str) == Some("text")
+                            && c.get("text").map(Value::is_string).unwrap_or(false)
+                    })
                     .map(|c| c["text"].as_str().unwrap())
                     .collect::<Vec<_>>()
                     .join("\n"),
@@ -201,7 +262,12 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                     .trim()
                     .to_string();
                 if !clean_text.is_empty() {
-                    push(format!("claude-{clean}-{}-u", id_or(row.get("uuid"), i)), "user", clean_text, time);
+                    push(
+                        format!("claude-{clean}-{}-u", id_or(row.get("uuid"), i)),
+                        "user",
+                        clean_text,
+                        time,
+                    );
                 }
             }
         } else if ty == Some("assistant") {
@@ -212,13 +278,19 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                     for c in a {
                         let cty = c.get("type").and_then(Value::as_str);
                         let ctext = c.get("text").and_then(Value::as_str);
-                        if cty == Some("text") && ctext.map(|t| !t.trim().is_empty()).unwrap_or(false) {
+                        if cty == Some("text")
+                            && ctext.map(|t| !t.trim().is_empty()).unwrap_or(false)
+                        {
                             if !text.is_empty() {
                                 text.push_str("\n\n");
                             }
                             text.push_str(ctext.unwrap().trim());
                         } else if cty == Some("tool_use") {
-                            let tool = c.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or("Tool");
+                            let tool = c
+                                .get("name")
+                                .and_then(Value::as_str)
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or("Tool");
                             let input = c.get("input");
                             if tool == "AskUserQuestion" {
                                 let q = input
@@ -229,7 +301,12 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                                     .and_then(Value::as_str)
                                     .filter(|s| !s.is_empty());
                                 if let Some(q) = q {
-                                    push(format!("claude-{clean}-{}-q", id_or(c.get("id"), i)), "tool", format!("Question: {q}"), time);
+                                    push(
+                                        format!("claude-{clean}-{}-q", id_or(c.get("id"), i)),
+                                        "tool",
+                                        format!("Question: {q}"),
+                                        time,
+                                    );
                                 }
                             } else {
                                 let pick = ["command", "file_path", "path"].iter().find_map(|k| {
@@ -243,7 +320,12 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                                     Some(Value::String(s)) => cut(s, 80),
                                     _ => tool.to_string(),
                                 };
-                                push(format!("claude-{clean}-{}-t", id_or(c.get("id"), i)), "tool", format!("{tool}: {shown}"), time);
+                                push(
+                                    format!("claude-{clean}-{}-t", id_or(c.get("id"), i)),
+                                    "tool",
+                                    format!("{tool}: {shown}"),
+                                    time,
+                                );
                             }
                         }
                     }
@@ -251,7 +333,12 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                 _ => {}
             }
             if !text.is_empty() {
-                push(format!("claude-{clean}-{}-a", id_or(row.get("uuid"), i)), "assistant", text.trim().to_string(), time);
+                push(
+                    format!("claude-{clean}-{}-a", id_or(row.get("uuid"), i)),
+                    "assistant",
+                    text.trim().to_string(),
+                    time,
+                );
             }
         }
     }
@@ -276,34 +363,74 @@ mod tests {
         let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
         let m = parse_transcript("s", &refs);
         assert_eq!(m.len(), 4);
-        assert_eq!((m[0].role.as_str(), m[0].text.as_str(), m[0].id.as_str()), ("user", "hi", "claude-s-u1-u"));
+        assert_eq!(
+            (m[0].role.as_str(), m[0].text.as_str(), m[0].id.as_str()),
+            ("user", "hi", "claude-s-u1-u")
+        );
         assert_eq!(m[0].timestamp, 1735689600000);
         assert_eq!(m[1].text, "Bash: ls");
         assert_eq!(m[2].text, "Question: Which?");
-        assert_eq!((m[3].role.as_str(), m[3].text.as_str()), ("assistant", "hello"));
+        assert_eq!(
+            (m[3].role.as_str(), m[3].text.as_str()),
+            ("assistant", "hello")
+        );
     }
 
     #[test]
-    fn session_discovery_pairs_key_file_and_picks_by_id_then_cwd_then_newest() {
+    fn session_discovery_pairs_key_file_and_never_picks_another_session() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("11.json"), json!({"pid":11,"sessionId":"AbC","cwd":"C:\\p\\a","messagingSocketPath":"\\\\.\\pipe\\x","updatedAt":5}).to_string()).unwrap();
-        fs::write(dir.path().join("11.hash.key"), json!({"peerToken":"tok"}).to_string()).unwrap();
+        fs::write(
+            dir.path().join("11.hash.key"),
+            json!({"peerToken":"tok"}).to_string(),
+        )
+        .unwrap();
         fs::write(dir.path().join("12.json"), json!({"pid":12,"sessionId":"def","cwd":"C:\\p\\b","messagingSocketPath":"\\\\.\\pipe\\y","startedAt":9}).to_string()).unwrap();
-        fs::write(dir.path().join("13.json"), json!({"pid":13,"sessionId":"nosock"}).to_string()).unwrap();
+        fs::write(
+            dir.path().join("13.json"),
+            json!({"pid":13,"sessionId":"nosock"}).to_string(),
+        )
+        .unwrap();
         let all = active_sessions_in(dir.path());
         assert_eq!(all.len(), 2);
         assert_eq!(all[0].session_id, "def");
-        assert_eq!(pick_session(all.clone(), Some("claude:abc"), None).unwrap().peer_token, "tok");
-        assert_eq!(pick_session(all.clone(), Some("zzz"), Some("c:/p/b")).unwrap().pid, 12);
-        assert_eq!(pick_session(all, None, None).unwrap().pid, 12);
+        assert_eq!(
+            pick_session(all.clone(), Some("claude:abc"), None)
+                .unwrap()
+                .peer_token,
+            "tok"
+        );
+        // An id that is not running matches nothing, not a session in the same folder or the newest.
+        assert!(pick_session(all.clone(), Some("zzz"), Some("c:/p/b")).is_none());
+        assert!(pick_session(all.clone(), None, None).is_none());
+        assert_eq!(
+            pick_session(all.clone(), None, Some("c:/p/b")).unwrap().pid,
+            12
+        );
+        // Two in one folder: no telling which was meant.
+        let twice = [all.clone(), all].concat();
+        assert!(pick_session(twice, None, Some("c:/p/b")).is_none());
     }
 
     #[test]
     fn socket_payload_has_auth_then_user_frame() {
-        let s = ActiveClaudeSession { pid: 1, session_id: "s".into(), cwd: String::new(), messaging_socket_path: String::new(), peer_token: "t".into(), updated_at: 0 };
+        let s = ActiveClaudeSession {
+            pid: 1,
+            session_id: "s".into(),
+            cwd: String::new(),
+            messaging_socket_path: String::new(),
+            peer_token: "t".into(),
+            updated_at: 0,
+        };
         let p = socket_payload(&s, "yo");
-        let frames: Vec<Value> = p.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let frames: Vec<Value> = p
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
         assert_eq!(frames[0], json!({"type":"auth","token":"t"}));
-        assert_eq!(frames[1], json!({"type":"user","message":{"role":"user","content":"yo"}}));
+        assert_eq!(
+            frames[1],
+            json!({"type":"user","message":{"role":"user","content":"yo"}})
+        );
     }
 }

@@ -1,0 +1,124 @@
+{
+ "name": "widget-wind-native",
+ "width": 282,
+ "height": 63,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    63
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"43\" height=\"43\" class=\"shrink-0\" role=\"img\" aria-label=\"Wind from the SW\"><circle cx=\"50\" cy=\"50\" r=\"47\" fill=\"#2c2c2e\"></circle><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.7\" stroke-width=\"3\" transform=\"rotate(0 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(15 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(30 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(45 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(60 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(75 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.7\" stroke-width=\"3\" transform=\"rotate(90 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(105 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(120 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(135 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(150 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(165 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.7\" stroke-width=\"3\" transform=\"rotate(180 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(195 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(210 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(225 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(240 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(255 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.7\" stroke-width=\"3\" transform=\"rotate(270 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(285 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(300 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(315 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(330 50 50)\"></line><line x1=\"50\" y1=\"7\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.3\" stroke-width=\"2\" transform=\"rotate(345 50 50)\"></line><g style=\"transform: rotate(420deg); transform-origin: 50px 50px 0px; transform-box: fill-box;\"><path d=\"M50 22 L60 52 L50 46 L40 52 Z\" fill=\"#ffffff\"></path></g></svg>",
+   "box": [
+    15,
+    10,
+    43,
+    43
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "15",
+   "lines": [
+    [
+     70,
+     9.5,
+     27.27,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "22px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "km/h",
+   "lines": [
+    [
+     102.38,
+     18.5,
+     32.3,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "SW",
+   "lines": [
+    [
+     70,
+     36.5,
+     18.47,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": " wind",
+   "lines": [
+    [
+     88.47,
+     36.5,
+     29.2,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  }
+ ]
+}

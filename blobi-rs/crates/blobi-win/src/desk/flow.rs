@@ -6,7 +6,8 @@ use blobi_core::{json, Router, SharedHost, Store, Value};
 use parking_lot::Mutex;
 use std::sync::Arc;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_CONTROL,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+    VIRTUAL_KEY, VK_CONTROL,
 };
 
 const FLOW_ACCELERATOR: &str = "Control+Shift+Space";
@@ -20,7 +21,11 @@ struct Shared {
 pub struct Handle(Arc<Shared>);
 
 fn notch_windows(host: &SharedHost) -> Vec<String> {
-    let mut v: Vec<String> = host.windows().into_iter().filter(|w| w.starts_with("notch-")).collect();
+    let mut v: Vec<String> = host
+        .windows()
+        .into_iter()
+        .filter(|w| w.starts_with("notch-"))
+        .collect();
     v.sort();
     v
 }
@@ -36,7 +41,18 @@ impl Handle {
 }
 
 fn key(vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
-    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } } }
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    }
 }
 
 /// Ctrl+V into whatever has focus.
@@ -54,7 +70,10 @@ pub fn send_ctrl_v() {
 }
 
 pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) -> Handle {
-    let shared = Arc::new(Shared { host, state: Mutex::new(json!({ "active": false, "phase": "idle", "text": "" })) });
+    let shared = Arc::new(Shared {
+        host,
+        state: Mutex::new(json!({ "active": false, "phase": "idle", "text": "" })),
+    });
 
     r.handle_sync("flow:paste", |_c, a| {
         let text = match a.first().and_then(Value::as_str) {
@@ -65,7 +84,7 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) -> Handle 
         let auto = match a.get(1) {
             None | Some(Value::Null) => true,
             Some(Value::Bool(b)) => *b,
-            Some(Value::Number(n)) => n.as_f64().map_or(true, |f| f != 0.0),
+            Some(Value::Number(n)) => n.as_f64() != Some(0.0),
             Some(Value::String(s)) => !s.is_empty(),
             Some(_) => true,
         };
@@ -84,12 +103,24 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) -> Handle 
         }
     });
 
-    r.handle_sync("flow:copy", |_c, a| match a.first().and_then(Value::as_str) {
-        Some(t) => {
-            let _ = write_text(t);
-            Ok(json!({ "success": true }))
+    let h = shared.host.clone();
+    r.handle_sync("flow:start", move |c, _a| {
+        super::speech::start(h.clone(), c.window);
+        Ok(Value::Null)
+    });
+    r.handle_sync("flow:stop", |_c, _a| {
+        super::speech::stop();
+        Ok(Value::Null)
+    });
+
+    r.handle_sync("flow:copy", |_c, a| {
+        match a.first().and_then(Value::as_str) {
+            Some(t) => {
+                let _ = write_text(t);
+                Ok(json!({ "success": true }))
+            }
+            None => Ok(json!({ "success": false })),
         }
-        None => Ok(json!({ "success": false })),
     });
 
     let s = shared.clone();

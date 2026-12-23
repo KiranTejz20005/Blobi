@@ -10,10 +10,18 @@ use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
-use windows::Win32::UI::Shell::{SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE, SHFILEOPSTRUCTW};
+use windows::Win32::UI::Shell::{
+    SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE,
+    SHFILEOPSTRUCTW,
+};
 
 pub fn is_image(p: &Path) -> bool {
-    matches!(p.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref(), Some("png" | "jpg" | "jpeg"))
+    matches!(
+        p.extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .as_deref(),
+        Some("png" | "jpg" | "jpeg")
+    )
 }
 
 /// The folders a capture can land in, where they exist.
@@ -63,13 +71,22 @@ fn resolve(p: &str) -> Option<PathBuf> {
 /// An image directly inside a screenshot folder: the only files the capture card may
 /// touch, so these handlers can never be pointed anywhere else.
 fn is_capture(file: &Path) -> bool {
-    is_image(file) && file.parent().map_or(false, |d| folders().iter().any(|f| same(f, d)))
+    is_image(file)
+        && file
+            .parent()
+            .is_some_and(|d| folders().iter().any(|f| same(f, d)))
 }
 
 /// Characters Windows forbids in a name, and trailing dots or spaces it drops.
 pub fn sanitize_name(name: &str) -> String {
-    let cleaned: String = name.chars().filter(|c| !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') && (*c as u32) >= 0x20).collect();
-    cleaned.trim().trim_end_matches(|c| c == '.' || c == ' ').to_string()
+    let cleaned: String = name
+        .chars()
+        .filter(|c| {
+            !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
+                && (*c as u32) >= 0x20
+        })
+        .collect();
+    cleaned.trim().trim_end_matches(['.', ' ']).to_string()
 }
 
 static SEEN: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
@@ -87,7 +104,9 @@ fn key(p: &Path) -> String {
 fn settled(file: &Path) -> bool {
     let mut last: i64 = -1;
     for _ in 0..20 {
-        let size = std::fs::metadata(file).map(|m| m.len() as i64).unwrap_or(-1);
+        let size = std::fs::metadata(file)
+            .map(|m| m.len() as i64)
+            .unwrap_or(-1);
         if size > 0 && size == last {
             return true;
         }
@@ -113,7 +132,9 @@ fn trash(path: &Path) -> bool {
 pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
     // Discards a capture: to the Recycle Bin, so a slip can be undone.
     r.handle("screenshot:discard", |_c, a| async move {
-        let Some(resolved) = a.first().and_then(Value::as_str).and_then(resolve) else { return Ok(json!(false)) };
+        let Some(resolved) = a.first().and_then(Value::as_str).and_then(resolve) else {
+            return Ok(json!(false));
+        };
         if !is_capture(&resolved) {
             return Ok(json!(false));
         }
@@ -127,8 +148,15 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
     // Renames a capture in its folder, keeping its extension: the new path, or null when
     // the name is empty or taken, or Windows refuses it.
     r.handle_sync("screenshot:rename", |_c, a| {
-        let (Some(file), Some(name)) = (a.first().and_then(Value::as_str), a.get(1).and_then(Value::as_str)) else { return Ok(Value::Null) };
-        let Some(resolved) = resolve(file) else { return Ok(Value::Null) };
+        let (Some(file), Some(name)) = (
+            a.first().and_then(Value::as_str),
+            a.get(1).and_then(Value::as_str),
+        ) else {
+            return Ok(Value::Null);
+        };
+        let Some(resolved) = resolve(file) else {
+            return Ok(Value::Null);
+        };
         if !is_capture(&resolved) {
             return Ok(Value::Null);
         }
@@ -136,8 +164,14 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
         if base.is_empty() {
             return Ok(Value::Null);
         }
-        let ext = resolved.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
-        let target = resolved.parent().unwrap_or(Path::new("")).join(format!("{base}{ext}"));
+        let ext = resolved
+            .extension()
+            .map(|e| format!(".{}", e.to_string_lossy()))
+            .unwrap_or_default();
+        let target = resolved
+            .parent()
+            .unwrap_or(Path::new(""))
+            .join(format!("{base}{ext}"));
         if target == resolved {
             return Ok(json!(key(&resolved)));
         }
@@ -163,7 +197,10 @@ fn start_watch(host: SharedHost) {
         let dir_for_cb = dir.clone();
         let w = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
             let Ok(ev) = res else { return };
-            if !matches!(ev.kind, EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)) {
+            if !matches!(
+                ev.kind,
+                EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
+            ) {
                 return;
             }
             for p in ev.paths {
@@ -174,19 +211,21 @@ fn start_watch(host: SharedHost) {
                 }
                 let host = host.clone();
                 // Waiting for the file to settle takes up to three seconds: off this thread.
-                let _ = std::thread::Builder::new().name("screenshot-settle".into()).spawn(move || {
-                    // Only new captures: a rename or touch of an old file is not one.
-                    let born = std::fs::metadata(&file)
-                        .and_then(|m| m.created())
-                        .ok()
-                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                        .map(|d| d.as_millis() as u64)
-                        .unwrap_or(0);
-                    if now_ms().saturating_sub(born) > 10_000 || !settled(&file) {
-                        return;
-                    }
-                    host.emit_all("screenshot:new", vec![json!(key(&file))]);
-                });
+                let _ = std::thread::Builder::new()
+                    .name("screenshot-settle".into())
+                    .spawn(move || {
+                        // Only new captures: a rename or touch of an old file is not one.
+                        let born = std::fs::metadata(&file)
+                            .and_then(|m| m.created())
+                            .ok()
+                            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                            .map(|d| d.as_millis() as u64)
+                            .unwrap_or(0);
+                        if now_ms().saturating_sub(born) > 10_000 || !settled(&file) {
+                            return;
+                        }
+                        host.emit_all("screenshot:new", vec![json!(key(&file))]);
+                    });
             }
         });
         match w {
@@ -234,7 +273,10 @@ mod tests {
 
     #[test]
     fn resolve_folds_dots() {
-        assert_eq!(resolve("C:\\a\\b\\..\\c.png").unwrap(), PathBuf::from("C:\\a\\c.png"));
+        assert_eq!(
+            resolve("C:\\a\\b\\..\\c.png").unwrap(),
+            PathBuf::from("C:\\a\\c.png")
+        );
         assert!(resolve("relative.png").is_none());
     }
 }

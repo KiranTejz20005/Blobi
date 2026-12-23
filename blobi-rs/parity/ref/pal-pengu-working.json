@@ -1,0 +1,111 @@
+{
+ "name": "pal-pengu-working",
+ "width": 170,
+ "height": 190,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    37.27,
+    40.5,
+    95.45,
+    109
+   ],
+   "background": "rgb(124, 147, 201)",
+   "filter": "blur(24px)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.3,
+   "depth": 4
+  },
+  {
+   "tag": "div",
+   "box": [
+    108.72,
+    40.5,
+    24,
+    24
+   ],
+   "background": "lab(72.7183 31.8672 97.9407)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 10px 15px -3px, rgba(0, 0, 0, 0.1) 0px 4px 6px -4px",
+   "border": "2px 2px 2px 2px solid rgb(0, 0, 0)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-alert lucide-alert-circle w-3.5 h-3.5\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"></line><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"></line></svg>",
+   "box": [
+    113.72,
+    45.5,
+    14,
+    14
+   ],
+   "color": "rgb(0, 0, 0)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"84\" height=\"84\" role=\"img\" aria-label=\"pengu companion\" class=\"pointer-events-auto cursor-pointer select-none\" style=\"overflow:visible\"><ellipse cx=\"50\" cy=\"93\" rx=\"26\" ry=\"4\" fill=\"#000\" opacity=\"0.28\"></ellipse><g style=\"transform-box:fill-box;transform-origin:50% 100%\"><g><g fill=\"#FF9F43\"><ellipse cx=\"40\" cy=\"90\" rx=\"8\" ry=\"3.4\"></ellipse><ellipse cx=\"60\" cy=\"90\" rx=\"8\" ry=\"3.4\"></ellipse></g><g style=\"transform-box: fill-box; transform-origin: 50% 50%; transform: none;\"><g style=\"transform-box: fill-box; transform-origin: 50% 50%; transform: none;\"><ellipse cx=\"17\" cy=\"62\" rx=\"6.5\" ry=\"15\" fill=\"#27324D\" transform=\"rotate(14 17 62)\"></ellipse></g><g style=\"transform-box: fill-box; transform-origin: 50% 50%; transform: none;\"><ellipse cx=\"83\" cy=\"62\" rx=\"6.5\" ry=\"15\" fill=\"#27324D\" transform=\"rotate(-14 83 62)\"></ellipse></g><ellipse cx=\"50\" cy=\"58\" rx=\"31\" ry=\"33\" fill=\"#2E3A59\"></ellipse><ellipse cx=\"50\" cy=\"66\" rx=\"21\" ry=\"25\" fill=\"#F7F9FC\"></ellipse><circle cx=\"38\" cy=\"47\" r=\"9\" fill=\"#F7F9FC\"></circle><circle cx=\"62\" cy=\"47\" r=\"9\" fill=\"#F7F9FC\"></circle><g fill=\"#F59CB4\" opacity=\"0.55\"><ellipse cx=\"32\" cy=\"60\" rx=\"5\" ry=\"3.2\"></ellipse><ellipse cx=\"68\" cy=\"60\" rx=\"5\" ry=\"3.2\"></ellipse></g><g transform=\"translate(0 1.5)\"><g><ellipse cx=\"38\" cy=\"47\" rx=\"3.2\" ry=\"2.5600000000000005\" fill=\"#2B2530\"></ellipse><circle cx=\"39.024\" cy=\"45.72\" r=\"1.088\" fill=\"#fff\"></circle></g><g><ellipse cx=\"62\" cy=\"47\" rx=\"3.2\" ry=\"2.5600000000000005\" fill=\"#2B2530\"></ellipse><circle cx=\"63.024\" cy=\"45.72\" r=\"1.088\" fill=\"#fff\"></circle></g></g><path d=\"M44.5 54 Q50 51 55.5 54 Q52.5 60.5 50 60.5 Q47.5 60.5 44.5 54 Z\" fill=\"#FF9F43\"></path></g></g></g></svg>",
+   "box": [
+    42.98,
+    40.5,
+    84,
+    84
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "div",
+   "box": [
+    37.27,
+    128.5,
+    95.45,
+    21
+   ],
+   "background": "oklab(0 0 0 / 0.8)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px",
+   "backdrop": "blur(12px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.15)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-check lucide-check-circle-2 w-3 h-3 text-emerald-400\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m16 9-5.5 5.5L8 12\"></path></svg>",
+   "box": [
+    48.27,
+    133,
+    12,
+    12
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Assign task",
+   "lines": [
+    [
+     66.27,
+     132.5,
+     55.45,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

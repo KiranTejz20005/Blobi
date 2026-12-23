@@ -20,7 +20,10 @@ pub fn from_wide(buf: &[u16]) -> String {
 
 /// `Date.now()`.
 pub fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +36,12 @@ pub struct Local {
 
 pub fn local_now() -> Local {
     let t = unsafe { GetLocalTime() };
-    Local { year: t.wYear as i32, month: t.wMonth as u32, day: t.wDay as u32, hour: t.wHour as usize }
+    Local {
+        year: t.wYear as i32,
+        month: t.wMonth as u32,
+        day: t.wDay as u32,
+        hour: t.wHour as usize,
+    }
 }
 
 /// Keeps COM alive (STA, which the shell prefers) for the current thread.
@@ -61,10 +69,12 @@ where
     F: FnOnce() -> T + Send + 'static,
 {
     let (tx, rx) = tokio::sync::oneshot::channel();
-    let spawned = std::thread::Builder::new().name("desk-blocking".into()).spawn(move || {
-        let _com = Com::init();
-        let _ = tx.send(f());
-    });
+    let spawned = std::thread::Builder::new()
+        .name("desk-blocking".into())
+        .spawn(move || {
+            let _com = Com::init();
+            let _ = tx.send(f());
+        });
     if spawned.is_err() {
         return None;
     }
@@ -131,10 +141,20 @@ mod tests {
     fn civil_round_trip_and_offsets() {
         assert_eq!(days_from_civil(1970, 1, 1), 0);
         assert_eq!(civil_from_days(days_from_civil(2024, 2, 29)), (2024, 2, 29));
-        let l = Local { year: 2026, month: 3, day: 2, hour: 0 };
+        let l = Local {
+            year: 2026,
+            month: 3,
+            day: 2,
+            hour: 0,
+        };
         assert_eq!(day_key_offset(l, -2), "2026-02-28");
         assert_eq!(day_key_offset(l, -6), "2026-02-24");
-        let ny = Local { year: 2026, month: 1, day: 1, hour: 0 };
+        let ny = Local {
+            year: 2026,
+            month: 1,
+            day: 1,
+            hour: 0,
+        };
         assert_eq!(day_key_offset(ny, -1), "2025-12-31");
         assert_eq!(day_key_offset(ny, 0), "2026-01-01");
     }

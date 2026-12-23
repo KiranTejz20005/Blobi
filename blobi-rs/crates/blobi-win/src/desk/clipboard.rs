@@ -3,10 +3,16 @@
 use blobi_core::{json, Router, SharedHost, Store, Value};
 use parking_lot::Mutex;
 use std::sync::Arc;
-use windows::Win32::Foundation::{HANDLE, HGLOBAL};
-use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard, SetClipboardData};
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::GlobalFree;
-use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+use windows::Win32::Foundation::{HANDLE, HGLOBAL};
+use windows::Win32::System::DataExchange::{
+    CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+    RegisterClipboardFormatW, SetClipboardData,
+};
+use windows::Win32::System::Memory::{
+    GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
+};
 
 const CF_UNICODETEXT: u32 = 13;
 const LONGEST: usize = 5000;
@@ -21,30 +27,81 @@ fn open_clipboard() -> bool {
     false
 }
 
+/// The text in a clipboard block: up to the terminator, or all of it where there is none.
+fn text_in(units: &[u16]) -> String {
+    String::from_utf16_lossy(units.split(|&c| c == 0).next().unwrap_or(&[]))
+}
+
+/// Runs `f` on the bytes of a clipboard format. The clipboard must be open.
+fn with_block<T>(format: u32, f: impl FnOnce(&[u8]) -> T) -> Option<T> {
+    // SAFETY: the block belongs to the clipboard and stays valid while it is open; it is
+    // read only between lock and unlock, and never past the size Windows gives for it.
+    unsafe {
+        IsClipboardFormatAvailable(format).ok()?;
+        let g = HGLOBAL(GetClipboardData(format).ok()?.0);
+        let p = GlobalLock(g) as *const u8;
+        if p.is_null() {
+            return None;
+        }
+        let out = f(std::slice::from_raw_parts(p, GlobalSize(g)));
+        let _ = GlobalUnlock(g);
+        Some(out)
+    }
+}
+
+fn open_text() -> String {
+    with_block(CF_UNICODETEXT, |b| {
+        text_in(
+            &b.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| u16::from_le_bytes(*c))
+                .collect::<Vec<u16>>(),
+        )
+    })
+    .unwrap_or_default()
+}
+
+/// Whether the program that copied allows its text in a history, by the formats
+/// password managers and browsers set for exactly that.
+fn may_keep(exclude: bool, can_include: Option<u32>) -> bool {
+    !exclude && can_include != Some(0)
+}
+
+fn open_may_keep() -> bool {
+    // SAFETY: registering a name returns its id, the same one each time.
+    let format = |name: PCWSTR| unsafe { RegisterClipboardFormatW(name) };
+    // SAFETY: a plain query.
+    let has = |id: u32| id != 0 && unsafe { IsClipboardFormatAvailable(id) }.is_ok();
+    let exclude = has(format(w!("ExcludeClipboardContentFromMonitorProcessing")))
+        || has(format(w!("Clipboard Viewer Ignore")));
+    let can = with_block(format(w!("CanIncludeInClipboardHistory")), |b| {
+        b.first_chunk::<4>().map(|c| u32::from_le_bytes(*c))
+    })
+    .flatten();
+    may_keep(exclude, can)
+}
+
 /// `clipboard.readText()`.
 pub fn read_text() -> String {
-    unsafe {
-        if !open_clipboard() {
-            return String::new();
-        }
-        let mut out = String::new();
-        if IsClipboardFormatAvailable(CF_UNICODETEXT).is_ok() {
-            if let Ok(h) = GetClipboardData(CF_UNICODETEXT) {
-                let g = HGLOBAL(h.0);
-                let p = GlobalLock(g) as *const u16;
-                if !p.is_null() {
-                    let mut n = 0;
-                    while *p.add(n) != 0 {
-                        n += 1;
-                    }
-                    out = String::from_utf16_lossy(std::slice::from_raw_parts(p, n));
-                    let _ = GlobalUnlock(g);
-                }
-            }
-        }
-        let _ = CloseClipboard();
-        out
+    if !open_clipboard() {
+        return String::new();
     }
+    let out = open_text();
+    // SAFETY: opened above by this thread.
+    let _ = unsafe { CloseClipboard() };
+    out
+}
+
+/// The text for the history: `None` where its owner asked to be left out.
+fn read_for_history() -> Option<String> {
+    if !open_clipboard() {
+        return None;
+    }
+    let out = open_may_keep().then(open_text);
+    // SAFETY: opened above by this thread.
+    let _ = unsafe { CloseClipboard() };
+    out
 }
 
 /// `clipboard.writeText(text)`.
@@ -98,8 +155,13 @@ pub struct History {
 
 /// `{enabled, max}` from the settings object.
 pub fn settings(raw: &Value) -> (bool, usize) {
-    let enabled = raw.get("clipboardHistoryEnabled").map_or(true, |v| v != &Value::Bool(false));
-    let max_raw = raw.get("clipboardHistoryMax").and_then(Value::as_f64).unwrap_or(15.0);
+    let enabled = raw
+        .get("clipboardHistoryEnabled")
+        .is_none_or(|v| v != &Value::Bool(false));
+    let max_raw = raw
+        .get("clipboardHistoryMax")
+        .and_then(Value::as_f64)
+        .unwrap_or(15.0);
     (enabled, max_raw.round().clamp(5.0, 50.0) as usize)
 }
 
@@ -116,20 +178,29 @@ fn base36(mut n: u64, len: usize) -> String {
 
 fn random_id(now: u64) -> String {
     use std::hash::{BuildHasher, Hasher};
-    let r = std::collections::hash_map::RandomState::new().build_hasher().finish();
+    let r = std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish();
     format!("{now}-{}", base36(r, 7))
 }
 
 impl History {
     fn sort(&mut self) {
         // Stable: pinned first, then newest first.
-        self.entries.sort_by(|a, b| b.pinned.cmp(&a.pinned).then(b.at.cmp(&a.at)));
+        self.entries
+            .sort_by(|a, b| b.pinned.cmp(&a.pinned).then(b.at.cmp(&a.at)));
     }
 
     pub fn trim(&mut self, max: usize) {
         let pinned: Vec<Entry> = self.entries.iter().filter(|e| e.pinned).cloned().collect();
         let keep = max.saturating_sub(pinned.len());
-        let unpinned: Vec<Entry> = self.entries.iter().filter(|e| !e.pinned).take(keep).cloned().collect();
+        let unpinned: Vec<Entry> = self
+            .entries
+            .iter()
+            .filter(|e| !e.pinned)
+            .take(keep)
+            .cloned()
+            .collect();
         self.entries = pinned.into_iter().chain(unpinned).collect();
         self.sort();
     }
@@ -148,7 +219,15 @@ impl History {
             return false;
         }
         self.entries.retain(|e| e.text != text);
-        self.entries.insert(0, Entry { id: random_id(now), text: text.to_string(), pinned: false, at: now });
+        self.entries.insert(
+            0,
+            Entry {
+                id: random_id(now),
+                text: text.to_string(),
+                pinned: false,
+                at: now,
+            },
+        );
         self.trim(max);
         true
     }
@@ -158,13 +237,24 @@ impl History {
         let text = if let Some(i) = target.as_u64().filter(|_| target.is_number()) {
             self.texts().get(i as usize).cloned()
         } else if let Some(id) = target.as_str() {
-            self.entries.iter().find(|e| e.id == id).map(|e| e.text.clone())
+            self.entries
+                .iter()
+                .find(|e| e.id == id)
+                .map(|e| e.text.clone())
         } else {
             None
         }?;
         self.last = text.clone();
         self.entries.retain(|e| e.text != text);
-        self.entries.insert(0, Entry { id: format!("{now}-copy"), text: text.clone(), pinned: false, at: now });
+        self.entries.insert(
+            0,
+            Entry {
+                id: format!("{now}-copy"),
+                text: text.clone(),
+                pinned: false,
+                at: now,
+            },
+        );
         self.trim(max);
         Some(text)
     }
@@ -216,28 +306,46 @@ impl Handle {
         if !enabled {
             return;
         }
-        let text = read_text();
-        if s.history.lock().observe(&text, max, super::winutil::now_ms()) {
+        let Some(text) = read_for_history() else {
+            return;
+        };
+        if s.history
+            .lock()
+            .observe(&text, max, super::winutil::now_ms())
+        {
             s.broadcast();
         }
     }
 }
 
 pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) -> Handle {
-    let shared = Arc::new(Shared { host, store, history: Mutex::new(History { entries: vec![], last: read_text() }) });
+    let shared = Arc::new(Shared {
+        host,
+        store,
+        history: Mutex::new(History {
+            entries: vec![],
+            last: read_text(),
+        }),
+    });
 
     let s = shared.clone();
-    r.handle_sync("clipboard:list", move |_c, _a| Ok(Value::Array(s.history.lock().entries.iter().map(Entry::json).collect())));
+    r.handle_sync("clipboard:list", move |_c, _a| {
+        Ok(Value::Array(
+            s.history.lock().entries.iter().map(Entry::json).collect(),
+        ))
+    });
     let s = shared.clone();
-    r.handle_sync("clipboard:get", move |_c, _a| Ok(json!(s.history.lock().texts())));
+    r.handle_sync("clipboard:get", move |_c, _a| {
+        Ok(json!(s.history.lock().texts()))
+    });
     let s = shared.clone();
     r.handle_sync("clipboard:copy", move |_c, a| {
         let (_, max) = s.settings();
         let target = a.first().cloned().unwrap_or(Value::Null);
         let text = {
             let mut h = s.history.lock();
-            let t = h.copy(&target, max, super::winutil::now_ms());
-            t
+
+            h.copy(&target, max, super::winutil::now_ms())
         };
         if let Some(text) = text {
             let _ = write_text(&text);
@@ -281,9 +389,29 @@ mod tests {
     }
 
     #[test]
+    fn text_stops_at_the_terminator_or_the_end() {
+        let u = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        assert_eq!(text_in(&u("abc\0junk")), "abc");
+        assert_eq!(text_in(&u("abc")), "abc"); // malformed: no terminator
+        assert_eq!(text_in(&[]), "");
+    }
+
+    #[test]
+    fn excluded_text_is_not_kept() {
+        assert!(may_keep(false, None));
+        assert!(may_keep(false, Some(1)));
+        assert!(!may_keep(false, Some(0)));
+        assert!(!may_keep(true, None));
+        assert!(!may_keep(true, Some(1)));
+    }
+
+    #[test]
     fn settings_defaults_and_clamp() {
         assert_eq!(settings(&json!({})), (true, 15));
-        assert_eq!(settings(&json!({"clipboardHistoryEnabled": false, "clipboardHistoryMax": 2})), (false, 5));
+        assert_eq!(
+            settings(&json!({"clipboardHistoryEnabled": false, "clipboardHistoryMax": 2})),
+            (false, 5)
+        );
         assert_eq!(settings(&json!({"clipboardHistoryMax": 99.4})), (true, 50));
     }
 

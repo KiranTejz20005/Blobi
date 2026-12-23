@@ -11,12 +11,14 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use windows::core::PCWSTR;
+use windows::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+};
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{
-    BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, SHGetKnownFolderItem, ShellExecuteW, KF_FLAG_DEFAULT, SIGDN_NORMALDISPLAY,
-    SIGDN_PARENTRELATIVEPARSING,
+    BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, SHGetKnownFolderItem,
+    ShellExecuteW, KF_FLAG_DEFAULT, SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING,
 };
-use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
@@ -44,9 +46,16 @@ pub fn skip(id: &str) -> bool {
     let l = id.to_lowercase();
     l.starts_with("ueme_")
         || l.starts_with('{')
-        || ["com.devezio.desknotch", "microsoft.lockapp", "microsoft.windows.explorer", "microsoft.windows.shell", "microsoft.windows.startmenu", "devtoolsapp"]
-            .iter()
-            .any(|s| l.contains(s))
+        || [
+            "com.devezio.desknotch",
+            "microsoft.lockapp",
+            "microsoft.windows.explorer",
+            "microsoft.windows.shell",
+            "microsoft.windows.startmenu",
+            "devtoolsapp",
+        ]
+        .iter()
+        .any(|s| l.contains(s))
         || l.ends_with("explorer.exe")
 }
 
@@ -80,7 +89,9 @@ pub fn rank_usage(rows: &[(String, Vec<u8>)]) -> Vec<String> {
 
 /// Every app in the tally, by time in focus, most first.
 fn usage() -> Vec<String> {
-    let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(USER_ASSIST) else { return vec![] };
+    let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(USER_ASSIST) else {
+        return vec![];
+    };
     let rows: Vec<(String, Vec<u8>)> = key
         .enum_values()
         .filter_map(|v| v.ok())
@@ -100,8 +111,14 @@ unsafe fn display(item: &IShellItem, kind: windows::Win32::UI::Shell::SIGDN) -> 
 /// Everything in `shell:AppsFolder`: (id, name). COM must be initialised.
 fn enumerate() -> Vec<(String, String)> {
     unsafe {
-        let Ok(folder) = SHGetKnownFolderItem::<IShellItem>(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, None) else { return vec![] };
-        let Ok(en) = folder.BindToHandler::<_, IEnumShellItems>(None, &BHID_EnumItems) else { return vec![] };
+        let Ok(folder) =
+            SHGetKnownFolderItem::<IShellItem>(&FOLDERID_AppsFolder, KF_FLAG_DEFAULT, None)
+        else {
+            return vec![];
+        };
+        let Ok(en) = folder.BindToHandler::<_, IEnumShellItems>(None, &BHID_EnumItems) else {
+            return vec![];
+        };
         let mut out = Vec::new();
         loop {
             let mut item = [None::<IShellItem>];
@@ -124,7 +141,9 @@ pub fn pinnable(id: &str, name: &str) -> bool {
         return false;
     }
     let l = name.to_lowercase();
-    let bad = ["uninstall", "readme", "help", "website", "documentation"].iter().any(|w| l.contains(w));
+    let bad = ["uninstall", "readme", "help", "website", "documentation"]
+        .iter()
+        .any(|w| l.contains(w));
     let lid = id.to_lowercase();
     !bad && !(lid.starts_with("http:") || lid.starts_with("https:"))
 }
@@ -143,7 +162,9 @@ fn file_description(path: &str) -> Option<String> {
         let mut len = 0u32;
         let tr = wide("\\VarFileInfo\\Translation");
         let mut langs: Vec<String> = Vec::new();
-        if VerQueryValueW(buf.as_ptr() as *const _, pcwstr(&tr), &mut p, &mut len).as_bool() && len >= 4 {
+        if VerQueryValueW(buf.as_ptr() as *const _, pcwstr(&tr), &mut p, &mut len).as_bool()
+            && len >= 4
+        {
             let n = (len / 4) as usize;
             let words = std::slice::from_raw_parts(p as *const u16, n * 2);
             for i in 0..n {
@@ -156,7 +177,9 @@ fn file_description(path: &str) -> Option<String> {
             let q = wide(&format!("\\StringFileInfo\\{l}\\FileDescription"));
             let mut sp: *mut std::ffi::c_void = std::ptr::null_mut();
             let mut sl = 0u32;
-            if VerQueryValueW(buf.as_ptr() as *const _, pcwstr(&q), &mut sp, &mut sl).as_bool() && sl > 0 {
+            if VerQueryValueW(buf.as_ptr() as *const _, pcwstr(&q), &mut sp, &mut sl).as_bool()
+                && sl > 0
+            {
                 let s = from_wide(std::slice::from_raw_parts(sp as *const u16, sl as usize));
                 let s = s.trim().to_string();
                 if !s.is_empty() {
@@ -180,12 +203,24 @@ fn describe(ids: &[String]) -> Vec<TopApp> {
             let name = if let Some(n) = names.get(id).filter(|n| !n.is_empty()) {
                 Some(n.clone())
             } else if is_path {
-                file_description(id).or_else(|| Path::new(id).file_stem().map(|s| s.to_string_lossy().to_string()))
+                file_description(id).or_else(|| {
+                    Path::new(id)
+                        .file_stem()
+                        .map(|s| s.to_string_lossy().to_string())
+                })
             } else {
                 None
             }?;
-            let parsing = if is_path { id.clone() } else { format!("shell:AppsFolder\\{id}") };
-            Some(TopApp { id: id.clone(), name, icon: shellimg::app_icon(&parsing) })
+            let parsing = if is_path {
+                id.clone()
+            } else {
+                format!("shell:AppsFolder\\{id}")
+            };
+            Some(TopApp {
+                id: id.clone(),
+                name,
+                icon: shellimg::app_icon(&parsing),
+            })
         })
         .collect()
 }
@@ -206,7 +241,10 @@ fn state() -> &'static Mutex<State> {
 fn describe_cached(ids: &[String]) -> Vec<TopApp> {
     let missing: Vec<String> = {
         let s = state().lock();
-        ids.iter().filter(|id| !s.known.contains_key(*id)).cloned().collect()
+        ids.iter()
+            .filter(|id| !s.known.contains_key(*id))
+            .cloned()
+            .collect()
     };
     if !missing.is_empty() {
         let found = describe(&missing);
@@ -216,7 +254,9 @@ fn describe_cached(ids: &[String]) -> Vec<TopApp> {
         }
     }
     let s = state().lock();
-    ids.iter().filter_map(|id| s.known.get(id).cloned()).collect()
+    ids.iter()
+        .filter_map(|id| s.known.get(id).cloned())
+        .collect()
 }
 
 fn top_apps() -> Vec<TopApp> {
@@ -239,8 +279,15 @@ fn all_apps() -> Vec<(String, String)> {
             return apps.clone();
         }
     }
-    let mut apps: Vec<(String, String)> = enumerate().into_iter().filter(|(id, name)| pinnable(id, name)).collect();
-    apps.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()).then(a.1.cmp(&b.1)));
+    let mut apps: Vec<(String, String)> = enumerate()
+        .into_iter()
+        .filter(|(id, name)| pinnable(id, name))
+        .collect();
+    apps.sort_by(|a, b| {
+        a.1.to_lowercase()
+            .cmp(&b.1.to_lowercase())
+            .then(a.1.cmp(&b.1))
+    });
     state().lock().installed = Some((Instant::now(), apps.clone()));
     apps
 }
@@ -251,11 +298,24 @@ fn all_apps() -> Vec<(String, String)> {
 pub fn name_of(key: &str) -> Option<String> {
     let apps = all_apps();
     let exe = key.replace('#', "\\").to_lowercase();
-    let bare = exe.rsplit('\\').next().unwrap_or("").trim_end_matches(".exe").to_string();
+    let bare = exe
+        .rsplit('\\')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(".exe")
+        .to_string();
     apps.iter()
         .find(|(id, _)| id.starts_with(&format!("{key}!")) || id.to_lowercase() == exe)
         .map(|(_, n)| n.clone())
-        .or_else(|| if bare.is_empty() { None } else { apps.iter().find(|(_, n)| n.to_lowercase() == bare).map(|(_, n)| n.clone()) })
+        .or_else(|| {
+            if bare.is_empty() {
+                None
+            } else {
+                apps.iter()
+                    .find(|(_, n)| n.to_lowercase() == bare)
+                    .map(|(_, n)| n.clone())
+            }
+        })
 }
 
 /// Fetches the list ahead of the first lookup, so a name is never waited for.
@@ -266,11 +326,22 @@ pub fn warm_names() {
 }
 
 fn launch(id: &str) {
-    let target = if Path::new(id).exists() { id.to_string() } else { format!("shell:AppsFolder\\{id}") };
+    let target = if Path::new(id).exists() {
+        id.to_string()
+    } else {
+        format!("shell:AppsFolder\\{id}")
+    };
     let w = wide(&target);
     let verb = wide("open");
     unsafe {
-        ShellExecuteW(None, pcwstr(&verb), pcwstr(&w), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+        ShellExecuteW(
+            None,
+            pcwstr(&verb),
+            pcwstr(&w),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 
@@ -281,19 +352,40 @@ pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
     });
     r.handle("apps:all", |_c, _a| async move {
         let apps = blocking(all_apps).await.unwrap_or_default();
-        Ok(Value::Array(apps.iter().map(|(id, name)| json!({ "id": id, "name": name })).collect()))
+        Ok(Value::Array(
+            apps.iter()
+                .map(|(id, name)| json!({ "id": id, "name": name }))
+                .collect(),
+        ))
     });
     r.handle("apps:describe", |_c, a| async move {
-        let ids: Vec<String> = a.first().and_then(Value::as_array).map(|v| v.iter().filter_map(|x| x.as_str().map(str::to_string)).take(24).collect()).unwrap_or_default();
-        let apps = blocking(move || describe_cached(&ids)).await.unwrap_or_default();
+        let ids: Vec<String> = a
+            .first()
+            .and_then(Value::as_array)
+            .map(|v| {
+                v.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .take(24)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let apps = blocking(move || describe_cached(&ids))
+            .await
+            .unwrap_or_default();
         Ok(Value::Array(apps.iter().map(TopApp::json).collect()))
     });
     // Only apps this side has listed (most used, or installed) can be launched:
     // nothing arbitrary from the page.
     r.handle("apps:launch", |_c, a| async move {
-        let Some(id) = a.first().and_then(Value::as_str).map(str::to_string) else { return Ok(Value::Null) };
+        let Some(id) = a.first().and_then(Value::as_str).map(str::to_string) else {
+            return Ok(Value::Null);
+        };
         let _ = blocking(move || {
-            let in_top = state().lock().top.as_ref().map_or(false, |(_, apps)| apps.iter().any(|x| x.id == id));
+            let in_top = state()
+                .lock()
+                .top
+                .as_ref()
+                .is_some_and(|(_, apps)| apps.iter().any(|x| x.id == id));
             if in_top || all_apps().iter().any(|(i, _)| *i == id) {
                 launch(&id);
             }
@@ -310,8 +402,14 @@ mod tests {
     #[test]
     fn rot13_round_trip() {
         assert_eq!(rot13("HRZR_PGYFRFFVBA"), "UEME_CTLSESSION");
-        assert_eq!(rot13(&rot13("Microsoft.Windows.Explorer")), "Microsoft.Windows.Explorer");
-        assert_eq!(rot13("{S38OF3HH-N7SN-4SO6-N4N9-7OSNQ0N57S35}\\abgrcnq.rkr"), "{F38BS3UU-A7FA-4FB6-A4A9-7BFAD0A57F35}\\notepad.exe");
+        assert_eq!(
+            rot13(&rot13("Microsoft.Windows.Explorer")),
+            "Microsoft.Windows.Explorer"
+        );
+        assert_eq!(
+            rot13("{S38OF3HH-N7SN-4SO6-N4N9-7OSNQ0N57S35}\\abgrcnq.rkr"),
+            "{F38BS3UU-A7FA-4FB6-A4A9-7BFAD0A57F35}\\notepad.exe"
+        );
     }
 
     fn row(name: &str, focus: u32) -> (String, Vec<u8>) {
@@ -348,7 +446,11 @@ mod tests {
     fn real_apps_folder_lists_something() {
         let _c = super::super::winutil::Com::init();
         let apps = enumerate();
-        eprintln!("{} apps; sample: {:?}", apps.len(), apps.iter().take(5).collect::<Vec<_>>());
+        eprintln!(
+            "{} apps; sample: {:?}",
+            apps.len(),
+            apps.iter().take(5).collect::<Vec<_>>()
+        );
         assert!(!apps.is_empty());
     }
 }

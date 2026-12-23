@@ -5,6 +5,9 @@ use std::sync::Arc;
 pub mod agents;
 pub mod data;
 pub mod feeds;
+mod rt;
+
+pub use rt::set_runtime;
 
 pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     agents::register(r, host.clone(), store.clone());

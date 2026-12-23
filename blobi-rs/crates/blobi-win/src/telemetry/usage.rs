@@ -16,8 +16,9 @@ use std::time::Duration;
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::Performance::{
-    PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW, PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_HCOUNTER, PDH_HQUERY,
-    PDH_FMT_DOUBLE, PDH_MORE_DATA,
+    PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
+    PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
+    PDH_MORE_DATA,
 };
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::GetSystemTimes;
@@ -53,7 +54,11 @@ fn ft(f: FILETIME) -> u64 {
 
 /// (idle, total) cumulative system times. Kernel time includes idle.
 fn system_times() -> (u64, u64) {
-    let (mut i, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
+    let (mut i, mut k, mut u) = (
+        FILETIME::default(),
+        FILETIME::default(),
+        FILETIME::default(),
+    );
     unsafe {
         let _ = GetSystemTimes(Some(&mut i), Some(&mut k), Some(&mut u));
     }
@@ -82,7 +87,12 @@ pub fn push_history(history: &mut Vec<f64>, value: f64) {
 }
 
 fn cpu_state() -> &'static Mutex<CpuState> {
-    CPU.get_or_init(|| Mutex::new(CpuState { last: Some(system_times()), history: Vec::new() }))
+    CPU.get_or_init(|| {
+        Mutex::new(CpuState {
+            last: Some(system_times()),
+            history: Vec::new(),
+        })
+    })
 }
 
 fn sample_cpu() {
@@ -94,7 +104,10 @@ fn sample_cpu() {
 }
 
 fn memory_share() -> f64 {
-    let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    let mut m = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
     unsafe {
         if GlobalMemoryStatusEx(&mut m).is_ok() && m.ullTotalPhys > 0 {
             return 1.0 - m.ullAvailPhys as f64 / m.ullTotalPhys as f64;
@@ -107,7 +120,9 @@ fn memory_share() -> f64 {
 pub fn engine_type(instance: &str) -> Option<&str> {
     let at = instance.find("engtype_")? + "engtype_".len();
     let rest = &instance[at..];
-    let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(rest.len());
+    let end = rest
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len());
     if end == 0 {
         None
     } else {
@@ -131,14 +146,21 @@ fn read_gpu_samples(counter: PDH_HCOUNTER) -> Option<Vec<(String, f64)>> {
     unsafe {
         let mut bytes = 0u32;
         let mut count = 0u32;
-        let rc = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut bytes, &mut count, None);
+        let rc =
+            PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut bytes, &mut count, None);
         if rc != PDH_MORE_DATA || bytes == 0 {
             return None;
         }
         // u64 backing keeps the buffer 8-aligned for the item structs.
         let mut buf = vec![0u64; (bytes as usize).div_ceil(8)];
         let items = buf.as_mut_ptr() as *mut PDH_FMT_COUNTERVALUE_ITEM_W;
-        let rc = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &mut bytes, &mut count, Some(items));
+        let rc = PdhGetFormattedCounterArrayW(
+            counter,
+            PDH_FMT_DOUBLE,
+            &mut bytes,
+            &mut count,
+            Some(items),
+        );
         if rc != 0 {
             return None;
         }
@@ -146,7 +168,10 @@ fn read_gpu_samples(counter: PDH_HCOUNTER) -> Option<Vec<(String, f64)>> {
         for i in 0..count as usize {
             let it = &*items.add(i);
             if it.FmtValue.CStatus == 0 || it.FmtValue.CStatus == 0x00000001 {
-                out.push((it.szName.to_string().unwrap_or_default(), it.FmtValue.Anonymous.doubleValue));
+                out.push((
+                    it.szName.to_string().unwrap_or_default(),
+                    it.FmtValue.Anonymous.doubleValue,
+                ));
             }
         }
         Some(out)
@@ -158,7 +183,12 @@ fn gpu_worker() {
         let mut query = PDH_HQUERY::default();
         let mut counter = PDH_HCOUNTER::default();
         let ok = PdhOpenQueryW(PCWSTR::null(), 0, &mut query) == 0
-            && PdhAddEnglishCounterW(query, w!("\\GPU Engine(*)\\Utilization Percentage"), 0, &mut counter) == 0;
+            && PdhAddEnglishCounterW(
+                query,
+                w!("\\GPU Engine(*)\\Utilization Percentage"),
+                0,
+                &mut counter,
+            ) == 0;
         if !ok {
             // The counter does not resolve: Get-Counter answered nothing, which the TS read as 0.
             if query != PDH_HQUERY::default() {
@@ -177,7 +207,9 @@ fn gpu_worker() {
                 break;
             }
             if PdhCollectQueryData(query) == 0 {
-                let value = read_gpu_samples(counter).map(|s| busiest_engine(&s)).unwrap_or(0.0);
+                let value = read_gpu_samples(counter)
+                    .map(|s| busiest_engine(&s))
+                    .unwrap_or(0.0);
                 *GPU.lock().unwrap() = Some(value);
             }
         }
@@ -191,10 +223,12 @@ fn start_cpu_timer() {
     }
     // Like the TS interval: once asked for, the CPU history keeps filling (a couple of
     // numbers every 2 s) so the graph still has its minute when the notch opens again.
-    let _ = std::thread::Builder::new().stack_size(128 * 1024).spawn(|| loop {
-        std::thread::sleep(Duration::from_millis(SAMPLE_MS));
-        sample_cpu();
-    });
+    let _ = std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(|| loop {
+            std::thread::sleep(Duration::from_millis(SAMPLE_MS));
+            sample_cpu();
+        });
 }
 
 pub fn get() -> Usage {
@@ -204,13 +238,20 @@ pub fn get() -> Usage {
         start_cpu_timer();
     }
     let history = cpu_state().lock().unwrap().history.clone();
-    Usage { cpu: history.last().copied().unwrap_or(0.0), memory: memory_share(), gpu: *GPU.lock().unwrap(), cpu_history: history }
+    Usage {
+        cpu: history.last().copied().unwrap_or(0.0),
+        memory: memory_share(),
+        gpu: *GPU.lock().unwrap(),
+        cpu_history: history,
+    }
 }
 
 pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
     // The CPU baseline is taken now, so the first reading covers time since startup like os.cpus().
     let _ = cpu_state();
-    r.handle_sync("usage:get", |_c, _a| Ok(serde_json::to_value(get()).unwrap_or(Value::Null)));
+    r.handle_sync("usage:get", |_c, _a| {
+        Ok(serde_json::to_value(get()).unwrap_or(Value::Null))
+    });
 }
 
 #[cfg(test)]
@@ -236,8 +277,14 @@ mod tests {
 
     #[test]
     fn engine_type_and_busiest() {
-        assert_eq!(engine_type("pid_12_luid_0x0_0x1_phys_0_eng_0_engtype_3D"), Some("3D"));
-        assert_eq!(engine_type("pid_1_engtype_VideoDecode"), Some("VideoDecode"));
+        assert_eq!(
+            engine_type("pid_12_luid_0x0_0x1_phys_0_eng_0_engtype_3D"),
+            Some("3D")
+        );
+        assert_eq!(
+            engine_type("pid_1_engtype_VideoDecode"),
+            Some("VideoDecode")
+        );
         assert_eq!(engine_type("nothing"), None);
         let s = vec![
             ("a_engtype_3D".to_string(), 60.0),

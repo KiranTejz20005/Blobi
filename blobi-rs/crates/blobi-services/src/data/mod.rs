@@ -13,7 +13,10 @@ pub mod provider;
 pub use license::{service, DesktopLicenseState, LicenseService};
 
 fn str_field(v: &Value, key: &str) -> Option<String> {
-    v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string)
+    v.get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
 }
 
 pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
@@ -39,7 +42,12 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
     let s = svc.clone();
     r.handle("license:initiate-purchase", move |_, _| {
         let s = s.clone();
-        async move { Ok(s.purchase_provider().initiate_purchase(None).await?.to_json()) }
+        async move {
+            Ok(s.purchase_provider()
+                .initiate_purchase(None)
+                .await?
+                .to_json())
+        }
     });
 
     let s = svc.clone();
@@ -53,7 +61,11 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
         let s = s.clone();
         async move {
             let p = args.first().cloned().unwrap_or(Value::Null);
-            match (str_field(&p, "accessToken"), str_field(&p, "userEmail"), str_field(&p, "userId")) {
+            match (
+                str_field(&p, "accessToken"),
+                str_field(&p, "userEmail"),
+                str_field(&p, "userId"),
+            ) {
                 (Some(t), Some(e), Some(u)) => Ok(json!(s.sign_in(&t, &e, &u).await)),
                 _ => Ok(json!(false)),
             }

@@ -18,6 +18,7 @@ pub mod activity;
 pub mod battery;
 pub mod brightness;
 pub mod devtools;
+pub mod headphones;
 pub mod network;
 pub mod notifications;
 pub mod privacy;
@@ -34,7 +35,13 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     devtools::register(r, host.clone(), store.clone());
     privacy::register(r, host.clone(), store.clone());
     activity::register(r, host.clone(), store.clone());
+    headphones::start(host.clone());
     system::register(r, host, store);
+}
+
+/// COM for a thread that has none yet.
+pub(crate) fn win_com() {
+    win::com_mta();
 }
 
 fn mono_ms() -> u64 {
@@ -53,7 +60,10 @@ pub struct Lazy {
 
 impl Lazy {
     pub const fn new() -> Self {
-        Lazy { until: AtomicU64::new(0), running: AtomicBool::new(false) }
+        Lazy {
+            until: AtomicU64::new(0),
+            running: AtomicBool::new(false),
+        }
     }
 
     pub fn wanted(&self) -> bool {
@@ -72,17 +82,28 @@ impl Lazy {
     }
 
     fn ensure(&'static self, worker: fn()) {
-        if self.running.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
+        if self
+            .running
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
             return;
         }
-        let spawned = std::thread::Builder::new().stack_size(512 * 1024).spawn(move || loop {
-            worker();
-            self.running.store(false, Ordering::Release);
-            // Asked again between the last check and now: take the thread back.
-            if !self.wanted() || self.running.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
-                break;
-            }
-        });
+        let spawned = std::thread::Builder::new()
+            .stack_size(512 * 1024)
+            .spawn(move || loop {
+                worker();
+                self.running.store(false, Ordering::Release);
+                // Asked again between the last check and now: take the thread back.
+                if !self.wanted()
+                    || self
+                        .running
+                        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                        .is_err()
+                {
+                    break;
+                }
+            });
         if spawned.is_err() {
             self.running.store(false, Ordering::Release);
         }
@@ -101,6 +122,12 @@ impl Lazy {
     }
 }
 
+impl Default for Lazy {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Milliseconds since the Unix epoch, like `Date.now()`.
 pub fn now_ms() -> u64 {
     std::time::SystemTime::now()
@@ -114,7 +141,18 @@ pub fn encode_uri_component(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')' => out.push(b as char),
+            b'A'..=b'Z'
+            | b'a'..=b'z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'_'
+            | b'.'
+            | b'!'
+            | b'~'
+            | b'*'
+            | b'\''
+            | b'('
+            | b')' => out.push(b as char),
             _ => out.push_str(&format!("%{b:02X}")),
         }
     }
@@ -123,7 +161,7 @@ pub fn encode_uri_component(s: &str) -> String {
 
 pub(crate) mod win {
     use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED};
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
@@ -131,19 +169,20 @@ pub(crate) mod win {
     pub fn open_external(url: &str) {
         let url = HSTRING::from(url);
         unsafe {
-            ShellExecuteW(None, windows::core::w!("open"), &url, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+            ShellExecuteW(
+                None,
+                windows::core::w!("open"),
+                &url,
+                PCWSTR::null(),
+                PCWSTR::null(),
+                SW_SHOWNORMAL,
+            );
         }
     }
 
     pub fn com_mta() {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        }
-    }
-
-    pub fn com_sta() {
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         }
     }
 
@@ -159,8 +198,14 @@ mod tests {
 
     #[test]
     fn encode_uri_component_matches_js() {
-        assert_eq!(encode_uri_component("rust lang & more/é"), "rust%20lang%20%26%20more%2F%C3%A9");
-        assert_eq!(encode_uri_component("a-b_c.d!e~f*g'h(i)"), "a-b_c.d!e~f*g'h(i)");
+        assert_eq!(
+            encode_uri_component("rust lang & more/é"),
+            "rust%20lang%20%26%20more%2F%C3%A9"
+        );
+        assert_eq!(
+            encode_uri_component("a-b_c.d!e~f*g'h(i)"),
+            "a-b_c.d!e~f*g'h(i)"
+        );
     }
 
     #[test]

@@ -4,13 +4,17 @@
 use super::{basename, command};
 use blobi_core::{arg, json, Router, SharedHost, Store, Value};
 use once_cell::sync::Lazy;
-use serde_json::Map;
 use std::sync::Arc;
 use std::time::Duration;
 
 const GRAPHQL_ENDPOINT: &str = "https://api.github.com/graphql";
 
-static HTTP: Lazy<reqwest::Client> = Lazy::new(|| reqwest::Client::builder().timeout(Duration::from_secs(60)).build().unwrap());
+static HTTP: Lazy<reqwest::Client> = Lazy::new(|| {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(60))
+        .build()
+        .unwrap()
+});
 
 pub(crate) fn parse_ci_state(state: Option<&str>) -> &'static str {
     match state.map(str::to_uppercase).as_deref() {
@@ -33,20 +37,21 @@ pub(crate) fn parse_level(l: Option<&str>) -> u8 {
 
 /// `settings.github_token || GITHUB_TOKEN || ''`.
 fn raw_token(store: &Store) -> String {
-    let saved = store.get("settings").get("github_token").and_then(Value::as_str).unwrap_or("").to_string();
+    let saved = store.github_token();
     if !saved.is_empty() {
         return saved;
     }
     std::env::var("GITHUB_TOKEN").unwrap_or_default()
 }
 
-fn set_setting(store: &Store, key: &str, value: Value) {
-    let mut settings = match store.get("settings") {
-        Value::Object(m) => m,
-        _ => Map::new(),
-    };
-    settings.insert(key.into(), value);
-    store.set("settings", Value::Object(settings));
+/// A page on github.com itself, not one whose address only starts that way (`github.com.evil.example`).
+fn is_github_url(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|u| {
+        matches!(u.scheme(), "https" | "http")
+            && u.host_str() == Some("github.com")
+            && u.username().is_empty()
+            && u.password().is_none()
+    })
 }
 
 struct GitOut {
@@ -60,9 +65,21 @@ async fn git(cwd: &str, args: &[&str]) -> GitOut {
     let mut cmd = command("git");
     cmd.args(args).current_dir(cwd).kill_on_drop(true);
     match tokio::time::timeout(Duration::from_secs(4), cmd.output()).await {
-        Ok(Ok(o)) if o.status.success() => GitOut { ok: true, out: String::from_utf8_lossy(&o.stdout).into_owned(), missing: false },
-        Ok(Ok(_)) | Err(_) => GitOut { ok: false, out: String::new(), missing: false },
-        Ok(Err(e)) => GitOut { ok: false, out: String::new(), missing: e.kind() == std::io::ErrorKind::NotFound },
+        Ok(Ok(o)) if o.status.success() => GitOut {
+            ok: true,
+            out: String::from_utf8_lossy(&o.stdout).into_owned(),
+            missing: false,
+        },
+        Ok(Ok(_)) | Err(_) => GitOut {
+            ok: false,
+            out: String::new(),
+            missing: false,
+        },
+        Ok(Err(e)) => GitOut {
+            ok: false,
+            out: String::new(),
+            missing: e.kind() == std::io::ErrorKind::NotFound,
+        },
     }
 }
 
@@ -72,19 +89,44 @@ fn empty_repo(state: &str, repo_name: &str) -> Value {
 
 /// Counts from `git status --porcelain=v1 -b` (head line already taken off `lines`).
 pub(crate) fn parse_status(status: &str) -> (String, i64, i64, usize, usize, usize, usize) {
-    let mut lines: Vec<&str> = status.split('\n').map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty()).collect();
-    let head_line = if lines.is_empty() { "" } else { lines.remove(0) };
+    let mut lines: Vec<&str> = status
+        .split('\n')
+        .map(|l| l.trim_end_matches('\r'))
+        .filter(|l| !l.is_empty())
+        .collect();
+    let head_line = if lines.is_empty() {
+        ""
+    } else {
+        lines.remove(0)
+    };
     // "## main...origin/main [ahead 1, behind 2]", "## No commits yet on main", "## HEAD (no branch)".
     let h = head_line.strip_prefix("## ").unwrap_or(head_line);
-    let h = h.strip_prefix("No commits yet on ").or_else(|| h.strip_prefix("Initial commit on ")).unwrap_or(h);
+    let h = h
+        .strip_prefix("No commits yet on ")
+        .or_else(|| h.strip_prefix("Initial commit on "))
+        .unwrap_or(h);
     let first = h.split("...").next().unwrap_or("");
     let first = match first.rfind(" [") {
         Some(i) if first.ends_with(']') => &first[..i],
         _ => first,
     };
-    let branch = if first.trim().is_empty() { "HEAD".to_string() } else { first.trim().to_string() };
+    let branch = if first.trim().is_empty() {
+        "HEAD".to_string()
+    } else {
+        first.trim().to_string()
+    };
     let num_after = |key: &str| -> i64 {
-        head_line.find(key).map(|i| head_line[i + key.len()..].chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap_or(0)).unwrap_or(0)
+        head_line
+            .find(key)
+            .map(|i| {
+                head_line[i + key.len()..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0)
+            })
+            .unwrap_or(0)
     };
     let (ahead, behind) = (num_after("ahead "), num_after("behind "));
     let (mut modified, mut staged, mut untracked) = (0, 0, 0);
@@ -106,11 +148,21 @@ pub(crate) fn parse_status(status: &str) -> (String, i64, i64, usize, usize, usi
             }
         }
     }
-    (branch, ahead, behind, modified, staged, untracked, lines.len())
+    (
+        branch,
+        ahead,
+        behind,
+        modified,
+        staged,
+        untracked,
+        lines.len(),
+    )
 }
 
 async fn local_repo(chosen: Option<String>) -> Value {
-    let Some(chosen) = chosen.filter(|c| !c.is_empty()) else { return empty_repo("unset", "") };
+    let Some(chosen) = chosen.filter(|c| !c.is_empty()) else {
+        return empty_repo("unset", "");
+    };
     let repo_name = basename(&chosen);
     // Is it a repository at all, and is Git even installed? Neither is a clean tree.
     let inside = git(&chosen, &["rev-parse", "--is-inside-work-tree"]).await;
@@ -132,7 +184,8 @@ async fn local_repo(chosen: Option<String>) -> Value {
         let hash = parts.remove(0);
         // The subject may itself hold a "|"; the time is always the last part.
         let relative = parts.pop().unwrap_or("");
-        v["lastCommit"] = json!({"hash": hash, "message": parts.join("|"), "relativeTime": relative});
+        v["lastCommit"] =
+            json!({"hash": hash, "message": parts.join("|"), "relativeTime": relative});
     }
     v
 }
@@ -150,8 +203,10 @@ fn pr_of(node: &Value) -> Value {
     })
 }
 
-fn nodes<'a>(v: Option<&'a Value>) -> &'a [Value] {
-    v.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
+/// The entries of a list, without the nulls GitHub puts where the token may not look.
+fn nodes(v: Option<&Value>) -> Vec<&Value> {
+    let list = v.and_then(Value::as_array).into_iter().flatten();
+    list.filter(|n| !n.is_null()).collect()
 }
 
 pub(crate) fn pulse_from(data: &Value) -> Value {
@@ -163,19 +218,33 @@ pub(crate) fn pulse_from(data: &Value) -> Value {
     for r in nodes(viewer.and_then(|v| v.pointer("/repositories/nodes"))) {
         total_stars += r.get("stargazerCount").and_then(Value::as_i64).unwrap_or(0);
         if main_ci == "unknown" {
-            if let Some(state) = r.pointer("/defaultBranchRef/target/statusCheckRollup/state").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+            if let Some(state) = r
+                .pointer("/defaultBranchRef/target/statusCheckRollup/state")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+            {
                 main_ci = parse_ci_state(Some(state));
-                main_branch = r.pointer("/defaultBranchRef/name").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or("main").to_string();
+                main_branch = r
+                    .pointer("/defaultBranchRef/name")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("main")
+                    .to_string();
                 // `nameWithOwner` is not in the query, so (as in the TS) this is always "Repository".
-                first_repo = r.get("nameWithOwner").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or("Repository").to_string();
+                first_repo = r
+                    .get("nameWithOwner")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("Repository")
+                    .to_string();
             }
         }
     }
     let mut out = json!({
         "configured": true,
         "totalStars": total_stars,
-        "myPRs": nodes(viewer.and_then(|v| v.pointer("/pullRequests/nodes"))).iter().map(pr_of).collect::<Vec<_>>(),
-        "toReview": nodes(data.pointer("/search/nodes")).iter().map(pr_of).collect::<Vec<_>>(),
+        "myPRs": nodes(viewer.and_then(|v| v.pointer("/pullRequests/nodes"))).into_iter().map(pr_of).collect::<Vec<_>>(),
+        "toReview": nodes(data.pointer("/search/nodes")).into_iter().map(pr_of).collect::<Vec<_>>(),
         "mainBranchCI": {"repo": first_repo, "branch": main_branch, "state": main_ci},
     });
     if let Some(login) = viewer.and_then(|v| v.get("login")).filter(|l| !l.is_null()) {
@@ -279,7 +348,7 @@ pub fn register(r: &mut Router, _host: SharedHost, store: Arc<Store>) {
     let s = store.clone();
     r.handle_sync("github:set-token", move |_, a| match arg::<String>(&a, 0) {
         Some(t) => {
-            set_setting(&s, "github_token", json!(t.trim()));
+            s.set_setting("github_token", json!(t.trim()));
             Ok(json!(true))
         }
         None => Ok(json!(false)),
@@ -287,27 +356,40 @@ pub fn register(r: &mut Router, _host: SharedHost, store: Arc<Store>) {
 
     // Whether a token is saved, so Settings can say so without the token ever coming back to the page.
     let s = store.clone();
-    r.handle_sync("github:has-token", move |_, _| Ok(json!(!raw_token(&s).trim().is_empty())));
+    r.handle_sync("github:has-token", move |_, _| {
+        Ok(json!(!raw_token(&s).trim().is_empty()))
+    });
 
     // The repository the Local Git widget reads, or ''.
     let s = store.clone();
-    r.handle_sync("github:get-repo-path", move |_, _| Ok(json!(s.get("settings").get("gitRepoPath").and_then(Value::as_str).unwrap_or(""))));
+    r.handle_sync("github:get-repo-path", move |_, _| {
+        Ok(json!(s
+            .get("settings")
+            .get("gitRepoPath")
+            .and_then(Value::as_str)
+            .unwrap_or("")))
+    });
 
     let s = store.clone();
     r.handle("github:pick-repo", move |_, _| {
         let s = s.clone();
         async move {
-            let picked = rfd::AsyncFileDialog::new().set_title("Choose a Git repository").pick_folder().await;
-            let Some(p) = picked else { return Ok(Value::Null) };
+            let picked = rfd::AsyncFileDialog::new()
+                .set_title("Choose a Git repository")
+                .pick_folder()
+                .await;
+            let Some(p) = picked else {
+                return Ok(Value::Null);
+            };
             let path = p.path().to_string_lossy().into_owned();
-            set_setting(&s, "gitRepoPath", json!(path));
+            s.set_setting("gitRepoPath", json!(path));
             Ok(json!(path))
         }
     });
 
     let s = store.clone();
     r.handle_sync("github:clear-repo", move |_, _| {
-        set_setting(&s, "gitRepoPath", json!(""));
+        s.set_setting("gitRepoPath", json!(""));
         Ok(json!(true))
     });
 
@@ -337,26 +419,30 @@ pub fn register(r: &mut Router, _host: SharedHost, store: Arc<Store>) {
             }
             Ok(match graphql(&token, ACTIVITY_QUERY).await {
                 Ok(body) => activity_from(&body),
-                Err(_) => json!({"configured": true, "failed": true, "totalContributions": 0, "days": []}),
+                Err(_) => {
+                    json!({"configured": true, "failed": true, "totalContributions": 0, "days": []})
+                }
             })
         }
     });
 
-    r.handle_sync("github:open-url", |_, a| {
-        match arg::<String>(&a, 0) {
-            Some(url) if url.starts_with("https://github.com") || url.starts_with("http://github.com") => {
-                let _ = open::that(url);
-                Ok(json!(true))
-            }
-            _ => Ok(json!(false)),
+    r.handle_sync("github:open-url", |_, a| match arg::<String>(&a, 0) {
+        Some(url) if is_github_url(&url) => {
+            let _ = open::that(url);
+            Ok(json!(true))
         }
+        _ => Ok(json!(false)),
     });
 
     let s = store;
     r.handle("github:get-local-repo", move |_, _| {
         let s = s.clone();
         async move {
-            let chosen = s.get("settings").get("gitRepoPath").and_then(Value::as_str).map(String::from);
+            let chosen = s
+                .get("settings")
+                .get("gitRepoPath")
+                .and_then(Value::as_str)
+                .map(String::from);
             Ok(local_repo(chosen).await)
         }
     });
@@ -381,14 +467,24 @@ mod tests {
     }
 
     fn heatmap_cells(days: &[Day], weeks: i64) -> Vec<Cell> {
-        let Some(last) = days.last() else { return vec![] };
+        let Some(last) = days.last() else {
+            return vec![];
+        };
         let mut cells = vec![];
         for (i, d) in days.iter().enumerate() {
             let back = (days.len() - 1 - i) as i64;
-            let weeks_back = if back <= last.weekday { 0 } else { (back - last.weekday - 1) / 7 + 1 };
+            let weeks_back = if back <= last.weekday {
+                0
+            } else {
+                (back - last.weekday - 1) / 7 + 1
+            };
             let col = weeks - 1 - weeks_back;
             if col >= 0 {
-                cells.push(Cell { id: d.id, col, row: d.weekday });
+                cells.push(Cell {
+                    id: d.id,
+                    col,
+                    row: d.weekday,
+                });
             }
         }
         cells
@@ -414,15 +510,32 @@ mod tests {
             run = if d.count > 0 { run + 1 } else { 0 };
             best = best.max(run);
         }
-        (current, best.max(current), days.last().map(|d| d.count).unwrap_or(0))
+        (
+            current,
+            best.max(current),
+            days.last().map(|d| d.count).unwrap_or(0),
+        )
     }
 
     fn run(n: usize, last_weekday: i64) -> Vec<Day> {
-        (0..n).map(|i| Day { id: i, count: if i % 3 == 0 { 0 } else { 2 }, weekday: (((last_weekday - (n - 1 - i) as i64) % 7) + 7) % 7 }).collect()
+        (0..n)
+            .map(|i| Day {
+                id: i,
+                count: if i % 3 == 0 { 0 } else { 2 },
+                weekday: (((last_weekday - (n - 1 - i) as i64) % 7) + 7) % 7,
+            })
+            .collect()
     }
 
     fn counts(c: &[i64]) -> Vec<Day> {
-        c.iter().enumerate().map(|(i, &count)| Day { id: i, count, weekday: (i % 7) as i64 }).collect()
+        c.iter()
+            .enumerate()
+            .map(|(i, &count)| Day {
+                id: i,
+                count,
+                weekday: (i % 7) as i64,
+            })
+            .collect()
     }
 
     #[test]
@@ -440,7 +553,12 @@ mod tests {
         assert_eq!(cells.iter().find(|c| c.id == 99).unwrap().col, 19);
         let mut seen = std::collections::HashSet::new();
         for c in &cells {
-            assert!(seen.insert((c.col, c.row)), "two days share {},{}", c.col, c.row);
+            assert!(
+                seen.insert((c.col, c.row)),
+                "two days share {},{}",
+                c.col,
+                c.row
+            );
         }
     }
 
@@ -455,8 +573,17 @@ mod tests {
 
     #[test]
     fn old_days_left_out_and_short_history_leaves_left_columns_empty() {
-        assert!(heatmap_cells(&run(400, 6), 10).iter().all(|c| c.col >= 0 && c.col < 10));
-        assert_eq!(heatmap_cells(&run(5, 6), 10).iter().map(|c| c.col).min().unwrap(), 9);
+        assert!(heatmap_cells(&run(400, 6), 10)
+            .iter()
+            .all(|c| c.col >= 0 && c.col < 10));
+        assert_eq!(
+            heatmap_cells(&run(5, 6), 10)
+                .iter()
+                .map(|c| c.col)
+                .min()
+                .unwrap(),
+            9
+        );
         assert!(heatmap_cells(&[], 10).is_empty());
     }
 
@@ -469,7 +596,10 @@ mod tests {
 
     #[test]
     fn streaks() {
-        assert_eq!(contribution_stats(&counts(&[1, 1, 1, 0, 2, 2, 0])), (2, 3, 0));
+        assert_eq!(
+            contribution_stats(&counts(&[1, 1, 1, 0, 2, 2, 0])),
+            (2, 3, 0)
+        );
         assert_eq!(contribution_stats(&counts(&[1, 0, 0, 3])), (1, 1, 3));
         assert_eq!(contribution_stats(&[]), (0, 0, 0));
     }
@@ -486,7 +616,8 @@ mod tests {
 
     #[test]
     fn status_parsing() {
-        let (b, a, bh, m, s, u, n) = parse_status("## main...origin/main [ahead 1, behind 2]\n M a\nM  b\nMM c\n?? d\n");
+        let (b, a, bh, m, s, u, n) =
+            parse_status("## main...origin/main [ahead 1, behind 2]\n M a\nM  b\nMM c\n?? d\n");
         assert_eq!((b.as_str(), a, bh, m, s, u, n), ("main", 1, 2, 2, 2, 1, 4));
         assert_eq!(parse_status("## No commits yet on dev\n").0, "dev");
         assert_eq!(parse_status("## HEAD (no branch)\n").0, "HEAD (no branch)");
@@ -504,14 +635,54 @@ mod tests {
         let p = pulse_from(&data);
         assert_eq!(p["totalStars"], 7);
         assert_eq!(p["login"], "me");
-        assert_eq!(p["mainBranchCI"], json!({"repo": "Repository", "branch": "trunk", "state": "success"}));
-        assert_eq!(p["myPRs"][0], json!({"id": "1", "number": 5, "title": "t", "url": "u", "repo": "o/r", "isDraft": true, "ci": "failure", "updatedAt": "x"}));
+        assert_eq!(
+            p["mainBranchCI"],
+            json!({"repo": "Repository", "branch": "trunk", "state": "success"})
+        );
+        assert_eq!(
+            p["myPRs"][0],
+            json!({"id": "1", "number": 5, "title": "t", "url": "u", "repo": "o/r", "isDraft": true, "ci": "failure", "updatedAt": "x"})
+        );
+
+        // GitHub puts null for what the token may not see.
+        let hidden = json!({"viewer": {"repositories": {"nodes": [null]}, "pullRequests": {"nodes": [null, {"id": "1"}]}}, "search": {"nodes": [null]}});
+        let p = pulse_from(&hidden);
+        assert_eq!(
+            (p["myPRs"].as_array().unwrap().len(), &p["toReview"]),
+            (1, &json!([]))
+        );
 
         let weeks: Vec<Value> = (0..60).map(|w| json!({"contributionDays": (0..7).map(|d| json!({"date": format!("{w}-{d}"), "contributionCount": d, "contributionLevel": "FIRST_QUARTILE", "weekday": d})).collect::<Vec<_>>()})).collect();
-        let a = activity_from(&json!({"data": {"viewer": {"contributionsCollection": {"contributionCalendar": {"totalContributions": 99, "weeks": weeks}}}}}));
+        let a = activity_from(
+            &json!({"data": {"viewer": {"contributionsCollection": {"contributionCalendar": {"totalContributions": 99, "weeks": weeks}}}}}),
+        );
         assert_eq!(a["totalContributions"], 99);
         assert_eq!(a["days"].as_array().unwrap().len(), 371);
         assert_eq!(a["days"][0]["level"], 1);
         assert_eq!(activity_from(&json!({}))["days"], json!([]));
+    }
+
+    #[test]
+    fn only_github_itself_is_opened() {
+        assert!(is_github_url("https://github.com/a/b/pull/1"));
+        assert!(is_github_url("http://github.com"));
+        for bad in [
+            "https://github.com.evil.example/x",
+            "https://github.com@evil.example/",
+            "https://github.community/",
+            "file:///C:/x",
+            "github.com",
+        ] {
+            assert!(!is_github_url(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_token_and_the_repository_survive_a_settings_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(Store::open_in(dir.path().to_path_buf()));
+        store.set_setting("github_token", json!("tok"));
+        store.set("settings", json!({"theme": "light"}));
+        assert_eq!(raw_token(&store), "tok");
     }
 }

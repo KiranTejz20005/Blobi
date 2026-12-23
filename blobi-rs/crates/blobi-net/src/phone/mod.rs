@@ -17,8 +17,8 @@ pub mod util;
 
 pub use transfers::{OutboundResult, MAX_TRANSFER_BYTES};
 pub use util::{
-    format_bytes, get_local_ip, get_mime_type, get_pairing_url, get_safe_file_path, AirDropTransfer, PhoneDecisionPayload,
-    PhoneRemoteInfo,
+    format_bytes, get_local_ip, get_mime_type, get_pairing_url, get_safe_file_path,
+    AirDropTransfer, PhoneDecisionPayload, PhoneRemoteInfo,
 };
 
 use crate::tunnel;
@@ -29,7 +29,12 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 /// in the TS). Every method has a no-op default, like the optional TS handlers.
 pub trait PhoneAgentBackend: Send + Sync + 'static {
     /// `resolvePendingAgent(sessionId, decision, input)`
-    fn resolve_pending_agent(&self, _session_id: &str, _decision: &str, _input: Option<Value>) -> bool {
+    fn resolve_pending_agent(
+        &self,
+        _session_id: &str,
+        _decision: &str,
+        _input: Option<Value>,
+    ) -> bool {
         false
     }
     /// `getAgentSessionsSnapshot()` (JSON array of sessions, as broadcast over SSE)
@@ -37,7 +42,11 @@ pub trait PhoneAgentBackend: Send + Sync + 'static {
         Vec::new()
     }
     /// `sendAgentMessage(sessionId, text)`
-    fn send_agent_message<'a>(&'a self, _session_id: &'a str, _text: &'a str) -> BoxFuture<'a, bool> {
+    fn send_agent_message<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _text: &'a str,
+    ) -> BoxFuture<'a, bool> {
         Box::pin(async { false })
     }
     /// `getTranscript(sessionId)`
@@ -79,7 +88,10 @@ fn default_open_path(path: &str) -> String {
     #[cfg(windows)]
     let r = {
         use std::os::windows::process::CommandExt;
-        std::process::Command::new("explorer.exe").arg(path).creation_flags(0x0800_0000).spawn()
+        std::process::Command::new("explorer.exe")
+            .arg(path)
+            .creation_flags(0x0800_0000)
+            .spawn()
     };
     #[cfg(not(windows))]
     let r = std::process::Command::new("xdg-open").arg(path).spawn();
@@ -100,7 +112,10 @@ fn default_show_in_folder(path: &str) {
     }
     #[cfg(not(windows))]
     {
-        let dir = Path::new(path).parent().map(|p| p.to_path_buf()).unwrap_or_default();
+        let dir = Path::new(path)
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_default();
         let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
     }
 }
@@ -116,6 +131,8 @@ pub(crate) struct State {
     pub port: u16,
     pub token: String,
     pub running: bool,
+    /// Turned off with `phone:toggle`, so looking at the pairing code does not start it again.
+    pub turned_off: bool,
     pub transfers: Vec<AirDropTransfer>,
     pub clients: Vec<(u64, mpsc::UnboundedSender<String>)>,
     pub next_client: u64,
@@ -126,6 +143,8 @@ pub(crate) struct State {
 /// The phone remote service. One per app (see [`service`]); tests build their own.
 pub struct PhoneService {
     pub(crate) state: Mutex<State>,
+    /// Held while starting, so two callers do not open two ports.
+    starting: tokio::sync::Mutex<()>,
     pub(crate) backend: RwLock<Arc<dyn PhoneAgentBackend>>,
     pub(crate) ui: RwLock<Arc<dyn PhoneUi>>,
     pub(crate) host: Option<SharedHost>,
@@ -134,6 +153,8 @@ pub struct PhoneService {
 }
 
 pub const DEFAULT_PORT: u16 = 51820;
+/// Every network the PC is on; tests stay on this machine.
+const BIND: &str = if cfg!(test) { "127.0.0.1" } else { "0.0.0.0" };
 
 impl PhoneService {
     pub fn new(host: Option<SharedHost>) -> Arc<Self> {
@@ -141,18 +162,24 @@ impl PhoneService {
     }
 
     /// Custom drop directory / first port to try (used by tests).
-    pub fn with_options(host: Option<SharedHost>, drop_dir: Option<PathBuf>, port: u16) -> Arc<Self> {
+    pub fn with_options(
+        host: Option<SharedHost>,
+        drop_dir: Option<PathBuf>,
+        port: u16,
+    ) -> Arc<Self> {
         Arc::new(PhoneService {
             state: Mutex::new(State {
                 port,
                 token: util::new_token(),
                 running: false,
+                turned_off: false,
                 transfers: Vec::new(),
                 clients: Vec::new(),
                 next_client: 0,
                 folder_sessions: HashMap::new(),
                 shutdown: None,
             }),
+            starting: tokio::sync::Mutex::new(()),
             backend: RwLock::new(Arc::new(NoopAgentBackend)),
             ui: RwLock::new(Arc::new(DefaultUi)),
             host,
@@ -191,10 +218,12 @@ impl PhoneService {
 
     /// `getDropDirectory`: `~/Downloads/NotchDrops`, created on demand.
     pub fn drop_directory(&self) -> PathBuf {
-        let dir = self
-            .drop_dir
-            .clone()
-            .unwrap_or_else(|| dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")).join("Downloads").join("NotchDrops"));
+        let dir = self.drop_dir.clone().unwrap_or_else(|| {
+            dirs::home_dir()
+                .unwrap_or_else(|| PathBuf::from("."))
+                .join("Downloads")
+                .join("NotchDrops")
+        });
         if !dir.exists() {
             let _ = std::fs::create_dir_all(&dir);
         }
@@ -216,7 +245,8 @@ impl PhoneService {
     /// Writes one SSE message to every connected client, pruning dead ones.
     pub(crate) fn sse_broadcast(&self, payload: &str) {
         let mut s = self.state.lock().unwrap();
-        s.clients.retain(|(_, tx)| tx.send(payload.to_string()).is_ok());
+        s.clients
+            .retain(|(_, tx)| tx.send(payload.to_string()).is_ok());
     }
 
     /// `broadcastTransfer`: SSE `airdrop_incoming` + `phone:file-received` to every window.
@@ -227,7 +257,10 @@ impl PhoneService {
         );
         self.sse_broadcast(&payload);
         if let Some(host) = &self.host {
-            host.emit_all("phone:file-received", vec![serde_json::to_value(item).unwrap_or(Value::Null)]);
+            host.emit_all(
+                "phone:file-received",
+                vec![serde_json::to_value(item).unwrap_or(Value::Null)],
+            );
         }
     }
 
@@ -274,17 +307,36 @@ impl PhoneService {
         }
     }
 
+    /// What the pairing view shows. Opening that view is what turns the phone remote on, as its
+    /// QR code must lead somewhere; the server is not started before. A failure to start shows as
+    /// `enabled: false`.
+    pub async fn pairing_info(self: &Arc<Self>) -> PhoneRemoteInfo {
+        let turned_off = self.state.lock().unwrap().turned_off;
+        if !turned_off {
+            if let Err(e) = self.start().await {
+                eprintln!("{e}");
+            }
+        }
+        self.get_info().await
+    }
+
     /// `startPhoneRemoteServer`: bind 0.0.0.0, walking the port up on EADDRINUSE.
     pub async fn start(self: &Arc<Self>) -> Result<PhoneRemoteInfo, String> {
+        let _starting = self.starting.lock().await;
+        self.state.lock().unwrap().turned_off = false;
         if self.is_running() {
             return Ok(self.get_info().await);
         }
         let mut port = self.port();
         let mut attempts = 0;
         let listener = loop {
-            match tokio::net::TcpListener::bind(("0.0.0.0", port)).await {
+            match tokio::net::TcpListener::bind((BIND, port)).await {
                 Ok(l) => break l,
-                Err(e) if e.kind() == std::io::ErrorKind::AddrInUse && attempts < 200 && port < u16::MAX => {
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::AddrInUse
+                        && attempts < 200
+                        && port < u16::MAX =>
+                {
                     port += 1;
                     attempts += 1;
                 }
@@ -310,7 +362,8 @@ impl PhoneService {
         Ok(self.get_info().await)
     }
 
-    /// `stopPhoneRemoteServer`
+    /// `stopPhoneRemoteServer`: the server and the public tunnel. Needs no runtime, and the tunnel's
+    /// process has been told to end when this returns, so it can be the last thing before quitting.
     pub fn stop(&self) {
         tunnel::stop_public_tunnel();
         let mut s = self.state.lock().unwrap();
@@ -333,7 +386,10 @@ impl PhoneService {
     }
 
     /// `toggleGlobalSharing`
-    pub async fn toggle_global_sharing(self: &Arc<Self>, enable: bool) -> Result<PhoneRemoteInfo, String> {
+    pub async fn toggle_global_sharing(
+        self: &Arc<Self>,
+        enable: bool,
+    ) -> Result<PhoneRemoteInfo, String> {
         if enable {
             if !self.is_running() {
                 self.start().await?;
@@ -351,6 +407,24 @@ static SERVICE: OnceLock<Arc<PhoneService>> = OnceLock::new();
 /// The app-wide phone service (created by [`register`]).
 pub fn service() -> Option<Arc<PhoneService>> {
     SERVICE.get().cloned()
+}
+
+/// Turns the phone remote on: for a switch in the app, or a shell that remembers it was on.
+/// Nothing else starts it except opening the pairing view (`phone:get-info`) and turning on
+/// public sharing.
+pub async fn start_phone_remote() -> Result<PhoneRemoteInfo, String> {
+    service()
+        .ok_or("the phone remote is not registered")?
+        .start()
+        .await
+}
+
+/// Turns the phone remote off and ends the tunnel process. The shell must call this on quit; it
+/// is synchronous and needs no runtime. (After a crash, Windows ends the tunnel: see `tunnel`.)
+pub fn stop_phone_remote() {
+    if let Some(s) = SERVICE.get() {
+        s.stop();
+    }
 }
 
 /// `configurePhoneHandlers`: the agents workstream calls this at startup.
@@ -388,15 +462,18 @@ fn to_json<T: serde::Serialize>(v: &T) -> Result<Value, String> {
     serde_json::to_value(v).map_err(|e| e.to_string())
 }
 
-/// Registers the `phone:*` channels (identical to `main/ipc/phone.ts`) and starts
-/// the server at launch like `main.ts` does (when a tokio runtime is available).
+/// Registers the `phone:*` channels (as `main/ipc/phone.ts`). Unlike `main.ts` it does not start
+/// the server: nothing listens on the network until the user asks for the phone remote.
 pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
-    let svc = SERVICE.get_or_init(|| PhoneService::new(Some(host))).clone();
+    std::thread::spawn(transfers::forget_old_zips);
+    let svc = SERVICE
+        .get_or_init(|| PhoneService::new(Some(host)))
+        .clone();
 
     let s = svc.clone();
     r.handle("phone:get-info", move |_c, _a| {
         let s = s.clone();
-        async move { to_json(&s.get_info().await) }
+        async move { to_json(&s.pairing_info().await) }
     });
 
     let s = svc.clone();
@@ -419,13 +496,16 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
                 to_json(&s.start().await?)
             } else {
                 s.stop();
+                s.state.lock().unwrap().turned_off = true;
                 to_json(&s.get_info().await)
             }
         }
     });
 
     let s = svc.clone();
-    r.handle_sync("phone:get-transfers", move |_c, _a| to_json(&s.get_transfers()));
+    r.handle_sync("phone:get-transfers", move |_c, _a| {
+        to_json(&s.get_transfers())
+    });
 
     let s = svc.clone();
     r.handle("phone:send-file", move |_c, a| {
@@ -434,9 +514,11 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
             let mut paths: Vec<String> = arg::<Vec<String>>(&a, 0).unwrap_or_default();
             if paths.is_empty() {
                 let ui = s.ui();
-                paths = tokio::task::spawn_blocking(move || ui.pick_files("AirDrop: Send File to Mobile Phone"))
-                    .await
-                    .map_err(|e| e.to_string())?;
+                paths = tokio::task::spawn_blocking(move || {
+                    ui.pick_files("AirDrop: Send File to Mobile Phone")
+                })
+                .await
+                .map_err(|e| e.to_string())?;
                 if paths.is_empty() {
                     return Ok(json!([]));
                 }
@@ -466,7 +548,9 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
                 return Ok(json!(false));
             }
             let ui = s.ui();
-            let out = tokio::task::spawn_blocking(move || ui.open_path(&p)).await.map_err(|e| e.to_string())?;
+            let out = tokio::task::spawn_blocking(move || ui.open_path(&p))
+                .await
+                .map_err(|e| e.to_string())?;
             Ok(json!(out))
         }
     });
@@ -480,31 +564,25 @@ pub fn register(r: &mut Router, host: SharedHost, _store: Arc<Store>) {
                 return Ok(json!(false));
             }
             let ui = s.ui();
-            tokio::task::spawn_blocking(move || ui.show_in_folder(&p)).await.map_err(|e| e.to_string())?;
+            tokio::task::spawn_blocking(move || ui.show_in_folder(&p))
+                .await
+                .map_err(|e| e.to_string())?;
             Ok(json!(true))
         }
     });
 
-    let s = svc.clone();
+    let s = svc;
     r.handle("phone:open-drops-folder", move |_c, _a| {
         let s = s.clone();
         async move {
             let dir = s.drop_directory();
             let ui = s.ui();
-            let out = tokio::task::spawn_blocking(move || ui.open_path(&dir.to_string_lossy())).await.map_err(|e| e.to_string())?;
+            let out = tokio::task::spawn_blocking(move || ui.open_path(&dir.to_string_lossy()))
+                .await
+                .map_err(|e| e.to_string())?;
             Ok(json!(out))
         }
     });
-
-    // main.ts: `void startPhoneRemoteServer(...)` at launch.
-    if let Ok(handle) = tokio::runtime::Handle::try_current() {
-        let s = svc;
-        handle.spawn(async move {
-            if let Err(e) = s.start().await {
-                eprintln!("{e}");
-            }
-        });
-    }
 }
 
 #[cfg(test)]

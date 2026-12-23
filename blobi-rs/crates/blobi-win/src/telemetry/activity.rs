@@ -8,6 +8,7 @@
 //! it can matter (brightness only if the first read found a panel; node command lines
 //! only when a `node.exe` exists). The Downloads folder is watched with `notify`
 //! (ReadDirectoryChangesW), no polling until a partial file appears.
+use super::brightness::Wmi;
 use super::notifications::push_notification;
 use blobi_core::{json, Router, SharedHost, Store, Value};
 use regex::Regex;
@@ -15,21 +16,41 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use windows::core::HSTRING;
 use windows::core::BOOL;
+use windows::core::HSTRING;
 use windows::Win32::Foundation::{HWND, LPARAM, TRUE};
-use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowThreadProcessId, IsWindowVisible, GW_OWNER};
-use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetWindow, GetWindowThreadProcessId, IsWindowVisible, GW_OWNER,
+};
+use windows::UI::Notifications::Management::{
+    UserNotificationListener, UserNotificationListenerAccessStatus,
+};
 use windows::UI::Notifications::NotificationKinds;
 
+const PANEL_RETRY: Duration = Duration::from_secs(10);
+
 const RECORDERS: [&str; 12] = [
-    "ScreenToGif", "obs64", "obs32", "ShareX", "CamtasiaStudio", "CamRecorder", "Bandicam", "Action", "Captura", "FlashBack",
-    "GeForceExperience", "RadeonSoftware",
+    "ScreenToGif",
+    "obs64",
+    "obs32",
+    "ShareX",
+    "CamtasiaStudio",
+    "CamRecorder",
+    "Bandicam",
+    "Action",
+    "Captura",
+    "FlashBack",
+    "GeForceExperience",
+    "RadeonSoftware",
 ];
-const BUILDERS: [&str; 9] = ["msbuild", "devenv", "cargo", "rustc", "cmake", "ninja", "gradlew", "gradle", "javac"];
+const BUILDERS: [&str; 9] = [
+    "msbuild", "devenv", "cargo", "rustc", "cmake", "ninja", "gradlew", "gradle", "javac",
+];
 
 /// What one tick saw.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -122,13 +143,26 @@ pub fn node_build(cmd: &str) -> Option<&'static str> {
 fn processes() -> Vec<(String, String, u32)> {
     let mut out = Vec::new();
     unsafe {
-        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
-        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return out;
+        };
+        let mut e = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
         if Process32FirstW(snap, &mut e).is_ok() {
             loop {
-                let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+                let len = e
+                    .szExeFile
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(e.szExeFile.len());
                 let name = String::from_utf16_lossy(&e.szExeFile[..len]);
-                let stem = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(&name).to_string();
+                let stem = name
+                    .strip_suffix(".exe")
+                    .or_else(|| name.strip_suffix(".EXE"))
+                    .unwrap_or(&name)
+                    .to_string();
                 out.push((stem.to_lowercase(), stem, e.th32ProcessID));
                 if Process32NextW(snap, &mut e).is_err() {
                     break;
@@ -158,20 +192,58 @@ fn pids_with_windows() -> HashSet<u32> {
     set
 }
 
-fn detect(procs: &[(String, String, u32)]) -> (Option<String>, Option<String>) {
+/// What each running node process builds, if anything. A command line never changes, so
+/// WMI is asked only when a node process appears that was not there before.
+#[derive(Default)]
+struct Nodes(HashMap<u32, Option<&'static str>>);
+
+impl Nodes {
+    fn build(
+        &mut self,
+        pids: &[u32],
+        lines: impl FnOnce() -> Option<Vec<(u32, String)>>,
+    ) -> Option<&'static str> {
+        self.0.retain(|pid, _| pids.contains(pid));
+        if pids.iter().any(|pid| !self.0.contains_key(pid)) {
+            if let Some(lines) = lines() {
+                for pid in pids {
+                    let line = lines.iter().find(|(p, _)| p == pid).map_or("", |(_, l)| l);
+                    self.0.entry(*pid).or_insert_with(|| node_build(line));
+                }
+            }
+        }
+        pids.iter()
+            .find_map(|pid| self.0.get(pid).copied().flatten())
+    }
+}
+
+fn detect(
+    procs: &[(String, String, u32)],
+    nodes: &mut Nodes,
+    wmi: &mut Wmi,
+) -> (Option<String>, Option<String>) {
     let mut recording = None;
     let rec_names: Vec<String> = RECORDERS.iter().map(|r| r.to_lowercase()).collect();
-    let candidates: Vec<&(String, String, u32)> = procs.iter().filter(|p| rec_names.contains(&p.0)).collect();
+    let candidates: Vec<&(String, String, u32)> =
+        procs.iter().filter(|p| rec_names.contains(&p.0)).collect();
     if !candidates.is_empty() {
         let windowed = pids_with_windows();
-        recording = candidates.iter().find(|p| p.0 == "screentogif" || windowed.contains(&p.2)).map(|p| p.1.clone());
+        recording = candidates
+            .iter()
+            .find(|p| p.0 == "screentogif" || windowed.contains(&p.2))
+            .map(|p| p.1.clone());
     }
     let build = if let Some(b) = procs.iter().find(|p| BUILDERS.contains(&p.0.as_str())) {
         Some(build_name(&b.1))
-    } else if procs.iter().any(|p| p.0 == "node") {
-        super::brightness::command_lines("node.exe").iter().find_map(|c| node_build(c)).map(str::to_string)
     } else {
-        None
+        let pids: Vec<u32> = procs
+            .iter()
+            .filter(|p| p.0 == "node")
+            .map(|p| p.2)
+            .collect();
+        nodes
+            .build(&pids, || wmi.command_lines("node.exe"))
+            .map(str::to_string)
     };
     (recording, build)
 }
@@ -187,23 +259,44 @@ struct Toasts {
 fn toasts_open() -> Option<Toasts> {
     let listener = UserNotificationListener::Current().ok()?;
     let status = listener.RequestAccessAsync().ok()?.join().ok()?;
-    (status == UserNotificationListenerAccessStatus::Allowed).then_some(Toasts { listener, seen: HashSet::new(), primed: false })
+    (status == UserNotificationListenerAccessStatus::Allowed).then_some(Toasts {
+        listener,
+        seen: HashSet::new(),
+        primed: false,
+    })
 }
 
 fn toasts_poll(t: &mut Toasts) -> Vec<(String, String, String)> {
     let mut fresh = Vec::new();
-    let Ok(op) = t.listener.GetNotificationsAsync(NotificationKinds::Toast) else { return fresh };
+    let Ok(op) = t.listener.GetNotificationsAsync(NotificationKinds::Toast) else {
+        return fresh;
+    };
     let Ok(list) = op.join() else { return fresh };
+    // Only what is still in the list can come up again: the rest is forgotten.
+    let before = std::mem::take(&mut t.seen);
     for n in list {
         let Ok(id) = n.Id() else { continue };
-        if !t.seen.insert(id) || !t.primed {
+        if !t.seen.insert(id) || before.contains(&id) || !t.primed {
             continue;
         }
-        let app = n.AppInfo().and_then(|a| a.DisplayInfo()).and_then(|d| d.DisplayName()).map(|s| s.to_string()).unwrap_or_default();
+        let app = n
+            .AppInfo()
+            .and_then(|a| a.DisplayInfo())
+            .and_then(|d| d.DisplayName())
+            .map(|s| s.to_string())
+            .unwrap_or_default();
         let mut texts: Vec<String> = Vec::new();
-        if let Ok(binding) = n.Notification().and_then(|x| x.Visual()).and_then(|v| v.GetBinding(&HSTRING::from("ToastGeneric"))) {
+        if let Ok(binding) = n
+            .Notification()
+            .and_then(|x| x.Visual())
+            .and_then(|v| v.GetBinding(&HSTRING::from("ToastGeneric")))
+        {
             if let Ok(els) = binding.GetTextElements() {
-                texts = els.into_iter().filter_map(|e| e.Text().ok()).map(|s| s.to_string()).collect();
+                texts = els
+                    .into_iter()
+                    .filter_map(|e| e.Text().ok())
+                    .map(|s| s.to_string())
+                    .collect();
             }
         }
         let title = texts.first().cloned().unwrap_or_default();
@@ -218,7 +311,9 @@ fn toasts_poll(t: &mut Toasts) -> Vec<(String, String, String)> {
 
 fn is_partial(name: &str) -> bool {
     let l = name.to_ascii_lowercase();
-    [".crdownload", ".part", ".opdownload", ".download"].iter().any(|e| l.ends_with(e))
+    [".crdownload", ".part", ".opdownload", ".download"]
+        .iter()
+        .any(|e| l.ends_with(e))
 }
 
 /// Chrome's stand-in name ("Unconfirmed 70278.crdownload") until the real one is known.
@@ -245,6 +340,8 @@ fn final_name(partial: &str) -> String {
 #[derive(Default)]
 pub struct Downloads {
     active: HashMap<String, (String, i64)>,
+    /// A thread is following their sizes.
+    followed: bool,
 }
 
 impl Downloads {
@@ -284,16 +381,34 @@ impl Downloads {
     pub fn idle(&self) -> bool {
         self.active.is_empty()
     }
+
+    /// `true` when the caller has to start following. Taken and given back under the same
+    /// lock as `active`, so a download that starts as the last one ends is not left alone.
+    fn follow(&mut self) -> bool {
+        !std::mem::replace(&mut self.followed, true)
+    }
+
+    /// `true` when nothing is left to follow and the caller must stop.
+    fn leave(&mut self) -> bool {
+        if self.idle() {
+            self.followed = false;
+        }
+        !self.followed
+    }
 }
 
 static HOST: OnceLock<SharedHost> = OnceLock::new();
 static STOP: AtomicBool = AtomicBool::new(false);
 static DL: Mutex<Option<Downloads>> = Mutex::new(None);
-static DL_POLLING: AtomicBool = AtomicBool::new(false);
+static WATCHER: Mutex<Option<notify::RecommendedWatcher>> = Mutex::new(None);
 
 fn emit(ev: Value) {
     if ev["kind"] == "notification" {
-        push_notification(ev["app"].as_str().unwrap_or(""), ev["title"].as_str().unwrap_or(""), ev["body"].as_str().unwrap_or(""));
+        push_notification(
+            ev["app"].as_str().unwrap_or(""),
+            ev["title"].as_str().unwrap_or(""),
+            ev["body"].as_str().unwrap_or(""),
+        );
     }
     if let Some(h) = HOST.get() {
         h.emit_all("activity:event", vec![ev]);
@@ -302,40 +417,62 @@ fn emit(ev: Value) {
 
 fn check_downloads(dir: &Path) {
     let size = |n: &str| std::fs::metadata(dir.join(n)).ok().map(|m| m.len());
-    let (events, idle) = {
-        let mut g = DL.lock().unwrap();
-        let d = g.get_or_insert_with(Downloads::default);
-        let e = d.check(&size);
-        (e, d.idle())
-    };
+    let events = DL
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Downloads::default)
+        .check(&size);
     for e in events {
         emit(e);
-    }
-    if idle {
-        DL_POLLING.store(false, Ordering::Release);
     }
 }
 
 fn on_download_file(dir: PathBuf, file: String) {
-    let new = DL.lock().unwrap().get_or_insert_with(Downloads::default).saw(&file);
+    let new = DL
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Downloads::default)
+        .saw(&file);
     if !new {
         return;
     }
     check_downloads(&dir);
-    if !DL_POLLING.swap(true, Ordering::AcqRel) {
-        let _ = std::thread::Builder::new().stack_size(128 * 1024).spawn(move || {
-            while DL_POLLING.load(Ordering::Acquire) && !STOP.load(Ordering::Acquire) {
-                std::thread::sleep(Duration::from_millis(700));
-                check_downloads(&dir);
+    if !DL
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Downloads::default)
+        .follow()
+    {
+        return;
+    }
+    let spawned = std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(move || loop {
+            if DL
+                .lock()
+                .unwrap()
+                .get_or_insert_with(Downloads::default)
+                .leave()
+            {
+                break;
             }
-            DL_POLLING.store(false, Ordering::Release);
+            std::thread::sleep(Duration::from_millis(700));
+            if STOP.load(Ordering::Acquire) {
+                DL.lock().unwrap().take();
+                break;
+            }
+            check_downloads(&dir);
         });
+    if spawned.is_err() {
+        DL.lock().unwrap().take();
     }
 }
 
 fn start_downloads() {
     use notify::{RecursiveMode, Watcher};
-    let Some(dir) = super::devtools::downloads_dir() else { return };
+    let Some(dir) = super::devtools::downloads_dir() else {
+        return;
+    };
     let d2 = dir.clone();
     let handler = move |res: notify::Result<notify::Event>| {
         if let Ok(ev) = res {
@@ -346,17 +483,14 @@ fn start_downloads() {
             }
         }
     };
-    let Ok(mut watcher) = notify::recommended_watcher(handler) else { return };
+    let Ok(mut watcher) = notify::recommended_watcher(handler) else {
+        return;
+    };
     if watcher.watch(&dir, RecursiveMode::NonRecursive).is_err() {
         return;
     }
-    // The watcher lives as long as this thread parks.
-    let _ = std::thread::Builder::new().stack_size(128 * 1024).spawn(move || {
-        let _keep = watcher;
-        while !STOP.load(Ordering::Acquire) {
-            std::thread::sleep(Duration::from_secs(1));
-        }
-    });
+    // It watches for as long as it is kept.
+    *WATCHER.lock().unwrap() = Some(watcher);
 }
 
 fn tick_loop() {
@@ -364,18 +498,31 @@ fn tick_loop() {
     let mut tracker = Tracker::default();
     let mut toasts = toasts_open();
     // Brightness only exists on laptop panels: if the first read finds none, never ask again.
-    let mut has_panel = true;
+    // A panel that was there and stops answering (lid closed) is asked again now and then.
+    let (mut panel, mut lines, mut nodes) = (Wmi::panel(), Wmi::processes(), Nodes::default());
+    let (mut has_panel, mut ask_at) = (true, Instant::now());
+    let mut seen_panel = false;
     while !STOP.load(Ordering::Acquire) {
-        let brightness = if has_panel {
-            let b = super::brightness::get_percent();
-            has_panel = b.is_some();
-            b
+        let brightness = if has_panel && Instant::now() >= ask_at {
+            panel.percent()
         } else {
             None
         };
-        let (recording, build) = detect(&processes());
+        if brightness.is_some() {
+            seen_panel = true;
+        } else if !seen_panel {
+            has_panel = false;
+        } else if Instant::now() >= ask_at {
+            ask_at = Instant::now() + PANEL_RETRY;
+        }
+        let (recording, build) = detect(&processes(), &mut nodes, &mut lines);
         let notifications = toasts.as_mut().map(toasts_poll).unwrap_or_default();
-        for e in tracker.update(Tick { brightness, recording, build, notifications }) {
+        for e in tracker.update(Tick {
+            brightness,
+            recording,
+            build,
+            notifications,
+        }) {
             emit(e);
         }
         std::thread::sleep(Duration::from_millis(1500));
@@ -385,12 +532,16 @@ fn tick_loop() {
 /// Starts the helper and the Downloads watch (called once from `register`).
 pub fn start() {
     STOP.store(false, Ordering::Release);
-    let _ = std::thread::Builder::new().stack_size(512 * 1024).spawn(tick_loop);
+    let _ = std::thread::Builder::new()
+        .stack_size(512 * 1024)
+        .spawn(tick_loop);
     start_downloads();
 }
 
 pub fn stop() {
     STOP.store(true, Ordering::Release);
+    let watcher = WATCHER.lock().unwrap().take();
+    drop(watcher);
 }
 
 pub fn register(_r: &mut Router, host: SharedHost, _store: Arc<Store>) {
@@ -405,15 +556,37 @@ mod tests {
     #[test]
     fn tracker_emits_changes_only_and_skips_first_brightness() {
         let mut t = Tracker::default();
-        assert!(t.update(Tick { brightness: Some(50), ..Default::default() }).is_empty());
-        assert!(t.update(Tick { brightness: Some(50), ..Default::default() }).is_empty());
-        let e = t.update(Tick { brightness: Some(60), recording: Some("obs64".into()), ..Default::default() });
+        assert!(t
+            .update(Tick {
+                brightness: Some(50),
+                ..Default::default()
+            })
+            .is_empty());
+        assert!(t
+            .update(Tick {
+                brightness: Some(50),
+                ..Default::default()
+            })
+            .is_empty());
+        let e = t.update(Tick {
+            brightness: Some(60),
+            recording: Some("obs64".into()),
+            ..Default::default()
+        });
         assert_eq!(e[0], json!({"kind":"brightness","level":0.6}));
         assert_eq!(e[1], json!({"kind":"recording","app":"obs64"}));
-        let e = t.update(Tick { brightness: Some(60), recording: None, build: Some("Cargo Project".into()), ..Default::default() });
+        let e = t.update(Tick {
+            brightness: Some(60),
+            recording: None,
+            build: Some("Cargo Project".into()),
+            ..Default::default()
+        });
         assert_eq!(e[0], json!({"kind":"recording","app":null}));
         assert_eq!(e[1], json!({"kind":"build","name":"Cargo Project"}));
-        let e = t.update(Tick { notifications: vec![("A".into(), "T".into(), "B".into())], ..Default::default() });
+        let e = t.update(Tick {
+            notifications: vec![("A".into(), "T".into(), "B".into())],
+            ..Default::default()
+        });
         assert_eq!(e.last().unwrap()["kind"], "notification");
     }
 
@@ -430,11 +603,57 @@ mod tests {
     fn node_command_lines() {
         assert_eq!(node_build("node next build"), Some("Next.js App"));
         assert_eq!(node_build("node vite build --mode x"), Some("Vite App"));
-        assert_eq!(node_build("node electron-builder --win"), Some("Desktop Package"));
+        assert_eq!(
+            node_build("node electron-builder --win"),
+            Some("Desktop Package")
+        );
         assert_eq!(node_build("npm run build"), Some("Project Build"));
         assert_eq!(node_build("node next dev"), None);
         assert_eq!(node_build("node next build --turbopack"), None);
         assert_eq!(node_build("node server.js"), None);
+    }
+
+    #[test]
+    fn wmi_is_asked_only_for_new_node_processes() {
+        let mut n = Nodes::default();
+        let line = |pid: u32, s: &str| (pid, s.to_string());
+        assert_eq!(n.build(&[], || panic!("no node, no question")), None);
+        // WMI did not answer: asked again at the next tick
+        assert_eq!(n.build(&[1], || None), None);
+        assert_eq!(
+            n.build(&[1], || Some(vec![line(1, "node server.js")])),
+            None
+        );
+        assert_eq!(n.build(&[1], || panic!("known")), None);
+        assert_eq!(
+            n.build(&[1, 2], || Some(vec![
+                line(1, "node server.js"),
+                line(2, "node vite build")
+            ])),
+            Some("Vite App")
+        );
+        assert_eq!(n.build(&[1, 2], || panic!("known")), Some("Vite App"));
+        // gone and its number used again by another process
+        assert_eq!(n.build(&[1], || panic!("known")), None);
+        assert_eq!(n.build(&[1, 2], || Some(vec![line(2, "node x.js")])), None);
+    }
+
+    #[test]
+    fn a_download_that_starts_as_the_last_ends_is_followed() {
+        let mut d = Downloads::default();
+        assert!(d.saw("a.part"));
+        assert!(d.follow());
+        assert!(!d.follow()); // one thread is enough
+        d.check(&|_| None);
+        // the thread has not noticed yet, and a new one begins: it goes on
+        assert!(d.saw("b.part"));
+        assert!(!d.follow());
+        assert!(!d.leave());
+        // it noticed first: the new one starts its own
+        d.check(&|_| None);
+        assert!(d.leave());
+        assert!(d.saw("c.part"));
+        assert!(d.follow());
     }
 
     #[test]
@@ -452,11 +671,29 @@ mod tests {
         assert!(d.saw("f.zip.crdownload"));
         assert!(!d.saw("f.zip.crdownload"));
         assert!(!d.saw("Unconfirmed 1.crdownload"));
-        let e = d.check(&|n| if n == "f.zip.crdownload" { Some(10) } else { None });
-        assert_eq!(e, vec![json!({"kind":"download","name":"f.zip","state":"active","bytes":10})]);
-        assert!(d.check(&|n| if n == "f.zip.crdownload" { Some(10) } else { None }).is_empty());
+        let e = d.check(&|n| {
+            if n == "f.zip.crdownload" {
+                Some(10)
+            } else {
+                None
+            }
+        });
+        assert_eq!(
+            e,
+            vec![json!({"kind":"download","name":"f.zip","state":"active","bytes":10})]
+        );
+        assert!(d
+            .check(&|n| if n == "f.zip.crdownload" {
+                Some(10)
+            } else {
+                None
+            })
+            .is_empty());
         let e = d.check(&|n| if n == "f.zip" { Some(99) } else { None });
-        assert_eq!(e, vec![json!({"kind":"download","name":"f.zip","state":"done","bytes":99})]);
+        assert_eq!(
+            e,
+            vec![json!({"kind":"download","name":"f.zip","state":"done","bytes":99})]
+        );
         assert!(d.idle());
         // cancelled: partial gone, no final file
         d.saw("g.part");

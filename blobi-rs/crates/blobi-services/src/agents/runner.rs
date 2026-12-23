@@ -4,14 +4,15 @@
 //! the same folder, and Stop ends the process tree (a Windows Job Object with
 //! KILL_ON_JOB_CLOSE replaces `taskkill /T /F`). If `claude` is not installed, nothing starts.
 use super::diff::now_ms;
-use super::{basename, clip, command, js_str, spawn, HOST};
+use super::{basename, claude_print, clip, feed, find_claude, js_str, spawn, HOST};
+#[cfg(windows)]
+use blobi_core::job::Job;
 use blobi_core::{arg, json, Router, SharedHost, Store, Value};
 use once_cell::sync::Lazy;
 use parking_lot::Mutex;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
 use tokio::io::AsyncReadExt;
 
 #[derive(Clone, Debug, Serialize)]
@@ -33,63 +34,11 @@ pub struct Run {
     pub cost_usd: Option<f64>,
 }
 
-// ---- Job Object (Windows) -------------------------------------------------------------
-
-#[cfg(windows)]
-mod job {
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-    use windows_sys::Win32::System::JobObjects::*;
-
-    /// A job whose processes all die when the last handle to it closes.
-    pub struct Job(isize);
-    unsafe impl Send for Job {}
-    unsafe impl Sync for Job {}
-
-    impl Job {
-        pub fn new() -> Option<Job> {
-            unsafe {
-                let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
-                if h.is_null() {
-                    return None;
-                }
-                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-                let ok = SetInformationJobObject(
-                    h,
-                    JobObjectExtendedLimitInformation,
-                    &info as *const _ as *const _,
-                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-                );
-                if ok == 0 {
-                    CloseHandle(h);
-                    return None;
-                }
-                Some(Job(h as isize))
-            }
-        }
-        pub fn assign(&self, process: *mut std::ffi::c_void) -> bool {
-            unsafe { AssignProcessToJobObject(self.0 as HANDLE, process as HANDLE) != 0 }
-        }
-        /// End every process in the job (the whole tree Claude started).
-        pub fn terminate(&self) {
-            unsafe {
-                TerminateJobObject(self.0 as HANDLE, 1);
-            }
-        }
-    }
-
-    impl Drop for Job {
-        fn drop(&mut self) {
-            unsafe {
-                CloseHandle(self.0 as HANDLE);
-            }
-        }
-    }
-}
-
 struct Proc {
+    /// The launch it belongs to (see `Runs::launches`).
+    launch: u64,
     #[cfg(windows)]
-    job: Option<job::Job>,
+    job: Option<Job>,
     kill_tx: Option<tokio::sync::oneshot::Sender<()>>,
 }
 
@@ -110,13 +59,44 @@ struct Runs {
     runs: HashMap<String, Run>,
     procs: HashMap<String, Proc>,
     counter: u64,
+    /// The latest launch of each run. A run can be stopped and continued before the old process is
+    /// gone; what the old one still says or does must not touch the new one.
+    launches: HashMap<String, u64>,
+}
+
+impl Runs {
+    /// Marks a run as running with `prompt` and returns the number of this launch.
+    fn begin(&mut self, id: &str, prompt: &str) -> u64 {
+        self.counter += 1;
+        let launch = self.counter;
+        if let Some(r) = self.runs.get_mut(id) {
+            r.state = "running".into();
+            r.prompt = prompt.into();
+            r.activity = "Starting…".into();
+            r.answer = String::new();
+            self.launches.insert(id.into(), launch);
+        }
+        launch
+    }
+
+    /// The run, while `launch` is still its latest and it was not dismissed.
+    fn current(&mut self, id: &str, launch: u64) -> Option<&mut Run> {
+        if self.launches.get(id) != Some(&launch) {
+            return None;
+        }
+        self.runs.get_mut(id)
+    }
 }
 
 static RUNS: Lazy<Mutex<Runs>> = Lazy::new(Default::default);
 
 fn snapshot() -> Vec<Run> {
     let mut v: Vec<Run> = RUNS.lock().runs.values().cloned().collect();
-    v.sort_by(|a, b| b.started.cmp(&a.started).then_with(|| num_of(&b.id).cmp(&num_of(&a.id))));
+    v.sort_by(|a, b| {
+        b.started
+            .cmp(&a.started)
+            .then_with(|| num_of(&b.id).cmp(&num_of(&a.id)))
+    });
     v
 }
 
@@ -131,40 +111,40 @@ fn broadcast() {
     }
 }
 
-/// Where `claude` is: on PATH, through `where`, which is what a Windows install gives.
-async fn find_claude() -> Option<String> {
-    let mut cmd = command("where");
-    cmd.arg("claude").kill_on_drop(true);
-    let out = tokio::time::timeout(Duration::from_secs(4), cmd.output()).await.ok()?.ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .map(str::trim)
-        .find(|l| {
-            let l = l.to_lowercase();
-            l.ends_with(".exe") || l.ends_with(".cmd")
-        })
-        .map(String::from)
-}
-
 /// One line of `stream-json` output.
 pub(crate) fn read_line(run: &mut Run, line: &str) {
-    let Ok(event) = serde_json::from_str::<Value>(line) else { return };
-    if let Some(s) = event.get("session_id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    let Ok(event) = serde_json::from_str::<Value>(line) else {
+        return;
+    };
+    if let Some(s) = event
+        .get("session_id")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         run.session_id = Some(s.into());
     }
     match event.get("type").and_then(Value::as_str) {
         Some("assistant") => {
-            for part in event.pointer("/message/content").and_then(Value::as_array).into_iter().flatten() {
+            for part in event
+                .pointer("/message/content")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
                 let ty = part.get("type").and_then(Value::as_str);
                 if ty == Some("tool_use") {
                     let input = part.get("input");
-                    let pick = ["command", "file_path", "path", "pattern"].iter().find_map(|k| input.and_then(|i| i.get(*k)).filter(|v| !v.is_null()));
-                    run.activity = format!("{} · {}", js_str(part.get("name")), clip(&js_str(pick), 80));
+                    let pick = ["command", "file_path", "path", "pattern"]
+                        .iter()
+                        .find_map(|k| input.and_then(|i| i.get(*k)).filter(|v| !v.is_null()));
+                    run.activity =
+                        format!("{} · {}", js_str(part.get("name")), clip(&js_str(pick), 80));
                 } else if ty == Some("text") {
-                    if let Some(t) = part.get("text").and_then(Value::as_str).filter(|t| !t.is_empty()) {
+                    if let Some(t) = part
+                        .get("text")
+                        .and_then(Value::as_str)
+                        .filter(|t| !t.is_empty())
+                    {
                         run.activity = clip(t, 120);
                     }
                 }
@@ -173,72 +153,94 @@ pub(crate) fn read_line(run: &mut Run, line: &str) {
         Some("result") => {
             run.answer = js_str(event.get("result"));
             run.cost_usd = event.get("total_cost_usd").and_then(Value::as_f64);
-            let is_error = event.get("is_error").map(|v| !matches!(v, Value::Null | Value::Bool(false)) && *v != json!(0) && *v != json!("")).unwrap_or(false);
+            let is_error = event
+                .get("is_error")
+                .map(|v| {
+                    !matches!(v, Value::Null | Value::Bool(false))
+                        && *v != json!(0)
+                        && *v != json!("")
+                })
+                .unwrap_or(false);
             run.state = if is_error { "failed" } else { "done" }.into();
         }
         _ => {}
     }
 }
 
-fn with_run<R>(id: &str, f: impl FnOnce(&mut Run) -> R) -> Option<R> {
-    RUNS.lock().runs.get_mut(id).map(f)
+fn with_run<R>(id: &str, launch: u64, f: impl FnOnce(&mut Run) -> R) -> Option<R> {
+    RUNS.lock().current(id, launch).map(f)
 }
 
-async fn launch(id: String, prompt: String, resume: Option<String>) {
-    let Some(exe) = find_claude().await else {
-        with_run(&id, |r| {
+fn fail(id: &str, launch: u64, why: String) {
+    with_run(id, launch, |r| {
+        if r.state == "running" {
             r.state = "failed".into();
-            r.answer = "Claude Code is not installed, or is not on your PATH.".into();
-        });
-        return broadcast();
+            r.answer = why;
+        }
+    });
+    broadcast();
+}
+
+/// Runs Claude Code for a run that [`Runs::begin`] has marked as running.
+async fn launch(id: String, launch: u64, prompt: String, resume: Option<String>) {
+    let Some(exe) = find_claude() else {
+        return fail(
+            &id,
+            launch,
+            "Claude Code is not installed, or is not on your PATH.".into(),
+        );
     };
-    let Some(cwd) = with_run(&id, |r| {
-        r.state = "running".into();
-        r.prompt = prompt.clone();
-        r.activity = "Starting…".into();
-        r.answer = String::new();
-        r.cwd.clone()
-    }) else {
+    // Stopped or dismissed before it began: nothing to start.
+    let Some(cwd) = with_run(&id, launch, |r| {
+        (r.state == "running").then(|| r.cwd.clone())
+    })
+    .flatten() else {
         return;
     };
     broadcast();
 
-    let mut args: Vec<String> = vec!["-p".into(), prompt, "--output-format".into(), "stream-json".into(), "--verbose".into()];
+    let (mut cmd, input) = claude_print(&exe, &prompt);
+    cmd.args(["--output-format", "stream-json", "--verbose"]);
     if let Some(r) = resume {
-        args.push("--resume".into());
-        args.push(r);
+        cmd.args(["--resume", &r]);
     }
-    // Rust escapes arguments for a .cmd shim itself, so no shell is involved.
-    let mut cmd = command(&exe);
-    cmd.args(&args).current_dir(&cwd).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+    cmd.current_dir(&cwd)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
     let mut child = match cmd.spawn() {
         Ok(c) => c,
-        Err(e) => {
-            with_run(&id, |r| {
-                r.state = "failed".into();
-                r.answer = e.to_string();
-            });
-            return broadcast();
-        }
+        Err(e) => return fail(&id, launch, e.to_string()),
     };
+    feed(&mut child, input);
 
     let (kill_tx, mut kill_rx) = tokio::sync::oneshot::channel::<()>();
     #[cfg(windows)]
     let job = {
-        let j = job::Job::new();
-        if let (Some(j), Some(h)) = (&j, child.raw_handle()) {
-            j.assign(h as *mut _);
+        use std::os::windows::io::BorrowedHandle;
+        let job = Job::new();
+        if let (Some(j), Some(h)) = (&job, child.raw_handle()) {
+            // SAFETY: `child` owns the handle and outlives this block.
+            j.assign(unsafe { BorrowedHandle::borrow_raw(h) });
         }
-        j
+        job
     };
-    RUNS.lock().procs.insert(
-        id.clone(),
-        Proc {
+    {
+        let mut proc = Proc {
+            launch,
             #[cfg(windows)]
             job,
             kill_tx: Some(kill_tx),
-        },
-    );
+        };
+        let mut runs = RUNS.lock();
+        // Stopped or dismissed while it was starting: that found no process to end, so end it here.
+        if runs
+            .current(&id, launch)
+            .is_none_or(|r| r.state != "running")
+        {
+            proc.kill();
+        }
+        runs.procs.insert(id.clone(), proc);
+    }
 
     let mut stdout = child.stdout.take();
     let mut stderr = child.stderr.take();
@@ -281,9 +283,12 @@ async fn launch(id: String, prompt: String, resume: Option<String>) {
             };
             buffer.push_str(&String::from_utf8_lossy(&pending_bytes[..valid]));
             pending_bytes.drain(..valid);
-            let mut lines: Vec<String> = buffer.split('\n').map(|l| l.trim_end_matches('\r').to_string()).collect();
+            let mut lines: Vec<String> = buffer
+                .split('\n')
+                .map(|l| l.trim_end_matches('\r').to_string())
+                .collect();
             buffer = lines.pop().unwrap_or_default();
-            with_run(&out_id, |r| {
+            with_run(&out_id, launch, |r| {
                 for l in &lines {
                     read_line(r, l);
                 }
@@ -291,7 +296,7 @@ async fn launch(id: String, prompt: String, resume: Option<String>) {
             broadcast();
         }
         if !buffer.trim().is_empty() {
-            with_run(&out_id, |r| read_line(r, &buffer));
+            with_run(&out_id, launch, |r| read_line(r, &buffer));
         }
     });
 
@@ -305,15 +310,27 @@ async fn launch(id: String, prompt: String, resume: Option<String>) {
     let _ = out_task.await;
     let _ = err_task.await;
     // Dropping the Proc closes the job: anything Claude left behind goes with it.
-    RUNS.lock().procs.remove(&id);
+    {
+        let mut runs = RUNS.lock();
+        if runs.procs.get(&id).is_some_and(|p| p.launch == launch) {
+            runs.procs.remove(&id);
+        }
+    }
     let code = status.and_then(|s| s.code());
     let errs = errors.lock().clone();
-    with_run(&id, |r| {
+    with_run(&id, launch, |r| {
         if r.state == "running" {
             r.state = if code == Some(0) { "done" } else { "failed" }.into();
             if code != Some(0) && r.answer.is_empty() {
                 let c = clip(&errs, 200);
-                r.answer = if c.is_empty() { format!("Exited with code {}", code.map(|c| c.to_string()).unwrap_or_else(|| "null".into())) } else { c };
+                r.answer = if c.is_empty() {
+                    format!(
+                        "Exited with code {}",
+                        code.map(|c| c.to_string()).unwrap_or_else(|| "null".into())
+                    )
+                } else {
+                    c
+                };
             }
         }
     });
@@ -335,13 +352,16 @@ pub fn stop_runner() {
 }
 
 async fn pick_folder(title: &str) -> Option<String> {
-    let picked = rfd::AsyncFileDialog::new().set_title(title).pick_folder().await?;
+    let picked = rfd::AsyncFileDialog::new()
+        .set_title(title)
+        .pick_folder()
+        .await?;
     Some(picked.path().to_string_lossy().into_owned())
 }
 
 pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
     r.handle("runner:get", |_, _| async {
-        Ok(json!({"runs": snapshot(), "installed": find_claude().await.is_some()}))
+        Ok(json!({"runs": snapshot(), "installed": find_claude().is_some()}))
     });
     r.handle("runner:pick", |_, _| async {
         Ok(match pick_folder("Choose a project folder").await {
@@ -350,11 +370,13 @@ pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
         })
     });
     r.handle_sync("runner:start", |_, a| {
-        let (Some(cwd), Some(prompt)) = (arg::<String>(&a, 0), arg::<String>(&a, 1)) else { return Ok(Value::Null) };
+        let (Some(cwd), Some(prompt)) = (arg::<String>(&a, 0), arg::<String>(&a, 1)) else {
+            return Ok(Value::Null);
+        };
         if prompt.trim().is_empty() {
             return Ok(Value::Null);
         }
-        let id = {
+        let (id, n) = {
             let mut st = RUNS.lock();
             st.counter += 1;
             let id = format!("run-{}", st.counter);
@@ -364,34 +386,58 @@ pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
             };
             st.runs.insert(
                 id.clone(),
-                Run { id: id.clone(), cwd, name, state: "running".into(), session_id: None, prompt: prompt.clone(), activity: String::new(), answer: String::new(), started: now_ms(), cost_usd: None },
+                Run {
+                    id: id.clone(),
+                    cwd,
+                    name,
+                    state: "running".into(),
+                    session_id: None,
+                    prompt: prompt.clone(),
+                    activity: String::new(),
+                    answer: String::new(),
+                    started: now_ms(),
+                    cost_usd: None,
+                },
             );
-            id
+            let n = st.begin(&id, &prompt);
+            (id, n)
         };
-        spawn(launch(id.clone(), prompt, None));
+        spawn(launch(id.clone(), n, prompt, None));
         Ok(json!(id))
     });
     r.handle_sync("runner:send", |_, a| {
-        let (Some(id), Some(prompt)) = (arg::<String>(&a, 0), arg::<String>(&a, 1)) else { return Ok(json!(false)) };
-        let session = match RUNS.lock().runs.get(&id) {
-            Some(run) if !prompt.trim().is_empty() && run.state != "running" => run.session_id.clone(),
-            _ => None,
+        let (Some(id), Some(prompt)) = (arg::<String>(&a, 0), arg::<String>(&a, 1)) else {
+            return Ok(json!(false));
         };
-        let Some(session) = session else { return Ok(json!(false)) };
-        spawn(launch(id, prompt, Some(session)));
+        let (session, n) = {
+            let mut st = RUNS.lock();
+            let session = match st.runs.get(&id) {
+                Some(run) if !prompt.trim().is_empty() && run.state != "running" => {
+                    run.session_id.clone()
+                }
+                _ => None,
+            };
+            let Some(session) = session else {
+                return Ok(json!(false));
+            };
+            // Marked as running before this returns, so a second message cannot start a second one.
+            (session, st.begin(&id, &prompt))
+        };
+        spawn(launch(id, n, prompt, Some(session)));
         Ok(json!(true))
     });
     r.handle_sync("runner:stop", |_, a| {
-        let Some(id) = arg::<String>(&a, 0) else { return Ok(Value::Null) };
-        let stopped = with_run(&id, |run| {
+        let Some(id) = arg::<String>(&a, 0) else {
+            return Ok(Value::Null);
+        };
+        let stopped = RUNS.lock().runs.get_mut(&id).is_some_and(|run| {
             if run.state != "running" {
                 return false;
             }
             run.state = "stopped".into();
             run.activity = "Stopped".into();
             true
-        })
-        .unwrap_or(false);
+        });
         if stopped {
             kill(&id);
             broadcast();
@@ -399,9 +445,15 @@ pub fn register(r: &mut Router, _host: SharedHost, _store: Arc<Store>) {
         Ok(Value::Null)
     });
     r.handle_sync("runner:dismiss", |_, a| {
-        let Some(id) = arg::<String>(&a, 0) else { return Ok(Value::Null) };
+        let Some(id) = arg::<String>(&a, 0) else {
+            return Ok(Value::Null);
+        };
         kill(&id);
-        RUNS.lock().runs.remove(&id);
+        {
+            let mut st = RUNS.lock();
+            st.runs.remove(&id);
+            st.launches.remove(&id);
+        }
         broadcast();
         Ok(Value::Null)
     });
@@ -412,7 +464,18 @@ mod tests {
     use super::*;
 
     fn run() -> Run {
-        Run { id: "run-1".into(), cwd: "C:\\p".into(), name: "p".into(), state: "running".into(), session_id: None, prompt: String::new(), activity: String::new(), answer: String::new(), started: 0, cost_usd: None }
+        Run {
+            id: "run-1".into(),
+            cwd: "C:\\p".into(),
+            name: "p".into(),
+            state: "running".into(),
+            session_id: None,
+            prompt: String::new(),
+            activity: String::new(),
+            answer: String::new(),
+            started: 0,
+            cost_usd: None,
+        }
     }
 
     #[test]
@@ -421,13 +484,28 @@ mod tests {
         read_line(&mut r, "not json");
         read_line(&mut r, r#"{"type":"system","session_id":"abc"}"#);
         assert_eq!(r.session_id.as_deref(), Some("abc"));
-        read_line(&mut r, r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"npm   test"}}]}}"#);
+        read_line(
+            &mut r,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"npm   test"}}]}}"#,
+        );
         assert_eq!(r.activity, "Bash · npm test");
-        read_line(&mut r, r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Working on it"}]}}"#);
+        read_line(
+            &mut r,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Working on it"}]}}"#,
+        );
         assert_eq!(r.activity, "Working on it");
-        read_line(&mut r, r#"{"type":"result","result":"Finished","total_cost_usd":0.25,"is_error":false}"#);
-        assert_eq!((r.state.as_str(), r.answer.as_str(), r.cost_usd), ("done", "Finished", Some(0.25)));
-        read_line(&mut r, r#"{"type":"result","result":"boom","is_error":true}"#);
+        read_line(
+            &mut r,
+            r#"{"type":"result","result":"Finished","total_cost_usd":0.25,"is_error":false}"#,
+        );
+        assert_eq!(
+            (r.state.as_str(), r.answer.as_str(), r.cost_usd),
+            ("done", "Finished", Some(0.25))
+        );
+        read_line(
+            &mut r,
+            r#"{"type":"result","result":"boom","is_error":true}"#,
+        );
         assert_eq!((r.state.as_str(), r.cost_usd), ("failed", None));
     }
 
@@ -435,19 +513,60 @@ mod tests {
     fn serialises_the_shape_the_ui_reads() {
         let v = serde_json::to_value(run()).unwrap();
         assert!(v["sessionId"].is_null() && v["costUsd"].is_null());
-        for k in ["id", "cwd", "name", "state", "prompt", "activity", "answer", "started"] {
+        for k in [
+            "id", "cwd", "name", "state", "prompt", "activity", "answer", "started",
+        ] {
             assert!(v.get(k).is_some(), "{k}");
         }
     }
 
-    #[cfg(windows)]
     #[tokio::test]
-    async fn job_object_terminates_the_whole_process() {
-        let mut child = command("ping").args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
-        let job = job::Job::new().expect("job");
-        assert!(job.assign(child.raw_handle().unwrap() as *mut _));
-        job.terminate();
-        let status = tokio::time::timeout(Duration::from_secs(5), child.wait()).await.expect("exited").unwrap();
-        assert!(!status.success());
+    async fn a_task_stopped_before_it_starts_stays_stopped() {
+        let id = "stopped-early".to_string();
+        let n = {
+            let mut st = RUNS.lock();
+            st.runs.insert(
+                id.clone(),
+                Run {
+                    id: id.clone(),
+                    ..run()
+                },
+            );
+            st.begin(&id, "do it")
+        };
+        RUNS.lock().runs.get_mut(&id).unwrap().state = "stopped".into();
+        // Claude is never found in tests; a run still wanted would now say it failed.
+        launch(id.clone(), n, "do it".into(), None).await;
+        assert_eq!(RUNS.lock().runs[&id].state, "stopped");
+
+        // Continued: the old launch may no longer change it.
+        let m = RUNS.lock().begin(&id, "again");
+        assert_ne!(n, m);
+        assert!(with_run(&id, n, |r| r.state = "done".into()).is_none());
+        assert_eq!(RUNS.lock().runs[&id].state, "running");
+        launch(id.clone(), n, "do it".into(), None).await;
+        assert_eq!(RUNS.lock().runs[&id].state, "running");
+        RUNS.lock().runs.remove(&id);
+        assert!(with_run(&id, m, |_| ()).is_none());
+    }
+
+    #[test]
+    fn a_shim_gets_the_prompt_by_stdin() {
+        let args = |c: &tokio::process::Command| {
+            c.as_std()
+                .get_args()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        let (cmd, input) = claude_print("C:/n/claude.cmd".as_ref(), "one\ntwo");
+        assert_eq!(
+            (args(&cmd), input.as_deref()),
+            (vec!["-p".to_string()], Some("one\ntwo"))
+        );
+        let (cmd, input) = claude_print("C:/n/claude.exe".as_ref(), "one\ntwo");
+        assert_eq!(
+            (args(&cmd), input),
+            (vec!["-p".to_string(), "one\ntwo".to_string()], None)
+        );
     }
 }

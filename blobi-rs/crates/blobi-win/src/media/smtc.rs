@@ -40,14 +40,22 @@ impl NowPlaying {
 
 /// SMTC hands over raw image bytes with no media type: sniff PNG, else JPEG.
 pub fn image_mime(bytes: &[u8]) -> &'static str {
-    if bytes.len() > 8 && bytes[..4] == [0x89, 0x50, 0x4e, 0x47] { "image/png" } else { "image/jpeg" }
+    if bytes.len() > 8 && bytes[..4] == [0x89, 0x50, 0x4e, 0x47] {
+        "image/png"
+    } else {
+        "image/jpeg"
+    }
 }
 
 pub fn to_data_url(bytes: &[u8]) -> Option<String> {
     if bytes.is_empty() {
         return None;
     }
-    Some(format!("data:{};base64,{}", image_mime(bytes), base64::engine::general_purpose::STANDARD.encode(bytes)))
+    Some(format!(
+        "data:{};base64,{}",
+        image_mime(bytes),
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
 }
 
 /// Target size for art whose shorter side exceeds [`ART`]: the shorter side becomes ART,
@@ -56,8 +64,13 @@ pub fn art_target(width: u32, height: u32) -> Option<(u32, u32)> {
     if width.min(height) <= ART || width == 0 || height == 0 {
         return None;
     }
-    let scale = |long: u32, short: u32| ((long as f64) * ART as f64 / short as f64).round().max(1.0) as u32;
-    Some(if width > height { (scale(width, height), ART) } else { (ART, scale(height, width)) })
+    let scale =
+        |long: u32, short: u32| ((long as f64) * ART as f64 / short as f64).round().max(1.0) as u32;
+    Some(if width > height {
+        (scale(width, height), ART)
+    } else {
+        (ART, scale(height, width))
+    })
 }
 
 /// 100ns ticks to seconds.
@@ -72,7 +85,13 @@ static STOP: Mutex<Option<tokio::sync::mpsc::UnboundedSender<imp::Msg>>> = Mutex
 
 pub fn register(r: &mut Router, host: SharedHost) {
     // The renderer asks once on mount; after that it listens.
-    r.handle_sync("smtc:get", |_c, _a| Ok(CURRENT.lock().as_ref().map(NowPlaying::to_json).unwrap_or(Value::Null)));
+    r.handle_sync("smtc:get", |_c, _a| {
+        Ok(CURRENT
+            .lock()
+            .as_ref()
+            .map(NowPlaying::to_json)
+            .unwrap_or(Value::Null))
+    });
     start_smtc(host);
 }
 
@@ -95,7 +114,7 @@ pub fn stop_smtc() {
 mod imp {
     use super::*;
     use std::time::Duration;
-    use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+    use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
     use windows::core::HSTRING;
     use windows::Foundation::TypedEventHandler;
     use windows::Graphics::Imaging::*;
@@ -151,7 +170,10 @@ mod imp {
             let _ = t.send(Msg::State);
             Ok(())
         }))?;
-        Ok(Some(Bound { session, tokens: [a, b, c] }))
+        Ok(Some(Bound {
+            session,
+            tokens: [a, b, c],
+        }))
     }
 
     async fn read_bytes(stream: &IRandomAccessStreamWithContentType) -> Res<Vec<u8>> {
@@ -167,7 +189,9 @@ mod imp {
     async fn shrink(stream: &IRandomAccessStreamWithContentType) -> Res<Option<Vec<u8>>> {
         stream.Seek(0)?;
         let decoder = BitmapDecoder::CreateAsync(stream)?.await?;
-        let Some((w, h)) = art_target(decoder.PixelWidth()?, decoder.PixelHeight()?) else { return Ok(None) };
+        let Some((w, h)) = art_target(decoder.PixelWidth()?, decoder.PixelHeight()?) else {
+            return Ok(None);
+        };
         let transform = BitmapTransform::new()?;
         transform.SetScaledWidth(w)?;
         transform.SetScaledHeight(h)?;
@@ -184,10 +208,26 @@ mod imp {
             .DetachPixelData()?;
         let out = InMemoryRandomAccessStream::new()?;
         let props = BitmapPropertySet::new()?;
-        let quality = BitmapTypedValue::Create(&windows::Foundation::PropertyValue::CreateSingle(0.88)?, windows::Foundation::PropertyType::Single)?;
+        let quality = BitmapTypedValue::Create(
+            &windows::Foundation::PropertyValue::CreateSingle(0.88)?,
+            windows::Foundation::PropertyType::Single,
+        )?;
         props.Insert(&HSTRING::from("ImageQuality"), &quality)?;
-        let encoder = BitmapEncoder::CreateWithEncodingOptionsAsync(BitmapEncoder::JpegEncoderId()?, &out, &props)?.await?;
-        encoder.SetPixelData(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Ignore, w, h, 96.0, 96.0, &pixels)?;
+        let encoder = BitmapEncoder::CreateWithEncodingOptionsAsync(
+            BitmapEncoder::JpegEncoderId()?,
+            &out,
+            &props,
+        )?
+        .await?;
+        encoder.SetPixelData(
+            BitmapPixelFormat::Bgra8,
+            BitmapAlphaMode::Ignore,
+            w,
+            h,
+            96.0,
+            96.0,
+            &pixels,
+        )?;
         encoder.FlushAsync()?.await?;
         let size = out.Size()? as u32;
         let reader = DataReader::CreateDataReader(&out.GetInputStreamAt(0)?)?;
@@ -197,8 +237,12 @@ mod imp {
         Ok(Some(buf))
     }
 
-    async fn thumbnail(props: &GlobalSystemMediaTransportControlsSessionMediaProperties) -> Res<Option<String>> {
-        let Ok(reference) = props.Thumbnail() else { return Ok(None) };
+    async fn thumbnail(
+        props: &GlobalSystemMediaTransportControlsSessionMediaProperties,
+    ) -> Res<Option<String>> {
+        let Ok(reference) = props.Thumbnail() else {
+            return Ok(None);
+        };
         let stream = reference.OpenReadAsync()?.await?;
         let bytes = read_bytes(&stream).await?;
         if bytes.is_empty() {
@@ -217,16 +261,31 @@ mod imp {
         url: Option<String>,
     }
 
-    async fn read(session: &GlobalSystemMediaTransportControlsSession, art: &mut Art, media_changed: bool) -> Res<NowPlaying> {
+    async fn read(
+        session: &GlobalSystemMediaTransportControlsSession,
+        art: &mut Art,
+        media_changed: bool,
+    ) -> Res<NowPlaying> {
         let source_app_id = session.SourceAppUserModelId()?.to_string();
         let props = session.TryGetMediaPropertiesAsync()?.await?;
         let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
         let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
-        let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
-        let key = (source_app_id.clone(), title.clone(), artist.clone(), album.clone());
+        let album = props
+            .AlbumTitle()
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+        let key = (
+            source_app_id.clone(),
+            title.clone(),
+            artist.clone(),
+            album.clone(),
+        );
         if media_changed || art.key.as_ref() != Some(&key) || art.url.is_none() {
             let url = thumbnail(&props).await.unwrap_or(None);
-            *art = Art { key: Some(key), url };
+            *art = Art {
+                key: Some(key),
+                url,
+            };
         }
         let is_playing = session
             .GetPlaybackInfo()
@@ -237,15 +296,60 @@ mod imp {
             .GetTimelineProperties()
             .map(|t| {
                 (
-                    t.Position().map(|d| ticks_to_secs(d.Duration)).unwrap_or(0.0),
-                    t.EndTime().map(|d| ticks_to_secs(d.Duration)).unwrap_or(0.0),
+                    t.Position()
+                        .map(|d| ticks_to_secs(d.Duration))
+                        .unwrap_or(0.0),
+                    t.EndTime()
+                        .map(|d| ticks_to_secs(d.Duration))
+                        .unwrap_or(0.0),
                 )
             })
             .unwrap_or((0.0, 0.0));
-        Ok(NowPlaying { source_app_id, title, artist, album, is_playing, position, duration, thumbnail_url: art.url.clone() })
+        Ok(NowPlaying {
+            source_app_id,
+            title,
+            artist,
+            album,
+            is_playing,
+            position,
+            duration,
+            thumbnail_url: art.url.clone(),
+        })
     }
 
-    async fn run(host: SharedHost, tx: UnboundedSender<Msg>, mut rx: tokio::sync::mpsc::UnboundedReceiver<Msg>) -> Res<()> {
+    /// When the player last reported its timeline.
+    fn reported_at(session: &GlobalSystemMediaTransportControlsSession) -> i64 {
+        session
+            .GetTimelineProperties()
+            .and_then(|t| t.LastUpdatedTime())
+            .map_or(0, |t| t.UniversalTime)
+    }
+
+    /// Runs `attempt` until it ends well, waiting longer after each failure; `Msg::Stop` ends the wait.
+    pub(super) async fn keep_trying<E: std::fmt::Display>(
+        rx: &mut UnboundedReceiver<Msg>,
+        first_wait: Duration,
+        mut attempt: impl AsyncFnMut(&mut UnboundedReceiver<Msg>) -> Result<(), E>,
+    ) {
+        let mut wait = first_wait;
+        while let Err(e) = attempt(rx).await {
+            eprintln!("[smtc] {e}; trying again in {wait:?}");
+            let until = tokio::time::Instant::now() + wait;
+            while let Ok(msg) = tokio::time::timeout_at(until, rx.recv()).await {
+                if matches!(msg, Some(Msg::Stop) | None) {
+                    return;
+                }
+            }
+            wait = (wait * 2).min(first_wait * 16);
+        }
+    }
+
+    /// Follows the current session until told to stop (`Ok`) or Windows refuses (`Err`).
+    async fn run(
+        host: &SharedHost,
+        tx: &UnboundedSender<Msg>,
+        rx: &mut UnboundedReceiver<Msg>,
+    ) -> Res<()> {
         let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()?.await?;
         let t = tx.clone();
         let t1 = manager.CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {
@@ -253,14 +357,13 @@ mod imp {
             Ok(())
         }))?;
         let t = tx.clone();
-        let t2 = manager.SessionsChanged(&TypedEventHandler::new(
-            move |_, _| {
-                let _ = t.send(Msg::State);
-                Ok(())
-            },
-        ))?;
+        let t2 = manager.SessionsChanged(&TypedEventHandler::new(move |_, _| {
+            let _ = t.send(Msg::State);
+            Ok(())
+        }))?;
         let mut bound: Option<Bound> = None;
         let mut art = Art::default();
+        let mut told: Option<(Option<NowPlaying>, i64)> = None;
         let mut next = Some(Msg::Rebind);
 
         loop {
@@ -294,7 +397,7 @@ mod imp {
                 if let Some(b) = bound.take() {
                     b.unbind();
                 }
-                bound = bind(&manager, &tx).unwrap_or(None);
+                bound = bind(&manager, tx).unwrap_or(None);
             }
             let now = match &bound {
                 None => None,
@@ -309,8 +412,20 @@ mod imp {
             if bound.is_none() {
                 art = Art::default();
             }
-            let payload = now.as_ref().map(NowPlaying::to_json).unwrap_or(Value::Null);
-            *CURRENT.lock() = now;
+            // Players often announce the same state several times over; each one would carry the
+            // art again. The same position reported anew (a loop) has a new time and is sent.
+            let at = bound.as_ref().map_or(0, |b| reported_at(&b.session));
+            let news = (now, at);
+            if told.as_ref() == Some(&news) {
+                continue;
+            }
+            let payload = news
+                .0
+                .as_ref()
+                .map(NowPlaying::to_json)
+                .unwrap_or(Value::Null);
+            *CURRENT.lock() = news.0.clone();
+            told = Some(news);
             host.emit_all("smtc:now-playing", vec![payload]);
         }
         let _ = manager.RemoveCurrentSessionChanged(t1);
@@ -322,7 +437,7 @@ mod imp {
     }
 
     pub fn start(host: SharedHost) {
-        let (tx, rx) = unbounded_channel();
+        let (tx, mut rx) = unbounded_channel();
         {
             let mut slot = STOP.lock();
             if slot.is_some() {
@@ -330,19 +445,26 @@ mod imp {
             }
             *slot = Some(tx.clone());
         }
-        let spawned = std::thread::Builder::new().name("smtc".into()).spawn(move || {
-            unsafe {
-                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            }
-            let rt = match tokio::runtime::Builder::new_current_thread().enable_time().build() {
-                Ok(rt) => rt,
-                Err(e) => return eprintln!("[smtc] runtime: {e}"),
-            };
-            if let Err(e) = rt.block_on(run(host, tx, rx)) {
-                eprintln!("[smtc] worker error: {e}");
-            }
-            STOP.lock().take();
-        });
+        let spawned = std::thread::Builder::new()
+            .name("smtc".into())
+            .spawn(move || {
+                // SAFETY: called once on this new thread, which uses no COM object after it ends.
+                unsafe {
+                    let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+                }
+                let rt = match tokio::runtime::Builder::new_current_thread()
+                    .enable_time()
+                    .build()
+                {
+                    Ok(rt) => rt,
+                    Err(e) => return eprintln!("[smtc] runtime: {e}"),
+                };
+                // Early after sign-in the media service may not answer yet.
+                rt.block_on(keep_trying(&mut rx, Duration::from_secs(2), async |rx| {
+                    run(&host, &tx, rx).await
+                }));
+                STOP.lock().take();
+            });
         if let Err(e) = spawned {
             eprintln!("[smtc] cannot start worker: {e}");
             STOP.lock().take();
@@ -358,10 +480,16 @@ mod tests {
     fn sniffs_mime_and_encodes() {
         let png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00];
         assert_eq!(image_mime(&png), "image/png");
-        assert_eq!(image_mime(&[0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0]), "image/jpeg");
+        assert_eq!(
+            image_mime(&[0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0]),
+            "image/jpeg"
+        );
         assert_eq!(image_mime(&[0x89, 0x50, 0x4e, 0x47]), "image/jpeg"); // too short, like the TS (>8)
         assert_eq!(to_data_url(&[]), None);
-        assert_eq!(to_data_url(&[0xff, 0xd8]).unwrap(), "data:image/jpeg;base64,/9g=");
+        assert_eq!(
+            to_data_url(&[0xff, 0xd8]).unwrap(),
+            "data:image/jpeg;base64,/9g="
+        );
     }
 
     #[test]
@@ -371,6 +499,44 @@ mod tests {
         assert_eq!(art_target(512, 512), Some((256, 256)));
         assert_eq!(art_target(4000, 2000), Some((512, 256)));
         assert_eq!(art_target(1000, 3000), Some((256, 768)));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_failed_start_is_tried_again_until_stopped() {
+        use std::time::Duration;
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut tries = 0;
+        rt.block_on(imp::keep_trying(
+            &mut rx,
+            Duration::from_millis(1),
+            async |_| {
+                tries += 1;
+                if tries < 3 {
+                    Err("not yet")
+                } else {
+                    Ok(())
+                }
+            },
+        ));
+        assert_eq!(tries, 3);
+        // stopped while waiting: no further attempt, no wait to the end
+        tx.send(imp::Msg::State).unwrap();
+        tx.send(imp::Msg::Stop).unwrap();
+        let mut tries = 0;
+        rt.block_on(imp::keep_trying(
+            &mut rx,
+            Duration::from_secs(600),
+            async |_| {
+                tries += 1;
+                Err("never")
+            },
+        ));
+        assert_eq!(tries, 1);
     }
 
     #[test]
@@ -412,7 +578,13 @@ mod tests {
         }
         start_smtc(std::sync::Arc::new(H));
         std::thread::sleep(std::time::Duration::from_secs(3));
-        println!("current: {:?}", CURRENT.lock().as_ref().map(|n| (n.title.clone(), n.thumbnail_url.as_ref().map(|u| u.len()))));
+        println!(
+            "current: {:?}",
+            CURRENT
+                .lock()
+                .as_ref()
+                .map(|n| (n.title.clone(), n.thumbnail_url.as_ref().map(|u| u.len())))
+        );
         stop_smtc();
         std::thread::sleep(std::time::Duration::from_millis(300));
     }

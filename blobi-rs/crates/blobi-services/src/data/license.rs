@@ -45,11 +45,17 @@ fn now_ms() -> i64 {
 
 /// `new Date(ms).toISOString()`.
 fn iso(ms: i64) -> String {
-    Utc.timestamp_millis_opt(ms).single().unwrap_or_default().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
+    Utc.timestamp_millis_opt(ms)
+        .single()
+        .unwrap_or_default()
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string()
 }
 
 fn parse_iso(s: &str) -> Option<i64> {
-    chrono::DateTime::parse_from_rfc3339(s).ok().map(|d| d.timestamp_millis())
+    chrono::DateTime::parse_from_rfc3339(s)
+        .ok()
+        .map(|d| d.timestamp_millis())
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -114,8 +120,14 @@ pub fn hardware_device_id() -> String {
     let seed = if raw.is_empty() {
         format!(
             "{}-{}",
-            std::env::var("COMPUTERNAME").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "pc".into()),
-            std::env::var("USERNAME").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "user".into())
+            std::env::var("COMPUTERNAME")
+                .ok()
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| "pc".into()),
+            std::env::var("USERNAME")
+                .ok()
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| "user".into())
         )
     } else {
         raw.to_string()
@@ -124,7 +136,10 @@ pub fn hardware_device_id() -> String {
 }
 
 pub fn hash_seed(seed: &str) -> String {
-    Sha256::digest(seed.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(seed.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[cfg(windows)]
@@ -132,7 +147,10 @@ fn machine_guid() -> Option<String> {
     use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY};
     use winreg::RegKey;
     RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey_with_flags(r"SOFTWARE\Microsoft\Cryptography", KEY_READ | KEY_WOW64_64KEY)
+        .open_subkey_with_flags(
+            r"SOFTWARE\Microsoft\Cryptography",
+            KEY_READ | KEY_WOW64_64KEY,
+        )
         .ok()?
         .get_value::<String, _>("MachineGuid")
         .ok()
@@ -346,7 +364,9 @@ impl LicenseService {
     }
 
     async fn activate_on_server(&self) -> bool {
-        let Some(token) = self.token.lock().clone() else { return false };
+        let Some(token) = self.token.lock().clone() else {
+            return false;
+        };
         let device_id = self.device_id();
         let body = json!({
             "deviceId": device_id,
@@ -396,10 +416,20 @@ impl LicenseService {
 
     /// `Ok(Some(true))` activated, `Ok(None)` the server said no (fall through), `Err` a malformed token.
     fn apply_activation(&self, result: &Value) -> Result<Option<bool>, ()> {
-        let success = result.get("success").and_then(Value::as_bool).unwrap_or(false);
+        let success = result
+            .get("success")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let token = result.get("signedToken").filter(|t| !t.is_null());
-        let (true, Some(token)) = (success, token) else { return Ok(None) };
-        let source = token.get("payload").and_then(|p| p.get("source")).and_then(Value::as_str).ok_or(())?.to_string();
+        let (true, Some(token)) = (success, token) else {
+            return Ok(None);
+        };
+        let source = token
+            .get("payload")
+            .and_then(|p| p.get("source"))
+            .and_then(Value::as_str)
+            .ok_or(())?
+            .to_string();
 
         let now = now_ms();
         let grace_until = now + OFFLINE_GRACE_PERIOD_MS;
@@ -416,7 +446,11 @@ impl LicenseService {
                 device_id: s.device_id.clone(),
                 last_checked_at: Some(iso(now)),
             };
-            (s.user_id.clone().unwrap_or_default(), s.user_email.clone().unwrap_or_default(), s.device_id.clone())
+            (
+                s.user_id.clone().unwrap_or_default(),
+                s.user_email.clone().unwrap_or_default(),
+                s.device_id.clone(),
+            )
         };
 
         self.write_encrypted_cache(&CachePayload {
@@ -433,8 +467,15 @@ impl LicenseService {
     }
 
     pub async fn list_devices(&self) -> Value {
-        let Some(token) = self.token.lock().clone() else { return json!([]) };
-        if let Ok(res) = http().get(format!("{}/api/devices", self.api_url)).bearer_auth(token).send().await {
+        let Some(token) = self.token.lock().clone() else {
+            return json!([]);
+        };
+        if let Ok(res) = http()
+            .get(format!("{}/api/devices", self.api_url))
+            .bearer_auth(token)
+            .send()
+            .await
+        {
             if res.status().is_success() {
                 if let Ok(v) = res.json::<Value>().await {
                     return match v.get("devices") {
@@ -448,7 +489,9 @@ impl LicenseService {
     }
 
     pub async fn deactivate_device(&self, device_id: &str) -> bool {
-        let Some(token) = self.token.lock().clone() else { return false };
+        let Some(token) = self.token.lock().clone() else {
+            return false;
+        };
         match http()
             .post(format!("{}/api/devices/deactivate", self.api_url))
             .bearer_auth(token)
@@ -462,7 +505,11 @@ impl LicenseService {
     }
 
     pub async fn get_pricing_status(&self) -> Value {
-        if let Ok(res) = http().get(format!("{}/api/pricing", self.api_url)).send().await {
+        if let Ok(res) = http()
+            .get(format!("{}/api/pricing", self.api_url))
+            .send()
+            .await
+        {
             if res.status().is_success() {
                 if let Ok(v) = res.json::<Value>().await {
                     return v;
@@ -494,27 +541,13 @@ pub(super) fn install(svc: Arc<LicenseService>) -> Arc<LicenseService> {
     SERVICE.get_or_init(|| svc).clone()
 }
 
-/// Runtime for background work when the caller is not inside one.
-fn runtime_handle() -> tokio::runtime::Handle {
-    if let Ok(h) = tokio::runtime::Handle::try_current() {
-        return h;
-    }
-    static RT: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
-    RT.get_or_init(|| {
-        tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
-            .thread_name("blobi-license")
-            .enable_all()
-            .build()
-            .expect("license runtime")
-    })
-    .handle()
-    .clone()
-}
-
-/// Starts the 4-hourly revalidation and the revalidate-on-resume hook.
+/// Starts the 4-hourly revalidation and the revalidate-on-resume hook. An open-source build has
+/// no license to check, so it starts neither.
 pub fn start_background(svc: Arc<LicenseService>) {
-    let handle = runtime_handle();
+    if svc.open_source {
+        return;
+    }
+    let handle = crate::rt::handle();
     super::power::on_resume(handle.clone(), svc.clone());
     handle.spawn(svc.run_revalidation_loop());
 }
@@ -545,7 +578,9 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move {
             loop {
-                let Ok((mut sock, _)) = listener.accept().await else { return };
+                let Ok((mut sock, _)) = listener.accept().await else {
+                    return;
+                };
                 let body = body.clone();
                 tokio::spawn(async move {
                     let mut buf = vec![0u8; 8192];
@@ -571,7 +606,13 @@ mod tests {
         .to_string()
     }
 
-    fn write_cache(svc: &LicenseService, plan: &str, device: &str, last_online: i64, grace_until: i64) {
+    fn write_cache(
+        svc: &LicenseService,
+        plan: &str,
+        device: &str,
+        last_online: i64,
+        grace_until: i64,
+    ) {
         let payload = CachePayload {
             user_id: "u".into(),
             user_email: "u@x.test".into(),
@@ -587,7 +628,10 @@ mod tests {
 
     #[test]
     fn device_id_is_a_stable_sha256_of_the_seed() {
-        assert_eq!(hash_seed("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(
+            hash_seed("abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
         assert_eq!(hardware_device_id(), hardware_device_id());
         assert_eq!(hardware_device_id().len(), 64);
     }
@@ -611,7 +655,13 @@ mod tests {
         let dir = temp_dir();
         let s = service_at(&dir, "http://127.0.0.1:9");
         let now = now_ms();
-        write_cache(&s, "pro_lifetime", "hardware_pc_id", now - 3_600_000, now + OFFLINE_GRACE_PERIOD_MS);
+        write_cache(
+            &s,
+            "pro_lifetime",
+            "hardware_pc_id",
+            now - 3_600_000,
+            now + OFFLINE_GRACE_PERIOD_MS,
+        );
         s.load_decrypted_cache();
         let st = s.get_state();
         assert!(st.is_pro && st.is_offline_grace);
@@ -625,7 +675,13 @@ mod tests {
         let dir = temp_dir();
         let s = service_at(&dir, "http://127.0.0.1:9");
         let now = now_ms();
-        write_cache(&s, "pro_lifetime", "hardware_pc_id", now - 8 * 86_400_000, now - 5000);
+        write_cache(
+            &s,
+            "pro_lifetime",
+            "hardware_pc_id",
+            now - 8 * 86_400_000,
+            now - 5000,
+        );
         s.load_decrypted_cache();
         assert!(!s.get_state().is_pro);
         assert!(!s.is_pro_unlocked());
@@ -637,7 +693,13 @@ mod tests {
         let dir = temp_dir();
         let s = service_at(&dir, "http://127.0.0.1:9");
         let now = now_ms();
-        write_cache(&s, "pro_lifetime", "some_other_machine", now, now + OFFLINE_GRACE_PERIOD_MS);
+        write_cache(
+            &s,
+            "pro_lifetime",
+            "some_other_machine",
+            now,
+            now + OFFLINE_GRACE_PERIOD_MS,
+        );
         assert!(s.cache_path().exists());
         s.load_decrypted_cache();
         assert!(!s.get_state().is_pro);
@@ -717,11 +779,20 @@ mod tests {
     #[tokio::test]
     async fn device_limit_error_is_reported_and_device_list_reads_through() {
         let dir = temp_dir();
-        let limit = mock(200, json!({ "success": false, "error": "Maximum active devices limit reached (3)" }).to_string()).await;
+        let limit = mock(
+            200,
+            json!({ "success": false, "error": "Maximum active devices limit reached (3)" })
+                .to_string(),
+        )
+        .await;
         let s = service_at(&dir, &limit);
         assert!(!s.sign_in("tok", "p@x.test", "pro").await);
 
-        let devices = mock(200, json!({ "devices": [{ "deviceId": "dev_1" }] }).to_string()).await;
+        let devices = mock(
+            200,
+            json!({ "devices": [{ "deviceId": "dev_1" }] }).to_string(),
+        )
+        .await;
         let s2 = service_at(&dir, &devices);
         assert_eq!(s2.list_devices().await, json!([]), "no token yet");
         *s2.token.lock() = Some("tok".into());
@@ -736,7 +807,13 @@ mod tests {
         // Nothing listens on port 9.
         let s = service_at(&dir, "http://127.0.0.1:9");
         let now = now_ms();
-        write_cache(&s, "pro_lifetime", "hardware_pc_id", now, now + OFFLINE_GRACE_PERIOD_MS);
+        write_cache(
+            &s,
+            "pro_lifetime",
+            "hardware_pc_id",
+            now,
+            now + OFFLINE_GRACE_PERIOD_MS,
+        );
         s.load_decrypted_cache();
         *s.token.lock() = Some("tok".into());
         assert!(s.revalidate().await, "still within the 7-day grace");

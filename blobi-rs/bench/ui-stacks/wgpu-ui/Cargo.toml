@@ -1,0 +1,13 @@
+[package]
+name = "ui-wgpu"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+common = { path = "../common" }
+bytemuck = { version = "1", features = ["derive"] }
+glyphon = "0.12"
+pollster = "1"
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "vulkan", "wgsl"] }
+winit = { version = "0.30", default-features = false, features = ["rwh_06"] }

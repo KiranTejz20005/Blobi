@@ -1,0 +1,10 @@
+[package]
+name = "ui-egui"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+common = { path = "../common" }
+eframe = { version = "0.38", default-features = false, features = ["glow"] }
+raw-window-handle = "0.6"

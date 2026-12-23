@@ -13,3 +13,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# What runs for every frame is built for speed; the rest for size.
+[profile.release.package.blobi-ui]
+opt-level = 3
+[profile.release.package.blobi-views]
+opt-level = 3
+[profile.release.package.taffy]
+opt-level = 3

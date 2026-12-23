@@ -43,15 +43,22 @@ pub fn wmo_code(symbol: &str) -> i64 {
 
 fn parse_time(step: &Value) -> Result<i64, String> {
     let t = step["time"].as_str().ok_or("no time")?;
-    chrono::DateTime::parse_from_rfc3339(t).map(|d| d.timestamp_millis()).map_err(|e| e.to_string())
+    chrono::DateTime::parse_from_rfc3339(t)
+        .map(|d| d.timestamp_millis())
+        .map_err(|e| e.to_string())
 }
 
 fn temp_of(step: &Value) -> f64 {
-    step["data"]["instant"]["details"]["air_temperature"].as_f64().unwrap_or(f64::NAN)
+    step["data"]["instant"]["details"]["air_temperature"]
+        .as_f64()
+        .unwrap_or(f64::NAN)
 }
 
 fn local_of(ms: i64) -> chrono::DateTime<Local> {
-    Local.timestamp_millis_opt(ms).single().unwrap_or_else(|| Local.timestamp_opt(0, 0).unwrap())
+    Local
+        .timestamp_millis_opt(ms)
+        .single()
+        .unwrap_or_else(|| Local.timestamp_opt(0, 0).unwrap())
 }
 
 fn fmax(v: &[f64]) -> f64 {
@@ -63,15 +70,22 @@ fn fmin(v: &[f64]) -> f64 {
 
 /// Turns MET's compact forecast into the widget's `Weather` shape.
 pub fn summarize(data: &Value, updated_at: i64) -> Result<Value, String> {
-    let series = data["properties"]["timeseries"].as_array().ok_or("no timeseries")?;
+    let series = data["properties"]["timeseries"]
+        .as_array()
+        .ok_or("no timeseries")?;
     // Hourly at first, then coarser; only the hourly part has a next-hour symbol.
-    let steps: Vec<&Value> = series.iter().filter(|s| s["data"]["next_1_hours"].is_object()).collect();
+    let steps: Vec<&Value> = series
+        .iter()
+        .filter(|s| s["data"]["next_1_hours"].is_object())
+        .collect();
     let first = steps.first().ok_or("no hourly steps")?;
     let temps: Vec<f64> = steps.iter().take(24).map(|s| temp_of(s)).collect();
 
     let mut hours = Vec::new();
     for step in steps.iter().take(HOURS_KEPT) {
-        let symbol = step["data"]["next_1_hours"]["summary"]["symbol_code"].as_str().ok_or("no symbol")?;
+        let symbol = step["data"]["next_1_hours"]["summary"]["symbol_code"]
+            .as_str()
+            .ok_or("no symbol")?;
         // A symbol with no _night suffix (rain, say) reads the same either way, so the
         // hour of day decides those, by this PC's clock, not the city's.
         let at = parse_time(step)?;
@@ -83,7 +97,9 @@ pub fn summarize(data: &Value, updated_at: i64) -> Result<Value, String> {
         } else {
             (6..18).contains(&hour)
         };
-        hours.push(json!({ "at": at, "temp": temp_of(step), "code": wmo_code(symbol), "isDay": is_day }));
+        hours.push(
+            json!({ "at": at, "temp": temp_of(step), "code": wmo_code(symbol), "isDay": is_day }),
+        );
     }
 
     // Days, by this PC's calendar: the high and low of the temperatures for that date,
@@ -102,15 +118,24 @@ pub fn summarize(data: &Value, updated_at: i64) -> Result<Value, String> {
         let idx = match keys.iter().position(|k| *k == key) {
             Some(i) => i,
             None => {
-                let midnight = Local.with_ymd_and_hms(d.year(), d.month(), d.day(), 0, 0, 0).earliest().map_or(at, |m| m.timestamp_millis());
+                let midnight = Local
+                    .with_ymd_and_hms(d.year(), d.month(), d.day(), 0, 0, 0)
+                    .earliest()
+                    .map_or(at, |m| m.timestamp_millis());
                 keys.push(key);
-                days.push(Day { at: midnight, temps: vec![], noon: None });
+                days.push(Day {
+                    at: midnight,
+                    temps: vec![],
+                    noon: None,
+                });
                 days.len() - 1
             }
         };
         let day = &mut days[idx];
         day.temps.push(temp_of(step));
-        let symbol = step["data"]["next_1_hours"]["summary"]["symbol_code"].as_str().or_else(|| step["data"]["next_6_hours"]["summary"]["symbol_code"].as_str());
+        let symbol = step["data"]["next_1_hours"]["summary"]["symbol_code"]
+            .as_str()
+            .or_else(|| step["data"]["next_6_hours"]["summary"]["symbol_code"].as_str());
         if let Some(symbol) = symbol {
             let gap = (d.hour() as i64 - 12).abs();
             if day.noon.is_none_or(|(g, _)| gap < g) {
@@ -142,13 +167,22 @@ pub fn summarize(data: &Value, updated_at: i64) -> Result<Value, String> {
 }
 
 async fn read(lat: f64, lon: f64) -> Result<Value, String> {
-    let data = get_json(&format!("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}"), MAX_BODY).await?;
+    let data = get_json(
+        &format!("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={lat}&lon={lon}"),
+        MAX_BODY,
+    )
+    .await?;
     summarize(&data, now_ms())
 }
 
 /// `weather:get`
 pub async fn get(lat: &Value, lon: &Value) -> Value {
-    let (Some(lat), Some(lon)) = (lat.as_f64().filter(|_| lat.is_number()), lon.as_f64().filter(|_| lon.is_number())) else { return Value::Null };
+    let (Some(lat), Some(lon)) = (
+        lat.as_f64().filter(|_| lat.is_number()),
+        lon.as_f64().filter(|_| lon.is_number()),
+    ) else {
+        return Value::Null;
+    };
     if lat.abs() > 90.0 || lon.abs() > 180.0 {
         return Value::Null;
     }
@@ -186,7 +220,10 @@ pub fn places_from(data: &Value) -> Result<Value, String> {
     };
     let mut out = Vec::new();
     for f in features {
-        let p = f.get("properties").filter(|p| p.is_object()).ok_or("no properties")?;
+        let p = f
+            .get("properties")
+            .filter(|p| p.is_object())
+            .ok_or("no properties")?;
         let mut parts: Vec<&str> = Vec::new();
         for k in ["name", "state", "country"] {
             if let Some(s) = nonempty_str(&p[k]) {
@@ -195,7 +232,9 @@ pub fn places_from(data: &Value) -> Result<Value, String> {
                 }
             }
         }
-        let c = f["geometry"]["coordinates"].as_array().ok_or("no coordinates")?;
+        let c = f["geometry"]["coordinates"]
+            .as_array()
+            .ok_or("no coordinates")?;
         out.push(json!({ "name": parts.join(", "), "lat": c.get(1).cloned().unwrap_or(Value::Null), "lon": c.first().cloned().unwrap_or(Value::Null) }));
     }
     Ok(Value::Array(out))
@@ -203,11 +242,18 @@ pub fn places_from(data: &Value) -> Result<Value, String> {
 
 /// `weather:search`: cities matching what was typed in Settings.
 pub async fn search(query: &Value) -> Value {
-    let text: String = query.as_str().map(|s| s.trim().encode_utf16().take(80).collect::<Vec<u16>>()).map(|u| String::from_utf16_lossy(&u)).unwrap_or_default();
+    let text: String = query
+        .as_str()
+        .map(|s| s.trim().encode_utf16().take(80).collect::<Vec<u16>>())
+        .map(|u| String::from_utf16_lossy(&u))
+        .unwrap_or_default();
     if text.encode_utf16().count() < 2 {
         return json!([]);
     }
-    let url = format!("https://photon.komoot.io/api/?q={}&limit=5&lang=en", encode_uri_component(&text));
+    let url = format!(
+        "https://photon.komoot.io/api/?q={}&limit=5&lang=en",
+        encode_uri_component(&text)
+    );
     match get_json(&url, MAX_BODY).await.and_then(|d| places_from(&d)) {
         Ok(v) => v,
         Err(e) => {
@@ -255,7 +301,15 @@ mod tests {
 
     #[test]
     fn summarizes_a_met_forecast() {
-        let mut series: Vec<Value> = (0..30).map(|i| step(&format!("2030-06-{:02}T{:02}:00:00Z", 1 + i / 24, i % 24), 10.0 + i as f64, Some(if i % 2 == 0 { "fair_day" } else { "rain" }))).collect();
+        let mut series: Vec<Value> = (0..30)
+            .map(|i| {
+                step(
+                    &format!("2030-06-{:02}T{:02}:00:00Z", 1 + i / 24, i % 24),
+                    10.0 + i as f64,
+                    Some(if i % 2 == 0 { "fair_day" } else { "rain" }),
+                )
+            })
+            .collect();
         series.push(step("2030-06-02T12:00:00Z", 40.0, None));
         let w = summarize(&json!({ "properties": { "timeseries": series } }), 123).unwrap();
         assert_eq!(w["temp"], 10.0);
@@ -268,7 +322,9 @@ mod tests {
         assert_eq!(w["wind"], json!({ "speed": 3.5, "from": 200.0 }));
         assert_eq!(w["hours"].as_array().unwrap().len(), 18);
         assert_eq!(w["updatedAt"], 123);
-        assert!(!w["days"].as_array().unwrap().is_empty() && w["days"].as_array().unwrap().len() <= 5);
+        assert!(
+            !w["days"].as_array().unwrap().is_empty() && w["days"].as_array().unwrap().len() <= 5
+        );
         assert!(summarize(&json!({ "properties": { "timeseries": [] } }), 0).is_err());
     }
 

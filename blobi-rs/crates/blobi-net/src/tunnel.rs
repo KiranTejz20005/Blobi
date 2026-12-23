@@ -1,5 +1,11 @@
 //! Port of `main/services/tunnelService.ts`: public tunnel via cloudflared quick
 //! tunnel, falling back to an ssh reverse tunnel through localhost.run.
+//!
+//! The tunnel's process must never outlive the app, or the PC would stay reachable from the
+//! internet with nobody knowing. It lives in a job object, which Windows ends with the app
+//! however that goes, and [`stop_public_tunnel`] ends it at once.
+#[cfg(windows)]
+use blobi_core::job::Job;
 use blobi_core::{Router, SharedHost, Store};
 use regex::Regex;
 use serde::Serialize;
@@ -21,24 +27,52 @@ pub struct TunnelInfo {
 
 impl TunnelInfo {
     fn inactive() -> Self {
-        TunnelInfo { active: false, url: None, provider: None }
+        TunnelInfo {
+            active: false,
+            url: None,
+            provider: None,
+        }
     }
 }
 
 struct Active {
     gen: u64,
+    /// Tells the watcher task to stop, where there is no job to end the process with.
     kill: Option<oneshot::Sender<()>>,
+    #[cfg(windows)]
+    job: Option<Job>,
+}
+
+impl Active {
+    fn end(mut self) {
+        #[cfg(windows)]
+        if let Some(job) = &self.job {
+            job.terminate();
+        }
+        if let Some(k) = self.kill.take() {
+            let _ = k.send(());
+        }
+    }
 }
 
 struct State {
     gen: u64,
+    /// Counts the calls to `stop_public_tunnel`: a start under way when one comes must give up.
+    stops: u64,
     active: Option<Active>,
     info: TunnelInfo,
 }
 
 fn state() -> &'static Mutex<State> {
     static S: OnceLock<Mutex<State>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(State { gen: 0, active: None, info: TunnelInfo::inactive() }))
+    S.get_or_init(|| {
+        Mutex::new(State {
+            gen: 0,
+            stops: 0,
+            active: None,
+            info: TunnelInfo::inactive(),
+        })
+    })
 }
 
 /// The tunnel has no IPC channels of its own (they live under `phone:*`).
@@ -66,13 +100,20 @@ pub fn find_cloudflared_binary() -> String {
             candidates.push(dir.join("cloudflared.exe"));
         }
     }
-    // 2. Local workspace dev folder
-    if let Ok(cwd) = std::env::current_dir() {
+    // 2. Local workspace dev folder. Not in a release, which may be started from any folder.
+    if let Some(cwd) = std::env::current_dir()
+        .ok()
+        .filter(|_| cfg!(debug_assertions))
+    {
         candidates.push(cwd.join("resources").join("bin").join("cloudflared.exe"));
     }
     // 3. System paths
-    candidates.push(PathBuf::from(r"C:\Program Files\cloudflared\cloudflared.exe"));
-    candidates.push(PathBuf::from(r"C:\Program Files (x86)\cloudflared\cloudflared.exe"));
+    candidates.push(PathBuf::from(
+        r"C:\Program Files\cloudflared\cloudflared.exe",
+    ));
+    candidates.push(PathBuf::from(
+        r"C:\Program Files (x86)\cloudflared\cloudflared.exe",
+    ));
     for p in candidates {
         if p.exists() {
             return p.to_string_lossy().into_owned();
@@ -90,18 +131,32 @@ pub async fn start_public_tunnel(local_port: u16) -> Result<TunnelInfo, String> 
     }
     // Stop any dangling process first
     stop_public_tunnel();
+    let stops = state().lock().unwrap().stops;
 
     let cf_bin = find_cloudflared_binary();
     let mut cmd = Command::new(&cf_bin);
-    cmd.args(["tunnel", "--no-autoupdate", "--url", &format!("http://127.0.0.1:{local_port}")]);
-    let cf = run_provider(cmd, cloudflare_url_regex(), Duration::from_secs(25), "Cloudflare tunnel startup timed out", |c| {
-        format!("cloudflared exited early with code {c}")
-    })
+    cmd.args([
+        "tunnel",
+        "--no-autoupdate",
+        "--url",
+        &format!("http://127.0.0.1:{local_port}"),
+    ]);
+    let cf = run_provider(
+        stops,
+        cmd,
+        cloudflare_url_regex(),
+        Duration::from_secs(25),
+        "Cloudflare tunnel startup timed out",
+        |c| format!("cloudflared exited early with code {c}"),
+    )
     .await;
     match cf {
-        Ok(url) => Ok(set_info(url, "cloudflare")),
+        Ok(url) => set_info(stops, url, "cloudflare"),
+        Err(_) if stopped(stops) => Err(STOPPED.into()),
         Err(cf_err) => {
-            eprintln!("[Tunnel] Cloudflare quick tunnel failed, falling back to SSH tunnel: {cf_err}");
+            eprintln!(
+                "[Tunnel] Cloudflare quick tunnel failed, falling back to SSH tunnel: {cf_err}"
+            );
             let mut cmd = Command::new("ssh");
             cmd.args([
                 "-o",
@@ -112,12 +167,18 @@ pub async fn start_public_tunnel(local_port: u16) -> Result<TunnelInfo, String> 
                 &format!("80:127.0.0.1:{local_port}"),
                 "nokey@localhost.run",
             ]);
-            let ssh = run_provider(cmd, localhost_run_url_regex(), Duration::from_secs(20), "SSH tunnel startup timed out", |c| {
-                format!("SSH tunnel exited with code {c}")
-            })
+            let ssh = run_provider(
+                stops,
+                cmd,
+                localhost_run_url_regex(),
+                Duration::from_secs(20),
+                "SSH tunnel startup timed out",
+                |c| format!("SSH tunnel exited with code {c}"),
+            )
             .await;
             match ssh {
-                Ok(url) => Ok(set_info(url, "ssh")),
+                Ok(url) => set_info(stops, url, "ssh"),
+                Err(_) if stopped(stops) => Err(STOPPED.into()),
                 Err(ssh_err) => {
                     eprintln!("[Tunnel] All tunnel providers failed: {ssh_err}");
                     let msg = if cf_err.is_empty() { ssh_err } else { cf_err };
@@ -128,10 +189,24 @@ pub async fn start_public_tunnel(local_port: u16) -> Result<TunnelInfo, String> 
     }
 }
 
-fn set_info(url: String, provider: &str) -> TunnelInfo {
+const STOPPED: &str = "Public sharing was turned off";
+
+/// Whether the tunnel was turned off since `stops` was read.
+fn stopped(stops: u64) -> bool {
+    state().lock().unwrap().stops != stops
+}
+
+fn set_info(stops: u64, url: String, provider: &str) -> Result<TunnelInfo, String> {
     let mut s = state().lock().unwrap();
-    s.info = TunnelInfo { active: true, url: Some(url), provider: Some(provider.to_string()) };
-    s.info.clone()
+    if s.stops != stops {
+        return Err(STOPPED.into());
+    }
+    s.info = TunnelInfo {
+        active: true,
+        url: Some(url),
+        provider: Some(provider.to_string()),
+    };
+    Ok(s.info.clone())
 }
 
 enum Ev {
@@ -143,26 +218,48 @@ enum Ev {
 /// Resolves with the URL; fails on spawn error, early exit or timeout. On success
 /// the child stays alive (owned by a watcher task) until `stop_public_tunnel`.
 async fn run_provider(
+    stops: u64,
     mut cmd: Command,
     re: Regex,
     timeout: Duration,
     timeout_msg: &str,
     exit_msg: impl Fn(String) -> String,
 ) -> Result<String, String> {
-    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
     #[cfg(windows)]
     {
         // CREATE_NO_WINDOW (windowsHide)
         cmd.creation_flags(0x0800_0000);
     }
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    let job = {
+        let job = Job::new();
+        if let (Some(j), Some(h)) = (&job, child.raw_handle()) {
+            // SAFETY: `child` owns the handle and outlives this block.
+            j.assign(unsafe { std::os::windows::io::BorrowedHandle::borrow_raw(h) });
+        }
+        job
+    };
 
     let (kill_tx, mut kill_rx) = oneshot::channel::<()>();
     let gen = {
         let mut s = state().lock().unwrap();
+        if s.stops != stops {
+            // Turned off meanwhile: dropping `child` and its job ends the process.
+            return Err(STOPPED.into());
+        }
         s.gen += 1;
         let gen = s.gen;
-        s.active = Some(Active { gen, kill: Some(kill_tx) });
+        s.active = Some(Active {
+            gen,
+            kill: Some(kill_tx),
+            #[cfg(windows)]
+            job,
+        });
         gen
     };
 
@@ -180,13 +277,21 @@ async fn run_provider(
         let re = re.clone();
         tokio::spawn(async move {
             let mut buf = vec![0u8; 8192];
+            // The address can arrive in two pieces, so what came before is kept, up to a point.
+            let mut seen = String::new();
             loop {
                 match stream.read(&mut buf).await {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
-                        let text = String::from_utf8_lossy(&buf[..n]);
-                        if let Some(m) = re.find(&text) {
+                        seen.push_str(&String::from_utf8_lossy(&buf[..n]));
+                        if let Some(m) = re.find(&seen) {
                             let _ = tx.send(Ev::Url(m.as_str().to_string()));
+                        }
+                        if let Some(end) = seen.rfind('\n') {
+                            seen.drain(..=end);
+                        }
+                        if seen.len() > 16_384 {
+                            seen.clear();
                         }
                     }
                 }
@@ -243,20 +348,19 @@ async fn run_provider(
 fn kill_active(gen: u64) {
     let mut s = state().lock().unwrap();
     if s.active.as_ref().map(|a| a.gen) == Some(gen) {
-        if let Some(mut a) = s.active.take() {
-            if let Some(k) = a.kill.take() {
-                let _ = k.send(());
-            }
+        if let Some(a) = s.active.take() {
+            a.end();
         }
     }
 }
 
+/// Ends the tunnel, or a start under way. The process is ended before this returns, without a
+/// runtime, so it also works as the last thing before the app quits.
 pub fn stop_public_tunnel() {
     let mut s = state().lock().unwrap();
-    if let Some(mut a) = s.active.take() {
-        if let Some(k) = a.kill.take() {
-            let _ = k.send(());
-        }
+    s.stops += 1;
+    if let Some(a) = s.active.take() {
+        a.end();
     }
     s.info = TunnelInfo::inactive();
 }
@@ -269,8 +373,103 @@ pub fn get_public_tunnel_info() -> TunnelInfo {
 mod tests {
     use super::*;
 
+    /// The tests share the one tunnel state.
+    static ONE: Mutex<()> = Mutex::new(());
+
+    fn ping() -> Command {
+        let mut c = Command::new("ping");
+        c.args(["-n", "30", "127.0.0.1"]);
+        c
+    }
+
+    fn running(pid: u32) -> bool {
+        let out = std::process::Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout)
+            .to_lowercase()
+            .contains("ping.exe")
+    }
+
+    /// Starts a stand-in for cloudflared and returns its process id once its "address" was read.
+    async fn start_ping() -> u32 {
+        let before = pings();
+        let stops = state().lock().unwrap().stops;
+        run_provider(
+            stops,
+            ping(),
+            Regex::new(r"127\.0\.0\.1").unwrap(),
+            Duration::from_secs(10),
+            "slow",
+            |c| c,
+        )
+        .await
+        .unwrap();
+        *pings()
+            .iter()
+            .find(|p| !before.contains(p))
+            .expect("started")
+    }
+
+    /// The ids of the pings this test process started.
+    fn pings() -> Vec<u32> {
+        let q = format!("(Get-CimInstance Win32_Process -Filter \"Name='PING.EXE' and ParentProcessId={}\").ProcessId", std::process::id());
+        let out = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &q])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout)
+            .split_whitespace()
+            .filter_map(|p| p.parse().ok())
+            .collect()
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stopping_ends_the_process_without_a_running_runtime() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let pid = rt.block_on(start_ping());
+        assert!(running(pid));
+        // Nothing drives the runtime from here on, as when the app is quitting.
+        stop_public_tunnel();
+        for _ in 0..50 {
+            if !running(pid) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        panic!("the tunnel process is still running");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test(flavor = "current_thread")]
+    #[allow(clippy::await_holding_lock)]
+    async fn a_start_gives_up_once_the_tunnel_was_turned_off() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        let stops = state().lock().unwrap().stops;
+        stop_public_tunnel();
+        let r = run_provider(
+            stops,
+            ping(),
+            Regex::new("never").unwrap(),
+            Duration::from_secs(10),
+            "slow",
+            |c| c,
+        )
+        .await;
+        assert_eq!(r, Err(STOPPED.to_string()));
+        assert!(set_info(stops, "https://x".into(), "ssh").is_err());
+        assert!(!get_public_tunnel_info().active);
+    }
+
     #[test]
     fn tunnel_service_initializes_with_inactive_state() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         stop_public_tunnel();
         let info = get_public_tunnel_info();
         assert!(!info.active);
@@ -287,7 +486,8 @@ mod tests {
 
     #[test]
     fn ssh_localhost_run_url_pattern_extraction() {
-        let sample = "\nConnected to localhost.run!\nhttps://my-tunnel-123.lhr.life tunnel is ready\n";
+        let sample =
+            "\nConnected to localhost.run!\nhttps://my-tunnel-123.lhr.life tunnel is ready\n";
         let m = localhost_run_url_regex().find(sample).expect("match");
         assert_eq!(m.as_str(), "https://my-tunnel-123.lhr.life");
     }
@@ -295,6 +495,9 @@ mod tests {
     #[test]
     fn tunnel_info_serializes_like_ts() {
         let v = serde_json::to_value(TunnelInfo::inactive()).unwrap();
-        assert_eq!(v, serde_json::json!({ "active": false, "url": null, "provider": null }));
+        assert_eq!(
+            v,
+            serde_json::json!({ "active": false, "url": null, "provider": null })
+        );
     }
 }

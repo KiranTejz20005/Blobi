@@ -11,7 +11,10 @@ pub fn build_answer_reply(
     answers: &Map<String, Value>,
     text_fallback: Option<&str>,
 ) -> Value {
-    let mut merged: Map<String, Value> = input.and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut merged: Map<String, Value> = input
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
     if !answers.is_empty() {
         merged.insert("answers".into(), Value::Object(answers.clone()));
     }
@@ -59,14 +62,23 @@ mod tests {
     fn pre_tool_use_denial_is_permission_decision_deny() {
         let input = json!({"tool": "Bash", "command": "rm -rf /"});
         let reply = build_answer_reply("PreToolUse", false, Some(&input), &Map::new(), None);
-        assert_eq!(reply, json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny"}}));
+        assert_eq!(
+            reply,
+            json!({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny"}})
+        );
     }
 
     #[test]
     fn permission_request_answer_has_behavior_and_updated_input() {
         let input = json!({"questions": [{"question": "Which screen should I build?", "options": [{"label": "Mobile"}, {"label": "Desktop"}]}]});
         let answers = map(json!({"Which screen should I build?": "Mobile"}));
-        let reply = build_answer_reply("PermissionRequest", true, Some(&input), &answers, Some("Mobile"));
+        let reply = build_answer_reply(
+            "PermissionRequest",
+            true,
+            Some(&input),
+            &answers,
+            Some("Mobile"),
+        );
         assert_eq!(
             reply,
             json!({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow", "updatedInput": {
@@ -76,7 +88,13 @@ mod tests {
 
     #[test]
     fn permission_request_denial_has_behavior_deny_and_message() {
-        let reply = build_answer_reply("PermissionRequest", false, Some(&json!({})), &Map::new(), None);
+        let reply = build_answer_reply(
+            "PermissionRequest",
+            false,
+            Some(&json!({})),
+            &Map::new(),
+            None,
+        );
         assert_eq!(
             reply,
             json!({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "deny", "message": "Denied from Blobi"}}})
@@ -88,6 +106,9 @@ mod tests {
         let input = json!({"questions": [{"question": "Select items", "multiSelect": true}]});
         let answers = map(json!({"Select items": ["Item A", "Item B"]}));
         let reply = build_answer_reply("PreToolUse", true, Some(&input), &answers, None);
-        assert_eq!(reply["hookSpecificOutput"]["updatedInput"]["answers"], json!({"Select items": ["Item A", "Item B"]}));
+        assert_eq!(
+            reply["hookSpecificOutput"]["updatedInput"]["answers"],
+            json!({"Select items": ["Item A", "Item B"]})
+        );
     }
 }

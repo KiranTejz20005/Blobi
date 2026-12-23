@@ -38,7 +38,12 @@ impl Serialize for ScreenTimeFile {
 }
 
 fn num(v: &Value) -> u64 {
-    v.as_u64().or_else(|| v.as_f64().map(|f| if f > 0.0 { f.round() as u64 } else { 0 })).unwrap_or(0)
+    v.as_u64()
+        .or_else(|| {
+            v.as_f64()
+                .map(|f| if f > 0.0 { f.round() as u64 } else { 0 })
+        })
+        .unwrap_or(0)
 }
 
 fn day_from(v: &Value) -> Day {
@@ -47,8 +52,15 @@ fn day_from(v: &Value) -> Day {
         .and_then(Value::as_object)
         .map(|m| m.iter().map(|(k, v)| (k.clone(), num(v))).collect())
         .unwrap_or_default();
-    let hours = v.get("hours").and_then(Value::as_array).map(|a| a.iter().map(num).collect());
-    Day { total: v.get("total").map(num).unwrap_or(0), apps, hours }
+    let hours = v
+        .get("hours")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().map(num).collect());
+    Day {
+        total: v.get("total").map(num).unwrap_or(0),
+        apps,
+        hours,
+    }
 }
 
 /// A file is valid when it is an object with an object `days`.
@@ -58,9 +70,16 @@ pub fn parse_file(text: &str) -> Option<ScreenTimeFile> {
     let apps = json
         .get("apps")
         .and_then(Value::as_object)
-        .map(|m| m.iter().filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string()))).collect())
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                .collect()
+        })
         .unwrap_or_default();
-    Some(ScreenTimeFile { days: days.iter().map(|(k, v)| (k.clone(), day_from(v))).collect(), apps })
+    Some(ScreenTimeFile {
+        days: days.iter().map(|(k, v)| (k.clone(), day_from(v))).collect(),
+        apps,
+    })
 }
 
 fn parse_path(p: &Path) -> Option<ScreenTimeFile> {
@@ -92,7 +111,10 @@ impl ScreenTimeStore {
         let file = Self::file(&dir);
         let main = parse_path(&file);
         if main.is_none() && file.exists() {
-            let aside = dir.join(format!("screentime.json.corrupt-{}", super::winutil::now_ms()));
+            let aside = dir.join(format!(
+                "screentime.json.corrupt-{}",
+                super::winutil::now_ms()
+            ));
             let _ = fs::rename(&file, aside);
         }
         let mut loaded = main.clone().or_else(|| parse_path(&Self::backup(&dir)));
@@ -108,7 +130,10 @@ impl ScreenTimeStore {
             }
             loaded = Some(fresh);
         }
-        let store = ScreenTimeStore { dir, data: loaded.unwrap() };
+        let store = ScreenTimeStore {
+            dir,
+            data: loaded.unwrap(),
+        };
         if restored || migrated {
             store.persist();
         }
@@ -123,7 +148,11 @@ impl ScreenTimeStore {
         let result = (|| -> std::io::Result<()> {
             fs::create_dir_all(&self.dir)?;
             let mut f = fs::File::create(&tmp)?;
-            f.write_all(serde_json::to_string(&self.data).map_err(std::io::Error::other)?.as_bytes())?;
+            f.write_all(
+                serde_json::to_string(&self.data)
+                    .map_err(std::io::Error::other)?
+                    .as_bytes(),
+            )?;
             // To the disk, not just to the system's cache.
             f.sync_all()?;
             drop(f);
@@ -151,18 +180,32 @@ mod tests {
     use super::*;
 
     fn tmp() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("blobi-st-{}", std::process::id())).join(format!("{}", super::super::winutil::now_ms() ^ (rand_bits())));
+        let d = std::env::temp_dir()
+            .join(format!("blobi-st-{}", std::process::id()))
+            .join(format!(
+                "{}",
+                super::super::winutil::now_ms() ^ (rand_bits())
+            ));
         fs::create_dir_all(&d).unwrap();
         d
     }
     fn rand_bits() -> u64 {
         use std::hash::{BuildHasher, Hasher};
-        std::collections::hash_map::RandomState::new().build_hasher().finish()
+        std::collections::hash_map::RandomState::new()
+            .build_hasher()
+            .finish()
     }
 
     fn sample() -> ScreenTimeFile {
         let mut f = ScreenTimeFile::default();
-        f.days.insert("2026-01-01".into(), Day { total: 10, apps: [("Chrome".to_string(), 10)].into(), hours: Some(vec![0; 24]) });
+        f.days.insert(
+            "2026-01-01".into(),
+            Day {
+                total: 10,
+                apps: [("Chrome".to_string(), 10)].into(),
+                hours: Some(vec![0; 24]),
+            },
+        );
         f.apps.insert("Chrome".into(), "C:\\chrome.exe".into());
         f
     }
@@ -179,7 +222,9 @@ mod tests {
         assert_eq!(again.data.days["2026-01-01"].total, 20);
         let bak = parse_path(&dir.join("screentime.json.bak")).unwrap();
         assert_eq!(bak.days["2026-01-01"].total, 10);
-        let json: Value = serde_json::from_str(&fs::read_to_string(dir.join("screentime.json")).unwrap()).unwrap();
+        let json: Value =
+            serde_json::from_str(&fs::read_to_string(dir.join("screentime.json")).unwrap())
+                .unwrap();
         assert_eq!(json["version"], 1);
         let _ = fs::remove_dir_all(dir);
     }
@@ -194,7 +239,10 @@ mod tests {
         fs::write(dir.join("screentime.json"), "{ not json").unwrap();
         let (again, _) = ScreenTimeStore::load(dir.clone(), None);
         assert_eq!(again.data, sample());
-        let aside = fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).any(|e| e.file_name().to_string_lossy().contains(".corrupt-"));
+        let aside = fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .any(|e| e.file_name().to_string_lossy().contains(".corrupt-"));
         assert!(aside);
         // The main file was written again at once.
         assert!(parse_path(&dir.join("screentime.json")).is_some());
