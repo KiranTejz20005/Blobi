@@ -1,0 +1,316 @@
+{
+ "name": "widget-water-keptM",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Water",
+   "lines": [
+    [
+     11,
+     9,
+     36.95,
+     17
+    ]
+   ],
+   "color": "rgb(10, 132, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Goal reached",
+   "lines": [
+    [
+     202.44,
+     11,
+     68.56,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    28,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    54,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    80,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    106,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    132,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    158,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    184,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    210,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-droplet text-ios-blue\" aria-hidden=\"true\"><path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\"></path></svg>",
+   "box": [
+    236,
+    50.16,
+    18,
+    18
+   ],
+   "color": "rgb(10, 132, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "2.25",
+   "lines": [
+    [
+     11,
+     101.84,
+     22.72,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": " L of ",
+   "lines": [
+    [
+     33.72,
+     101.84,
+     25.38,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "2",
+   "lines": [
+    [
+     59.09,
+     101.84,
+     6.78,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": " L",
+   "lines": [
+    [
+     65.88,
+     101.84,
+     9.19,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "14.3px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "button",
+   "label": "Remove a glass",
+   "box": [
+    201,
+    93,
+    32,
+    32
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-minus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path></svg>",
+   "box": [
+    210.5,
+    102.5,
+    13,
+    13
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "button",
+   "label": "Add a glass of water",
+   "box": [
+    239,
+    93,
+    32,
+    32
+   ],
+   "background": "rgb(10, 132, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>",
+   "box": [
+    248,
+    102,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  }
+ ]
+}

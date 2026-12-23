@@ -1,0 +1,2307 @@
+{
+ "name": "settings-phone",
+ "width": 980,
+ "height": 900,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    980,
+    900
+   ],
+   "background": "rgb(13, 13, 17)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 2
+  },
+  {
+   "tag": "header",
+   "box": [
+    0,
+    0,
+    980,
+    46
+   ],
+   "background": "lab(6.43599 0.730738 -2.68072 / 0.9)",
+   "backdrop": "blur(40px)",
+   "border": "0px 0px 1px 0px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "tag": "div",
+   "box": [
+    16,
+    9.5,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top, oklab(0.999994 0.0000455678 0.0000200868 / 0.15) 0%, oklab(0.999994 0.0000455678 0.0000200868 / 0.05) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.25) 0px 1px 0px 0px inset",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "img",
+   "box": [
+    17,
+    10.5,
+    24,
+    24
+   ],
+   "radius": "7px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Blobi",
+   "lines": [
+    [
+     52,
+     13.75,
+     30.08,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.95)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "19.5px",
+   "tracking": "-0.325px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "· System Settings",
+   "lines": [
+    [
+     92.08,
+     14.88,
+     92.38,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.4)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "Export layout",
+   "box": [
+    658.19,
+    8.5,
+    77.86,
+    28
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-download\" aria-hidden=\"true\"><path d=\"M12 15V3\"></path><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><path d=\"m7 10 5 5 5-5\"></path></svg>",
+   "box": [
+    671.19,
+    17,
+    11,
+    11
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Export",
+   "lines": [
+    [
+     688.19,
+     14.88,
+     34.86,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "button",
+   "label": "Import layout",
+   "box": [
+    744.05,
+    8.5,
+    77.95,
+    28
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-upload\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"m17 8-5-5-5 5\"></path><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path></svg>",
+   "box": [
+    757.05,
+    17,
+    11,
+    11
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Import",
+   "lines": [
+    [
+     774.05,
+     14.88,
+     34.95,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "main",
+   "box": [
+    0,
+    46,
+    980,
+    854
+   ],
+   "image": "linear-gradient(in oklab, rgb(15, 15, 20) 0%, rgb(12, 12, 16) 50%, rgb(9, 9, 12) 100%)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-search pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-white/45\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle></svg>",
+   "box": [
+    34,
+    82.5,
+    13,
+    13
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "input",
+   "label": "Search settings",
+   "box": [
+    24,
+    74,
+    193,
+    30
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "9px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    123,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(10, 132, 255) 0%, rgb(94, 92, 230) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-info\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\"></path></svg>",
+   "box": [
+    42,
+    129,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "About",
+   "lines": [
+    [
+     74,
+     126.91,
+     36.19,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    167,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(10, 132, 255) 0%, rgb(90, 200, 250) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 11.1 11.2 4.6a1.2 1.2 0 0 1 1.6 0L20 11.1V19a1.6 1.6 0 0 1-1.6 1.6h-3.1v-5.4a.6.6 0 0 0-.6-.6H9.3a.6.6 0 0 0-.6.6v5.4H5.6A1.6 1.6 0 0 1 4 19z\"></path></svg>",
+   "box": [
+    42,
+    173,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Home",
+   "lines": [
+    [
+     74,
+     170.91,
+     35.22,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    211,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(94, 92, 230) 0%, rgb(125, 122, 255) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect></svg>",
+   "box": [
+    42,
+    217,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Widgets",
+   "lines": [
+    [
+     74,
+     214.91,
+     49.7,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    255,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(52, 199, 89) 0%, rgb(48, 209, 88) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4.5\" y=\"6.5\" width=\"15\" height=\"12.5\" rx=\"4\"></rect><path d=\"M12 6.5V3.8\" fill=\"none\"></path><path d=\"M9.2 12v1.2M14.8 12v1.2\" stroke=\"var(--cut, #fff)\" fill=\"none\" stroke-width=\"2.2\"></path></svg>",
+   "box": [
+    42,
+    261,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Companion",
+   "lines": [
+    [
+     74,
+     258.91,
+     68.48,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    24,
+    292,
+    193,
+    40
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.18) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.3) 0px 1px 3px 0px",
+   "radius": "10px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    299,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(48, 176, 199) 0%, rgb(0, 199, 190) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-smartphone\" aria-hidden=\"true\"><rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"></rect><path d=\"M12 18h.01\"></path></svg>",
+   "box": [
+    42,
+    305,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Phone Remote",
+   "lines": [
+    [
+     74,
+     302.91,
+     89.45,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    343,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(191, 90, 242) 0%, rgb(218, 143, 255) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.2\"></circle><path d=\"M12 3.8v16.4a8.2 8.2 0 0 1 0-16.4z\" fill=\"none\" stroke=\"none\"></path><path d=\"M12 6.4v11.2a5.6 5.6 0 0 1 0-11.2z\" stroke=\"none\" fill=\"var(--cut, #fff)\"></path></svg>",
+   "box": [
+    42,
+    349,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Look",
+   "lines": [
+    [
+     74,
+     346.91,
+     29.75,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "div",
+   "box": [
+    34,
+    386,
+    173,
+    1
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    404,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(100, 210, 255) 0%, rgb(94, 92, 230) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.4 4h9.2M7.4 20h9.2\"></path><path d=\"M8.2 4c0 4 2.2 5.4 3.8 8-1.6 2.6-3.8 4-3.8 8h7.6c0-4-2.2-5.4-3.8-8 1.6-2.6 3.8-4 3.8-8z\"></path></svg>",
+   "box": [
+    42,
+    410,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Screen time",
+   "lines": [
+    [
+     74,
+     407.91,
+     72.53,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    36,
+    448,
+    26,
+    26
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(142, 142, 147) 0%, rgb(174, 174, 178) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.4) 0px 1px 3px 0px",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"6.2\"></circle><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(0 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(45 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(90 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(135 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(180 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(225 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(270 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(315 12 12)\"></rect><circle cx=\"12\" cy=\"12\" r=\"2.2\" stroke=\"var(--cut, #fff)\" fill=\"none\"></circle></svg>",
+   "box": [
+    42,
+    454,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "General",
+   "lines": [
+    [
+     74,
+     451.91,
+     46.58,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 500,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19.6s-7.2-4.4-7.2-9.7A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.2 2.5c0 5.3-7.2 9.7-7.2 9.7z\"></path></svg>",
+   "box": [
+    39,
+    848,
+    14,
+    14
+   ],
+   "color": "lab(64.5597 64.3615 -12.7988)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "text": "Support",
+   "lines": [
+    [
+     68,
+     846.2,
+     45.3,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.55)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "15.6px",
+   "tracking": "normal",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "header",
+   "box": [
+    274,
+    74,
+    666,
+    61.28
+   ],
+   "border": "0px 0px 1px 0px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    278,
+    77.14,
+    38,
+    38
+   ],
+   "image": "linear-gradient(to right top in oklab, rgb(48, 176, 199) 0%, rgb(0, 199, 190) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.28) 0px 1px 0px 0px inset",
+   "radius": "11px",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-smartphone\" aria-hidden=\"true\"><rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"></rect><path d=\"M12 18h.01\"></path></svg>",
+   "box": [
+    287.5,
+    86.64,
+    19,
+    19
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "text": "Phone Remote",
+   "lines": [
+    [
+     330,
+     72,
+     137.95,
+     27
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 21,
+   "weight": 600,
+   "leading": "23.1px",
+   "tracking": "-0.672px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "text": "Approve terminal permissions from your mobile browser.",
+   "lines": [
+    [
+     330,
+     101.09,
+     330.67,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.65)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 500,
+   "leading": "17.1875px",
+   "tracking": "0.05px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "div",
+   "box": [
+    274,
+    155.28,
+    666,
+    90
+   ],
+   "image": "linear-gradient(oklab(0.999994 0.0000455678 0.0000200868 / 0.07) 0%, oklab(0.999994 0.0000455678 0.0000200868 / 0.03) 50%, rgba(0, 0, 0, 0) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.6) 0px 16px 40px 0px",
+   "backdrop": "blur(40px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "radius": "26px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "tag": "div",
+   "box": [
+    179,
+    60.28,
+    224,
+    224
+   ],
+   "background": "oklab(0.622989 -0.0378534 -0.210606 / 0.2)",
+   "filter": "blur(64px)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "div",
+   "box": [
+    811,
+    116.28,
+    224,
+    224
+   ],
+   "background": "oklab(0.626994 0.147781 -0.219928 / 0.15)",
+   "filter": "blur(64px)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "div",
+   "box": [
+    295,
+    176.28,
+    48,
+    48
+   ],
+   "image": "linear-gradient(oklab(0.999994 0.0000455678 0.0000200868 / 0.12) 0%, oklab(0.999994 0.0000455678 0.0000200868 / 0.04) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 2px 4px 0px inset",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.15)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-monitor text-white/90\" aria-hidden=\"true\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"></rect><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"></line><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"></line></svg>",
+   "box": [
+    308,
+    189.28,
+    22,
+    22
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "span",
+   "box": [
+    334,
+    215.28,
+    12,
+    12
+   ],
+   "background": "lab(66.9756 -58.27 19.5419)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "PC Workstation",
+   "lines": [
+    [
+     357,
+     181.41,
+     105.42,
+     19
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 14.5,
+   "weight": 700,
+   "leading": "21.75px",
+   "tracking": "-0.3625px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    470.42,
+    180.78,
+    48.28,
+    21
+   ],
+   "background": "oklab(0.695996 -0.162107 0.0511875 / 0.15)",
+   "border": "1px 1px 1px 1px solid oklab(0.695996 -0.162107 0.0511875 / 0.3)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Online",
+   "lines": [
+    [
+     479.42,
+     184.78,
+     30.28,
+     13
+    ]
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "192.168.1.20",
+   "lines": [
+    [
+     357,
+     204.16,
+     85.25,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist Mono",
+   "size": 12,
+   "weight": 400,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": ":",
+   "lines": [
+    [
+     442.25,
+     204.16,
+     7.11,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist Mono",
+   "size": 12,
+   "weight": 400,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "41870",
+   "lines": [
+    [
+     449.36,
+     204.16,
+     35.53,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist Mono",
+   "size": 12,
+   "weight": 400,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Mobile Remote",
+   "lines": [
+    [
+     645.22,
+     181.41,
+     101.34,
+     19
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 14.5,
+   "weight": 700,
+   "leading": "21.75px",
+   "tracking": "-0.3625px",
+   "align": "right",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "span",
+   "box": [
+    752.56,
+    180.78,
+    56.44,
+    21
+   ],
+   "background": "oklab(0.622989 -0.0378534 -0.210606 / 0.15)",
+   "border": "1px 1px 1px 1px solid oklab(0.622989 -0.0378534 -0.210606 / 0.3)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "1 Active",
+   "lines": [
+    [
+     761.56,
+     184.78,
+     38.44,
+     13
+    ]
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "right",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "Dynamic Island & AirDrop",
+   "lines": [
+    [
+     673.2,
+     204.16,
+     135.8,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "right",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "div",
+   "box": [
+    821,
+    176.28,
+    48,
+    48
+   ],
+   "image": "linear-gradient(oklab(0.622989 -0.0378534 -0.210606 / 0.2) 0%, rgba(0, 0, 0, 0) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 2px 4px 0px inset",
+   "border": "1px 1px 1px 1px solid oklab(0.706992 -0.043759 -0.159072 / 0.3)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-smartphone\" aria-hidden=\"true\"><rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"></rect><path d=\"M12 18h.01\"></path></svg>",
+   "box": [
+    834,
+    189.28,
+    22,
+    22
+   ],
+   "color": "lab(77.5052 -6.4629 -36.42)",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "span",
+   "box": [
+    862,
+    173.28,
+    10,
+    10
+   ],
+   "background": "lab(65.0361 -1.42062 -56.9803)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "button",
+   "box": [
+    883,
+    182.28,
+    36,
+    36
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.07)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "12px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-rotate-cw\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path></svg>",
+   "box": [
+    894,
+    193.28,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "div",
+   "box": [
+    274,
+    265.28,
+    666,
+    46
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.04)",
+   "backdrop": "blur(24px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "18px",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "tag": "span",
+   "box": [
+    281,
+    272.28,
+    214.66,
+    32
+   ],
+   "image": "linear-gradient(oklab(0.999994 0.0000455678 0.0000200868 / 0.18) 0%, oklab(0.999994 0.0000455678 0.0000200868 / 0.08) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.4) 0px 4px 16px 0px",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "13px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-radio relative z-10 text-blue-400\" aria-hidden=\"true\"><path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"></path><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"></path><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"></path><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"></path><circle cx=\"12\" cy=\"12\" r=\"2\"></circle></svg>",
+   "box": [
+    331.48,
+    281.78,
+    13,
+    13
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "AirDrop Transfer",
+   "lines": [
+    [
+     352.48,
+     280.28,
+     92.67,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-qr-code relative z-10 text-purple-400\" aria-hidden=\"true\"><rect width=\"5\" height=\"5\" x=\"3\" y=\"3\" rx=\"1\"></rect><rect width=\"5\" height=\"5\" x=\"16\" y=\"3\" rx=\"1\"></rect><rect width=\"5\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"></rect><path d=\"M21 16h-3a2 2 0 0 0-2 2v3\"></path><path d=\"M21 21v.01\"></path><path d=\"M12 7v3a2 2 0 0 1-2 2H7\"></path><path d=\"M3 12h.01\"></path><path d=\"M12 3h.01\"></path><path d=\"M12 16v.01\"></path><path d=\"M16 12h1\"></path><path d=\"M21 12v.01\"></path><path d=\"M12 21v-1\"></path></svg>",
+   "box": [
+    561.31,
+    281.78,
+    13,
+    13
+   ],
+   "color": "lab(63.6946 47.6127 -59.2066)",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "Pairing & QR",
+   "lines": [
+    [
+     582.31,
+     280.28,
+     70.36,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.55)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-layers lucide-layers-3 relative z-10 text-emerald-400\" aria-hidden=\"true\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"></path><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"></path><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"></path></svg>",
+   "box": [
+    779.98,
+    281.78,
+    13,
+    13
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "Transfers (",
+   "lines": [
+    [
+     800.98,
+     280.28,
+     59.36,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.55)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "5",
+   "lines": [
+    [
+     860.34,
+     280.28,
+     7.41,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.55)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": ")",
+   "lines": [
+    [
+     867.75,
+     280.28,
+     3.58,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.55)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    274,
+    331.28,
+    666,
+    254
+   ],
+   "image": "linear-gradient(oklab(0.999994 0.0000455678 0.0000200868 / 0.05) 0%, oklab(0 0 0 / 0.4) 100%)",
+   "backdrop": "blur(40px)",
+   "border": "2px 2px 2px 2px dashed oklab(0.999994 0.0000455678 0.0000200868 / 0.14)",
+   "radius": "26px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "div",
+   "box": [
+    359,
+    354.28,
+    208,
+    208
+   ],
+   "border": "1px 1px 1px 1px solid oklab(0.706992 -0.043759 -0.159072 / 0.2)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    567,
+    314.28,
+    288,
+    288
+   ],
+   "border": "1px 1px 1px 1px solid oklab(0.706992 -0.043759 -0.159072 / 0.25)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.25,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    575,
+    361.28,
+    64,
+    64
+   ],
+   "image": "linear-gradient(lab(54.1736 13.3368 -74.6839) 0%, lab(44.0605 29.0279 -86.0352) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(10, 132, 255, 0.45) 0px 12px 30px 0px",
+   "border": "1px 1px 1px 1px solid oklab(0.706992 -0.043759 -0.159072 / 0.4)",
+   "radius": "24px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-upload lucide-upload-cloud\" aria-hidden=\"true\"><path d=\"M12 13v8\"></path><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"></path><path d=\"m8 17 4-4 4 4\"></path></svg>",
+   "box": [
+    592,
+    378.28,
+    30,
+    30
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "AirDrop Photos, 4K Videos & Files",
+   "lines": [
+    [
+     483.41,
+     438.28,
+     247.19,
+     21
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 16,
+   "weight": 700,
+   "leading": "24px",
+   "tracking": "-0.4px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Drag and drop any file directly here, or use the buttons below. Multi-gigabyte media streams instantly over Wi-Fi without size limits.",
+   "lines": [
+    [
+     425.47,
+     465.28,
+     363.06,
+     16
+    ],
+    [
+     437.56,
+     481.28,
+     338.86,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "button",
+   "box": [
+    431.06,
+    518.28,
+    178.59,
+    36
+   ],
+   "image": "linear-gradient(to right, lab(54.1736 13.3368 -74.6839) 0%, lab(44.0605 29.0279 -86.0352) 100%)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.622989 -0.0378534 -0.210606 / 0.35) 0px 10px 15px -3px, oklab(0.622989 -0.0378534 -0.210606 / 0.35) 0px 4px 6px -4px",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-upload lucide-upload-cloud\" aria-hidden=\"true\"><path d=\"M12 13v8\"></path><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"></path><path d=\"m8 17 4-4 4 4\"></path></svg>",
+   "box": [
+    451.06,
+    529.28,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Browse & Send Files",
+   "lines": [
+    [
+     473.06,
+     528.28,
+     116.59,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 700,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "button",
+   "box": [
+    621.66,
+    517.28,
+    161.27,
+    38
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.14)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-folder-open\" aria-hidden=\"true\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"></path></svg>",
+   "box": [
+    638.66,
+    529.28,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.85)",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Open Drops Folder",
+   "lines": [
+    [
+     660.66,
+     528.28,
+     105.27,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.85)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Recent AirDrops",
+   "lines": [
+    [
+     278,
+     609.28,
+     120.53,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "0.6px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "uppercase",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "View all (",
+   "lines": [
+    [
+     852.97,
+     609.28,
+     8.81,
+     16
+    ],
+    [
+     861.78,
+     609.28,
+     48.27,
+     16
+    ]
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "0.6px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "lowercase",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "5",
+   "lines": [
+    [
+     910.05,
+     609.28,
+     8.09,
+     16
+    ]
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "0.6px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "lowercase",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": ") →",
+   "lines": [
+    [
+     918.14,
+     609.28,
+     17.86,
+     16
+    ]
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "0.6px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "lowercase",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    274,
+    635.28,
+    329,
+    62
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.04)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    287,
+    648.28,
+    36,
+    36
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.07)",
+   "radius": "12px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-image text-purple-400\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"></rect><circle cx=\"9\" cy=\"9\" r=\"2\"></circle><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"></path></svg>",
+   "box": [
+    297,
+    658.28,
+    16,
+    16
+   ],
+   "color": "lab(63.6946 47.6127 -59.2066)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "IMG_2041.jpg",
+   "lines": [
+    [
+     335,
+     650.78,
+     79.53,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "3.3 MB",
+   "lines": [
+    [
+     335,
+     667.78,
+     31.31,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "•",
+   "lines": [
+    [
+     372.31,
+     667.78,
+     3.03,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "Received",
+   "lines": [
+    [
+     381.34,
+     667.78,
+     41.13,
+     13
+    ]
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "tag": "button",
+   "box": [
+    514.27,
+    654.03,
+    47.73,
+    24.5
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Open",
+   "lines": [
+    [
+     524.27,
+     659.03,
+     27.73,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "button",
+   "box": [
+    566,
+    654.28,
+    24,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-external-link\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"></path><path d=\"M10 14 21 3\"></path><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"></path></svg>",
+   "box": [
+    572,
+    660.28,
+    12,
+    12
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "div",
+   "box": [
+    611,
+    635.28,
+    329,
+    62
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.04)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    624,
+    648.28,
+    36,
+    36
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.07)",
+   "radius": "12px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-video text-blue-400\" aria-hidden=\"true\"><path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"></path><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"></rect></svg>",
+   "box": [
+    634,
+    658.28,
+    16,
+    16
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "Clip 07.mp4",
+   "lines": [
+    [
+     672,
+     650.78,
+     67.53,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "1.2 GB",
+   "lines": [
+    [
+     672,
+     667.78,
+     29.73,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "•",
+   "lines": [
+    [
+     707.73,
+     667.78,
+     3.03,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "Received",
+   "lines": [
+    [
+     716.77,
+     667.78,
+     41.13,
+     13
+    ]
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "tag": "button",
+   "box": [
+    851.27,
+    654.03,
+    47.73,
+    24.5
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Open",
+   "lines": [
+    [
+     861.27,
+     659.03,
+     27.73,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "button",
+   "box": [
+    903,
+    654.28,
+    24,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-external-link\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"></path><path d=\"M10 14 21 3\"></path><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"></path></svg>",
+   "box": [
+    909,
+    660.28,
+    12,
+    12
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "div",
+   "box": [
+    274,
+    705.28,
+    329,
+    62
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.04)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    287,
+    718.28,
+    36,
+    36
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.07)",
+   "radius": "12px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-file-text text-zinc-300\" aria-hidden=\"true\"><path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"></path><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"></path><path d=\"M10 9H8\"></path><path d=\"M16 13H8\"></path><path d=\"M16 17H8\"></path></svg>",
+   "box": [
+    297,
+    728.28,
+    16,
+    16
+   ],
+   "color": "lab(84.9837 0.601262 -2.17985)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "Quarterly report with a rather long name.pdf",
+   "lines": [
+    [
+     335,
+     720.78,
+     248,
+     16
+    ],
+    [
+     335,
+     720.78,
+     160.13,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "207.4 KB",
+   "lines": [
+    [
+     335,
+     737.78,
+     40.84,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "•",
+   "lines": [
+    [
+     381.84,
+     737.78,
+     3.03,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "Sent",
+   "lines": [
+    [
+     390.88,
+     737.78,
+     21,
+     13
+    ]
+   ],
+   "color": "lab(65.0361 -1.42062 -56.9803)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "tag": "button",
+   "box": [
+    514.27,
+    724.03,
+    47.73,
+    24.5
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "text": "Open",
+   "lines": [
+    [
+     524.27,
+     729.03,
+     27.73,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "tag": "button",
+   "box": [
+    566,
+    724.28,
+    24,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "radius": "8px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-external-link\" aria-hidden=\"true\"><path d=\"M15 3h6v6\"></path><path d=\"M10 14 21 3\"></path><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"></path></svg>",
+   "box": [
+    572,
+    730.28,
+    12,
+    12
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "div",
+   "box": [
+    611,
+    705.28,
+    329,
+    62
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.04)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    624,
+    718.28,
+    36,
+    36
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.07)",
+   "radius": "12px",
+   "opacity": 1,
+   "depth": 13
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-music text-pink-400\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13\"></path><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><circle cx=\"18\" cy=\"16\" r=\"3\"></circle></svg>",
+   "box": [
+    634,
+    728.28,
+    16,
+    16
+   ],
+   "color": "lab(64.5597 64.3615 -12.7988)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "Voice memo.m4a",
+   "lines": [
+    [
+     672,
+     720.78,
+     96.75,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "16px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "text": "900 B",
+   "lines": [
+    [
+     672,
+     737.78,
+     26.83,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "•",
+   "lines": [
+    [
+     704.83,
+     737.78,
+     3.03,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  },
+  {
+   "text": "Received",
+   "lines": [
+    [
+     713.86,
+     737.78,
+     41.13,
+     13
+    ]
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 15
+  }
+ ]
+}

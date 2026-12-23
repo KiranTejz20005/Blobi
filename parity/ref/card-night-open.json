@@ -1,0 +1,362 @@
+{
+ "name": "card-night-open",
+ "width": 330,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "main",
+   "box": [
+    -12,
+    -13,
+    976,
+    160
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0.92) 0px 28px 64px -18px, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px, rgba(255, 255, 255, 0.14) 0px 1px 0px 0px inset",
+   "border": "1px 1px 1px 1px solid rgba(0, 0, 0, 0)",
+   "radius": "0px 0px 36px 36px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "div",
+   "box": [
+    -11,
+    3.8099999999999987,
+    974,
+    142.19
+   ],
+   "mask": "linear-gradient(to top, rgb(0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 45%, rgba(0, 0, 0, 0) 100%)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "video",
+   "box": [
+    -11,
+    3.8099999999999987,
+    974,
+    142.19
+   ],
+   "filter": "hue-rotate(145deg) saturate(0.7) brightness(0.95) contrast(1.1)",
+   "overflow": "clip",
+   "opacity": 0.32,
+   "depth": 7
+  },
+  {
+   "tag": "div",
+   "box": [
+    -12,
+    -6,
+    976,
+    154
+   ],
+   "filter": "blur(0px)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    330,
+    136
+   ],
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+   "radius": "22px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "label": "Fold the day",
+   "box": [
+    0,
+    0,
+    330,
+    136
+   ],
+   "image": "radial-gradient(70% 120% at 18% 50%, color(srgb 0.956863 0.713726 0.784314 / 0.26), rgba(0, 0, 0, 0) 70%), linear-gradient(rgb(28, 28, 30), rgb(28, 28, 30))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "div",
+   "box": [
+    19.970000000000027,
+    29.1,
+    86.06,
+    87.8
+   ],
+   "transform": "matrix(0.989382, -0.0358418, 0.0351324, 1.00936, 0, 4.99966)",
+   "opacity": 1,
+   "depth": 18
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"84\" height=\"84\" role=\"img\" aria-label=\"mochi companion\" class=\"pointer-events-auto cursor-pointer select-none\" style=\"overflow: visible;\"><ellipse cx=\"50\" cy=\"93\" rx=\"26\" ry=\"4\" fill=\"#000\" opacity=\"0.28\"></ellipse><g style=\"transform-box: fill-box; transform-origin: 50% 100%;\"><g><defs><linearGradient id=\"mochi-body\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFF6F8\"></stop><stop offset=\"1\" stop-color=\"#F6CBD8\"></stop></linearGradient></defs><g style=\"transform-box: fill-box; transform-origin: 50% 50%; transform: scaleX(0.980184) scaleY(1.03963);\"><path d=\"M14 62 C14 36 30 28 50 28 C70 28 86 36 86 62 C86 80 72 86 50 86 C28 86 14 80 14 62 Z\" fill=\"url(#mochi-body)\"></path><ellipse cx=\"38\" cy=\"40\" rx=\"9\" ry=\"4.5\" fill=\"#fff\" opacity=\"0.55\" transform=\"rotate(-18 38 40)\"></ellipse><path d=\"M50 29 C46 20 38 18 34 21 C38 26 44 28 50 29 Z\" fill=\"#8FD19E\"></path><path d=\"M50 29 C52 22 58 19 63 21 C60 26 55 28 50 29 Z\" fill=\"#6FBE86\"></path><g fill=\"#F59CB4\" opacity=\"0.55\"><ellipse cx=\"29\" cy=\"64\" rx=\"5\" ry=\"3.2\"></ellipse><ellipse cx=\"71\" cy=\"64\" rx=\"5\" ry=\"3.2\"></ellipse></g><g stroke=\"#2B2530\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M33.6 58 Q37 62.42 40.4 58\"></path><path d=\"M59.6 58 Q63 62.42 66.4 58\"></path></g><ellipse cx=\"50\" cy=\"68\" rx=\"1.8\" ry=\"1.4\" fill=\"#2B2530\" opacity=\"0.7\"></ellipse></g></g></g><g transform=\"translate(56 27) rotate(14)\"><g style=\"transform: none; opacity: 1; transform-origin: 50% 50%; transform-box: fill-box;\"><path d=\"M-13 0 Q-6 -24 12 -17 Q9 -8 14 0 Z\" fill=\"#6B7BFF\"></path><rect x=\"-14\" y=\"-2.5\" width=\"28\" height=\"6\" rx=\"3\" fill=\"#fff\"></rect><circle cx=\"12.5\" cy=\"-18\" r=\"4.2\" fill=\"#fff\"></circle></g></g></svg>",
+   "box": [
+    19.970000000000027,
+    29.1,
+    86.06,
+    87.8
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 19
+  },
+  {
+   "tag": "span",
+   "box": [
+    104.78999999999996,
+    23.32,
+    5.16,
+    9
+   ],
+   "transform": "matrix(1, 0, 0, 1, 7.78847, -10.6827)",
+   "opacity": 1,
+   "depth": 18
+  },
+  {
+   "text": "z",
+   "lines": [
+    [
+     104.78999999999996,
+     21.32,
+     5.16,
+     12
+    ]
+   ],
+   "color": "rgb(244, 182, 200)",
+   "font": "Geist",
+   "size": 9,
+   "weight": 700,
+   "leading": "9px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 18
+  },
+  {
+   "tag": "span",
+   "box": [
+    100.78999999999996,
+    29.259999999999998,
+    6.91,
+    12
+   ],
+   "transform": "matrix(1, 0, 0, 1, 3.78847, -4.73559)",
+   "opacity": 0.95,
+   "depth": 18
+  },
+  {
+   "text": "z",
+   "lines": [
+    [
+     100.78999999999996,
+     27.259999999999998,
+     6.91,
+     16
+    ]
+   ],
+   "color": "rgb(244, 182, 200)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 700,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.95,
+   "depth": 18
+  },
+  {
+   "text": "11",
+   "lines": [
+    [
+     123,
+     16.5,
+     32.44,
+     36
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 28,
+   "weight": 600,
+   "leading": "28px",
+   "tracking": "-1.26px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 21
+  },
+  {
+   "text": ":",
+   "lines": [
+    [
+     156.44000000000005,
+     16.5,
+     7.31,
+     36
+    ]
+   ],
+   "color": "rgb(244, 182, 200)",
+   "font": "Geist",
+   "size": 28,
+   "weight": 600,
+   "leading": "28px",
+   "tracking": "-1.26px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.84,
+   "depth": 21
+  },
+  {
+   "text": "30",
+   "lines": [
+    [
+     164.75,
+     16.5,
+     32.44,
+     36
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 28,
+   "weight": 600,
+   "leading": "28px",
+   "tracking": "-1.26px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 21
+  },
+  {
+   "text": "PM",
+   "lines": [
+    [
+     201.19000000000005,
+     33.5,
+     17.02,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "11px",
+   "tracking": "normal",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 21
+  },
+  {
+   "text": "Tuesday",
+   "lines": [
+    [
+     228.20000000000005,
+     20,
+     42.98,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 21
+  },
+  {
+   "text": "Nov 17",
+   "lines": [
+    [
+     228.20000000000005,
+     34,
+     35.98,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 21
+  },
+  {
+   "svg": "<svg width=\"200\" height=\"44\" viewBox=\"0 0 200 44\" class=\"mt-1.5 block w-full overflow-visible\"><defs><linearGradient id=\"daylight\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#F4B6C8\" stop-opacity=\"0.22\"></stop><stop offset=\"100%\" stop-color=\"#F4B6C8\" stop-opacity=\"0\"></stop></linearGradient></defs><path d=\"M 50 25 L 50.0 25.0 L 51.7 24.1 L 53.3 23.2 L 55.0 22.3 L 56.7 21.5 L 58.3 20.6 L 60.0 19.7 L 61.7 18.9 L 63.3 18.1 L 65.0 17.3 L 66.7 16.5 L 68.3 15.7 L 70.0 15.0 L 71.7 14.3 L 73.3 13.6 L 75.0 13.0 L 76.7 12.4 L 78.3 11.8 L 80.0 11.2 L 81.7 10.7 L 83.3 10.3 L 85.0 9.9 L 86.7 9.5 L 88.3 9.1 L 90.0 8.8 L 91.7 8.6 L 93.3 8.4 L 95.0 8.2 L 96.7 8.1 L 98.3 8.0 L 100.0 8.0 L 101.7 8.0 L 103.3 8.1 L 105.0 8.2 L 106.7 8.4 L 108.3 8.6 L 110.0 8.8 L 111.7 9.1 L 113.3 9.5 L 115.0 9.9 L 116.7 10.3 L 118.3 10.7 L 120.0 11.2 L 121.7 11.8 L 123.3 12.4 L 125.0 13.0 L 126.7 13.6 L 128.3 14.3 L 130.0 15.0 L 131.7 15.7 L 133.3 16.5 L 135.0 17.3 L 136.7 18.1 L 138.3 18.9 L 140.0 19.7 L 141.7 20.6 L 143.3 21.5 L 145.0 22.3 L 146.7 23.2 L 148.3 24.1 L 150.0 25.0 L 150 25 Z\" fill=\"url(#daylight)\"></path><line x1=\"0\" y1=\"25\" x2=\"200\" y2=\"25\" stroke=\"rgba(255,255,255,0.22)\" stroke-width=\"1\"></line><path d=\"M 0.0 42.0 L 1.7 42.0 L 3.3 41.9 L 5.0 41.8 L 6.7 41.6 L 8.3 41.4 L 10.0 41.2 L 11.7 40.9 L 13.3 40.5 L 15.0 40.1 L 16.7 39.7 L 18.3 39.3 L 20.0 38.8 L 21.7 38.2 L 23.3 37.6 L 25.0 37.0 L 26.7 36.4 L 28.3 35.7 L 30.0 35.0 L 31.7 34.3 L 33.3 33.5 L 35.0 32.7 L 36.7 31.9 L 38.3 31.1 L 40.0 30.3 L 41.7 29.4 L 43.3 28.5 L 45.0 27.7 L 46.7 26.8 L 48.3 25.9 L 50.0 25.0 L 51.7 24.1 L 53.3 23.2 L 55.0 22.3 L 56.7 21.5 L 58.3 20.6 L 60.0 19.7 L 61.7 18.9 L 63.3 18.1 L 65.0 17.3 L 66.7 16.5 L 68.3 15.7 L 70.0 15.0 L 71.7 14.3 L 73.3 13.6 L 75.0 13.0 L 76.7 12.4 L 78.3 11.8 L 80.0 11.2 L 81.7 10.7 L 83.3 10.3 L 85.0 9.9 L 86.7 9.5 L 88.3 9.1 L 90.0 8.8 L 91.7 8.6 L 93.3 8.4 L 95.0 8.2 L 96.7 8.1 L 98.3 8.0 L 100.0 8.0 L 101.7 8.0 L 103.3 8.1 L 105.0 8.2 L 106.7 8.4 L 108.3 8.6 L 110.0 8.8 L 111.7 9.1 L 113.3 9.5 L 115.0 9.9 L 116.7 10.3 L 118.3 10.7 L 120.0 11.2 L 121.7 11.8 L 123.3 12.4 L 125.0 13.0 L 126.7 13.6 L 128.3 14.3 L 130.0 15.0 L 131.7 15.7 L 133.3 16.5 L 135.0 17.3 L 136.7 18.1 L 138.3 18.9 L 140.0 19.7 L 141.7 20.6 L 143.3 21.5 L 145.0 22.3 L 146.7 23.2 L 148.3 24.1 L 150.0 25.0 L 151.7 25.9 L 153.3 26.8 L 155.0 27.7 L 156.7 28.5 L 158.3 29.4 L 160.0 30.3 L 161.7 31.1 L 163.3 31.9 L 165.0 32.7 L 166.7 33.5 L 168.3 34.3 L 170.0 35.0 L 171.7 35.7 L 173.3 36.4 L 175.0 37.0 L 176.7 37.6 L 178.3 38.2 L 180.0 38.8 L 181.7 39.3 L 183.3 39.7 L 185.0 40.1 L 186.7 40.5 L 188.3 40.9 L 190.0 41.2 L 191.7 41.4 L 193.3 41.6 L 195.0 41.8 L 196.7 41.9 L 198.3 42.0 L 200.0 42.0\" fill=\"none\" stroke=\"rgba(255,255,255,0.13)\" stroke-width=\"2\" stroke-linecap=\"round\"></path><path d=\"M 0.0 42.0 L 1.7 42.0 L 3.3 41.9 L 5.0 41.8 L 6.7 41.6 L 8.3 41.4 L 10.0 41.2 L 11.7 40.9 L 13.3 40.5 L 15.0 40.1 L 16.7 39.7 L 18.3 39.3 L 20.0 38.8 L 21.7 38.2 L 23.3 37.6 L 25.0 37.0 L 26.7 36.4 L 28.3 35.7 L 30.0 35.0 L 31.7 34.3 L 33.3 33.5 L 35.0 32.7 L 36.7 31.9 L 38.3 31.1 L 40.0 30.3 L 41.7 29.4 L 43.3 28.5 L 45.0 27.7 L 46.7 26.8 L 48.3 25.9 L 50.0 25.0 L 51.7 24.1 L 53.3 23.2 L 55.0 22.3 L 56.7 21.5 L 58.3 20.6 L 60.0 19.7 L 61.7 18.9 L 63.3 18.1 L 65.0 17.3 L 66.7 16.5 L 68.3 15.7 L 70.0 15.0 L 71.7 14.3 L 73.3 13.6 L 75.0 13.0 L 76.7 12.4 L 78.3 11.8 L 80.0 11.2 L 81.7 10.7 L 83.3 10.3 L 85.0 9.9 L 86.7 9.5 L 88.3 9.1 L 90.0 8.8 L 91.7 8.6 L 93.3 8.4 L 95.0 8.2 L 96.7 8.1 L 98.3 8.0 L 100.0 8.0 L 101.7 8.0 L 103.3 8.1 L 105.0 8.2 L 106.7 8.4 L 108.3 8.6 L 110.0 8.8 L 111.7 9.1 L 113.3 9.5 L 115.0 9.9 L 116.7 10.3 L 118.3 10.7 L 120.0 11.2 L 121.7 11.8 L 123.3 12.4 L 125.0 13.0 L 126.7 13.6 L 128.3 14.3 L 130.0 15.0 L 131.7 15.7 L 133.3 16.5 L 135.0 17.3 L 136.7 18.1 L 138.3 18.9 L 140.0 19.7 L 141.7 20.6 L 143.3 21.5 L 145.0 22.3 L 146.7 23.2 L 148.3 24.1 L 150.0 25.0 L 151.7 25.9 L 153.3 26.8 L 155.0 27.7 L 156.7 28.5 L 158.3 29.4 L 160.0 30.3 L 161.7 31.1 L 163.3 31.9 L 165.0 32.7 L 166.7 33.5 L 168.3 34.3 L 170.0 35.0 L 171.7 35.7 L 173.3 36.4 L 175.0 37.0 L 176.7 37.6 L 178.3 38.2 L 180.0 38.8 L 181.7 39.3 L 183.3 39.7 L 185.0 40.1 L 186.7 40.5 L 188.3 40.9 L 190.0 41.2 L 191.7 41.4 L 193.3 41.6 L 195.0 41.8 L 196.7 41.9 L 198.3 42.0 L 200.0 42.0\" fill=\"none\" stroke=\"#F4B6C8\" stroke-opacity=\"0.8\" stroke-width=\"2\" stroke-linecap=\"round\" pathLength=\"1\" stroke-dasharray=\"0.9791666666666666 1\"></path><g><circle cx=\"50\" cy=\"25\" r=\"1.6\" fill=\"rgba(255,255,255,0.45)\"></circle><text x=\"45\" y=\"21\" text-anchor=\"end\" font-size=\"8\" font-weight=\"500\" fill=\"rgba(255,255,255,0.4)\" style=\"font-variant-numeric: tabular-nums;\">6 AM</text></g><g><circle cx=\"150\" cy=\"25\" r=\"1.6\" fill=\"rgba(255,255,255,0.45)\"></circle><text x=\"155\" y=\"21\" text-anchor=\"start\" font-size=\"8\" font-weight=\"500\" fill=\"rgba(255,255,255,0.4)\" style=\"font-variant-numeric: tabular-nums;\">6 PM</text></g><g transform=\"translate(195.83333333333331 41.854562643354775)\"><g opacity=\"0.8\"><circle r=\"4.3\" fill=\"rgba(255,255,255,0.9)\"></circle><circle r=\"4.3\" cx=\"2\" cy=\"-1.5\" fill=\"#0d0f14\"></circle></g></g></svg>",
+   "box": [
+    123,
+    54.5,
+    192,
+    44
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 19
+  },
+  {
+   "text": "Sunrise in 6h 30m",
+   "lines": [
+    [
+     123,
+     102.5,
+     91.02,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 19
+  },
+  {
+   "tag": "span",
+   "box": [
+    152,
+    5,
+    26,
+    4
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.25)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 12
+  }
+ ]
+}

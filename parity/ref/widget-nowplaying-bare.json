@@ -1,0 +1,71 @@
+{
+ "name": "widget-nowplaying-bare",
+ "width": 282,
+ "height": 63,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    63
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "tag": "span",
+   "box": [
+    15,
+    10,
+    43,
+    43
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "9px",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-music\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13\"></path><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><circle cx=\"18\" cy=\"16\" r=\"3\"></circle></svg>",
+   "box": [
+    27.5,
+    22.5,
+    18,
+    18
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Nothing playing",
+   "lines": [
+    [
+     70,
+     22.75,
+     92.17,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 400,
+   "leading": "19.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  }
+ ]
+}

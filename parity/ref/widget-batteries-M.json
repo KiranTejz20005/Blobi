@@ -1,0 +1,496 @@
+{
+ "name": "widget-batteries-M",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Batteries",
+   "lines": [
+    [
+     15,
+     13,
+     56.33,
+     17
+    ]
+   ],
+   "color": "rgb(52, 199, 89)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 44 44\" width=\"44\" height=\"44\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.4\"></circle><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4.4\" stroke-linecap=\"round\" stroke-dasharray=\"124.40706908215581\" stroke-dashoffset=\"14.928848289858697\"></circle></svg>",
+   "box": [
+    35,
+    34.5,
+    44,
+    44
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-laptop text-white\" aria-hidden=\"true\"><path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"></path><path d=\"M20.054 15.987H3.946\"></path></svg>",
+   "box": [
+    49.5,
+    49,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    43.69,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "8",
+   "lines": [
+    [
+     43.69,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    51.72,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "8",
+   "lines": [
+    [
+     51.72,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    59.75,
+    84.5,
+    10.55,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     59.75,
+     82.5,
+     10.55,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "This PC",
+   "lines": [
+    [
+     37.53,
+     101.5,
+     38.94,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 44 44\" width=\"44\" height=\"44\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.4\"></circle><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4.4\" stroke-linecap=\"round\" stroke-dasharray=\"124.40706908215581\" stroke-dashoffset=\"37.32212072464675\"></circle></svg>",
+   "box": [
+    119,
+    34.5,
+    44,
+    44
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-bluetooth text-white\" aria-hidden=\"true\"><path d=\"m7 7 10 10-5 5V2l5 5L7 17\"></path></svg>",
+   "box": [
+    133.5,
+    49,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    127.69,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "7",
+   "lines": [
+    [
+     127.69,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    135.72,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "0",
+   "lines": [
+    [
+     135.72,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    143.75,
+    84.5,
+    10.55,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     143.75,
+     82.5,
+     10.55,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "WH-1000XM4",
+   "lines": [
+    [
+     112,
+     101.5,
+     73.61,
+     14
+    ],
+    [
+     112,
+     101.5,
+     50.11,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 44 44\" width=\"44\" height=\"44\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.4\"></circle><circle cx=\"22\" cy=\"22\" r=\"19.8\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4.4\" stroke-linecap=\"round\" stroke-dasharray=\"124.40706908215581\" stroke-dashoffset=\"68.42388799518571\"></circle></svg>",
+   "box": [
+    203,
+    34.5,
+    44,
+    44
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-bluetooth text-white\" aria-hidden=\"true\"><path d=\"m7 7 10 10-5 5V2l5 5L7 17\"></path></svg>",
+   "box": [
+    217.5,
+    49,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    211.69,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "4",
+   "lines": [
+    [
+     211.69,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    219.72,
+    84.5,
+    8.03,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "5",
+   "lines": [
+    [
+     219.72,
+     82.5,
+     8.03,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    227.75,
+    84.5,
+    10.55,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     227.75,
+     82.5,
+     10.55,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "MX Master",
+   "lines": [
+    [
+     196.98,
+     101.5,
+     56.03,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

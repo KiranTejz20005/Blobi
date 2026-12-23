@@ -1,0 +1,109 @@
+{
+ "name": "widget-habits-L",
+ "width": 282,
+ "height": 282,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    282
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Habits",
+   "lines": [
+    [
+     15,
+     13,
+     39.77,
+     17
+    ]
+   ],
+   "color": "rgb(52, 199, 89)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Add something you want to do every day.",
+   "lines": [
+    [
+     15,
+     128.25,
+     224.7,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.65)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "16.5px",
+   "tracking": "normal",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "input",
+   "label": "New habit",
+   "box": [
+    15,
+    243,
+    222,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "8px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "Add habit",
+   "box": [
+    243,
+    243,
+    24,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.14)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.35,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>",
+   "box": [
+    248.5,
+    248.5,
+    13,
+    13
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 0.35,
+   "depth": 6
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+[package]
+name = "ui-slint"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+common = { path = "../common" }
+slint = { version = "1.19", default-features = false, features = [
+    "compat-1-2", "std", "backend-winit", "renderer-software", "renderer-femtovg",
+    "software-renderer-systemfonts", "software-renderer-path", "unstable-winit-030",
+] }

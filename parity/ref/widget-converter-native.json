@@ -1,0 +1,157 @@
+{
+ "name": "widget-converter-native",
+ "width": 282,
+ "height": 63,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    63
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "tag": "input",
+   "label": "Amount in km",
+   "box": [
+    17,
+    10.5,
+    166,
+    16
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "0.621371",
+   "lines": [
+    [
+     17,
+     27.5,
+     97.53,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "22px",
+   "tracking": "-0.44px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "button",
+   "label": "Change the pair",
+   "box": [
+    195,
+    13,
+    44,
+    17
+   ],
+   "background": "rgb(58, 58, 60)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "km",
+   "lines": [
+    [
+     208.95,
+     14,
+     16.08,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "Change the pair",
+   "box": [
+    195,
+    33,
+    44,
+    17
+   ],
+   "background": "rgb(58, 58, 60)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "mi",
+   "lines": [
+    [
+     210.73,
+     34,
+     12.52,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "Swap",
+   "box": [
+    245,
+    18.5,
+    26,
+    26
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-up-down\" aria-hidden=\"true\"><path d=\"m21 16-4 4-4-4\"></path><path d=\"M17 20V4\"></path><path d=\"m3 8 4-4 4 4\"></path><path d=\"M7 4v16\"></path></svg>",
+   "box": [
+    252,
+    25.5,
+    12,
+    12
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

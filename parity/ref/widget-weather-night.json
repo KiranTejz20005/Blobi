@@ -1,0 +1,570 @@
+{
+ "name": "widget-weather-night",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(28, 34, 44), rgb(54, 63, 77)), linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Reykjavik",
+   "lines": [
+    [
+     15,
+     13,
+     60.19,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": " · ",
+   "lines": [
+    [
+     75.19,
+     13,
+     8.83,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 400,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "3 h ago",
+   "lines": [
+    [
+     84.02,
+     13,
+     43.31,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 400,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "30°",
+   "lines": [
+    [
+     15,
+     27,
+     45.25,
+     39
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 30,
+   "weight": 400,
+   "leading": "30px",
+   "tracking": "-0.96px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-snow\" aria-hidden=\"true\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"></path><path d=\"M8 15h.01\"></path><path d=\"M8 19h.01\"></path><path d=\"M12 17h.01\"></path><path d=\"M12 21h.01\"></path><path d=\"M16 15h.01\"></path><path d=\"M16 19h.01\"></path></svg>",
+   "box": [
+    251,
+    15,
+    16,
+    16
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Snow",
+   "lines": [
+    [
+     237.2,
+     33,
+     29.8,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "H:",
+   "lines": [
+    [
+     205.94,
+     48.5,
+     11.52,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "84°",
+   "lines": [
+    [
+     217.45,
+     48.5,
+     18.53,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": " L:",
+   "lines": [
+    [
+     235.98,
+     48.5,
+     12.48,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "63°",
+   "lines": [
+    [
+     248.47,
+     48.5,
+     18.53,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Now",
+   "lines": [
+    [
+     22.45,
+     71,
+     23.09,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-snow\" aria-hidden=\"true\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"></path><path d=\"M8 15h.01\"></path><path d=\"M8 19h.01\"></path><path d=\"M12 17h.01\"></path><path d=\"M12 21h.01\"></path><path d=\"M16 15h.01\"></path><path d=\"M16 19h.01\"></path></svg>",
+   "box": [
+    26.5,
+    89,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "30°",
+   "lines": [
+    [
+     24.31,
+     107,
+     19.36,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "12 AM",
+   "lines": [
+    [
+     60.39,
+     71,
+     32.8,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-moon\" aria-hidden=\"true\"><path d=\"M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z\"></path><path d=\"M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36\"></path></svg>",
+   "box": [
+    69.3,
+    89,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "32°",
+   "lines": [
+    [
+     67.11,
+     107,
+     19.36,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "1 AM",
+   "lines": [
+    [
+     106.52,
+     71,
+     26.16,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-fog\" aria-hidden=\"true\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"></path><path d=\"M16 17H7\"></path><path d=\"M17 21H9\"></path></svg>",
+   "box": [
+    112.09,
+    89,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "25°",
+   "lines": [
+    [
+     109.91,
+     107,
+     19.36,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "2 AM",
+   "lines": [
+    [
+     149.33,
+     71,
+     26.16,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-lightning\" aria-hidden=\"true\"><path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"></path><path d=\"m13 12-3 5h4l-3 5\"></path></svg>",
+   "box": [
+    154.91,
+    89,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "34°",
+   "lines": [
+    [
+     152.72,
+     107,
+     19.36,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "3 AM",
+   "lines": [
+    [
+     192.13,
+     71,
+     26.16,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-moon\" aria-hidden=\"true\"><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"></path></svg>",
+   "box": [
+    197.7,
+    89,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "36°",
+   "lines": [
+    [
+     195.52,
+     107,
+     19.36,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "4 AM",
+   "lines": [
+    [
+     234.92,
+     71,
+     26.16,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-cloud-rain\" aria-hidden=\"true\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"></path><path d=\"M16 14v6\"></path><path d=\"M8 14v6\"></path><path d=\"M12 16v6\"></path></svg>",
+   "box": [
+    240.5,
+    89,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "28°",
+   "lines": [
+    [
+     238.31,
+     107,
+     19.36,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

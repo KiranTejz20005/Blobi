@@ -1,0 +1,204 @@
+{
+ "name": "widget-system-noneM",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "CPU",
+   "lines": [
+    [
+     15,
+     22,
+     26.81,
+     17
+    ]
+   ],
+   "color": "rgb(52, 199, 89)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    127.67,
+    15,
+    19.33,
+    24.19
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "—",
+   "lines": [
+    [
+     127.67,
+     13,
+     19.33,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "24.2px",
+   "tracking": "-0.704px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 140 60\" width=\"100%\" height=\"60\" class=\"my-auto\" aria-hidden=\"true\" preserveAspectRatio=\"none\"></svg>",
+   "box": [
+    15,
+    50.09,
+    132,
+    60
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 46 46\" width=\"46\" height=\"46\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"23\" cy=\"23\" r=\"20.7\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.6000000000000005\"></circle><circle cx=\"23\" cy=\"23\" r=\"20.7\" fill=\"none\" stroke=\"var(--color-ios-blue)\" stroke-width=\"4.6000000000000005\" stroke-linecap=\"round\" stroke-dasharray=\"130.06193585861743\" stroke-dashoffset=\"130.06193585861743\"></circle></svg>",
+   "box": [
+    163,
+    36.5,
+    46,
+    46
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "—",
+   "lines": [
+    [
+     181.03,
+     52,
+     9.92,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Memory",
+   "lines": [
+    [
+     164.86,
+     86.5,
+     42.28,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 46 46\" width=\"46\" height=\"46\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"23\" cy=\"23\" r=\"20.7\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4.6000000000000005\"></circle><circle cx=\"23\" cy=\"23\" r=\"20.7\" fill=\"none\" stroke=\"var(--color-ios-purple)\" stroke-width=\"4.6000000000000005\" stroke-linecap=\"round\" stroke-dasharray=\"130.06193585861743\" stroke-dashoffset=\"130.06193585861743\"></circle></svg>",
+   "box": [
+    221,
+    36.5,
+    46,
+    46
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "—",
+   "lines": [
+    [
+     239.03,
+     52,
+     9.92,
+     14
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 600,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "GPU",
+   "lines": [
+    [
+     232.58,
+     86.5,
+     22.84,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

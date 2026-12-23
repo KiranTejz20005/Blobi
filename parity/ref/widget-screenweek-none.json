@@ -1,0 +1,112 @@
+{
+ "name": "widget-screenweek-none",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Screen time",
+   "lines": [
+    [
+     15,
+     15,
+     74.22,
+     17
+    ]
+   ],
+   "color": "rgb(191, 90, 242)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "0m",
+   "lines": [
+    [
+     244.44,
+     13,
+     22.56,
+     19
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 15,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Tracking is off.",
+   "lines": [
+    [
+     102.48,
+     59,
+     77.03,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "Turn it on in Settings → General.",
+   "lines": [
+    [
+     56.08,
+     75.5,
+     169.83,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  }
+ ]
+}

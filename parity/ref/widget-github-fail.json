@@ -1,0 +1,128 @@
+{
+ "name": "widget-github-fail",
+ "width": 428,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    428,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "tag": "span",
+   "box": [
+    15,
+    15,
+    20,
+    20
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "6px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg class=\"h-3 w-3 fill-current text-white\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z\"></path></svg>",
+   "box": [
+    19,
+    19,
+    12,
+    12
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "GitHub",
+   "lines": [
+    [
+     41,
+     16.5,
+     42.23,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.95)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Can't read GitHub. Check your token in Settings, or your connection.",
+   "lines": [
+    [
+     15,
+     70.5,
+     370.78,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.75)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "16.5px",
+   "tracking": "normal",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "tag": "button",
+   "box": [
+    15,
+    95,
+    103.86,
+    26
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "Open Settings",
+   "lines": [
+    [
+     27,
+     99.2,
+     79.86,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "15.6px",
+   "tracking": "normal",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+{
+ "name": "widget-air-night",
+ "width": 136,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    136,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Air · ",
+   "lines": [
+    [
+     15,
+     13,
+     26.39,
+     17
+    ]
+   ],
+   "color": "rgb(255, 69, 58)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "Reykjavik",
+   "lines": [
+    [
+     41.39,
+     13,
+     60.34,
+     17
+    ]
+   ],
+   "color": "rgb(255, 69, 58)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 50 50\" width=\"50\" height=\"50\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"25\" cy=\"25\" r=\"22.5\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"5\"></circle><circle cx=\"25\" cy=\"25\" r=\"22.5\" fill=\"none\" stroke=\"var(--color-ios-red)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-dasharray=\"141.3716694115407\" stroke-dashoffset=\"64.08849013323179\"></circle></svg>",
+   "box": [
+    15,
+    44,
+    50,
+    50
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    26.09,
+    61.5,
+    9.27,
+    15
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "1",
+   "lines": [
+    [
+     26.09,
+     59.5,
+     9.27,
+     19
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 15,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    35.36,
+    61.5,
+    9.27,
+    15
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "6",
+   "lines": [
+    [
+     35.36,
+     59.5,
+     9.27,
+     19
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 15,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    44.63,
+    61.5,
+    9.27,
+    15
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "4",
+   "lines": [
+    [
+     44.63,
+     59.5,
+     9.27,
+     19
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 15,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Unhealthy",
+   "lines": [
+    [
+     77,
+     60.5,
+     58.23,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "normal",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "US AQI",
+   "lines": [
+    [
+     15,
+     108,
+     36.36,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  }
+ ]
+}

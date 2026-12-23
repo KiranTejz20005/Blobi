@@ -1,0 +1,10 @@
+[package]
+name = "ui-tinyskia"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+common = { path = "../common" }
+cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash"] }
+tiny-skia = "0.12"

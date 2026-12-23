@@ -1,0 +1,138 @@
+{
+ "name": "widget-batteries-night",
+ "width": 136,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    136,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 40 40\" width=\"40\" height=\"40\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"20\" cy=\"20\" r=\"18\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4\"></circle><circle cx=\"20\" cy=\"20\" r=\"18\" fill=\"none\" stroke=\"var(--color-ios-red)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-dasharray=\"113.09733552923255\" stroke-dashoffset=\"102.91857533160163\"></circle></svg>",
+   "box": [
+    15,
+    48,
+    40,
+    40
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-laptop text-white\" aria-hidden=\"true\"><path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"></path><path d=\"M20.054 15.987H3.946\"></path></svg>",
+   "box": [
+    27.5,
+    60.5,
+    15,
+    15
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    65,
+    51.5,
+    10.52,
+    17
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "9",
+   "lines": [
+    [
+     65,
+     48.5,
+     10.52,
+     22
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 17,
+   "weight": 600,
+   "leading": "17px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    75.52,
+    51.5,
+    13.81,
+    17
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     75.52,
+     48.5,
+     13.81,
+     22
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 17,
+   "weight": 600,
+   "leading": "17px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "This PC",
+   "lines": [
+    [
+     65,
+     74.5,
+     37.22,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 400,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "name": "widget-calendar-icsS",
+ "width": 136,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    136,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Tuesday",
+   "lines": [
+    [
+     15,
+     13,
+     51.05,
+     17
+    ]
+   ],
+   "color": "rgb(255, 69, 58)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "17",
+   "lines": [
+    [
+     15,
+     25,
+     53.38,
+     60
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 46,
+   "weight": 500,
+   "leading": "46px",
+   "tracking": "-1.472px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "Stand-up",
+   "lines": [
+    [
+     23,
+     91.88,
+     49.75,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "14.375px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "in 21 min",
+   "lines": [
+    [
+     23,
+     106.25,
+     45.7,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 400,
+   "leading": "13.75px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  }
+ ]
+}

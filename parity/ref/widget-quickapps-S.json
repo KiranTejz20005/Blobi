@@ -1,0 +1,192 @@
+{
+ "name": "widget-quickapps-S",
+ "width": 136,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    136,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Quick apps",
+   "lines": [
+    [
+     9,
+     7,
+     69.3,
+     17
+    ]
+   ],
+   "color": "rgb(94, 92, 230)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "tag": "img",
+   "box": [
+    21.5,
+    19.25,
+    32,
+    32
+   ],
+   "radius": "8px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Chrome",
+   "lines": [
+    [
+     20.38,
+     52.25,
+     34.23,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 9.5,
+   "weight": 500,
+   "leading": "11.875px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "img",
+   "box": [
+    82.5,
+    19.25,
+    32,
+    32
+   ],
+   "radius": "8px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Visual Studio Code",
+   "lines": [
+    [
+     74,
+     52.25,
+     82.23,
+     13
+    ],
+    [
+     74,
+     52.25,
+     38.45,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 9.5,
+   "weight": 500,
+   "leading": "11.875px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "img",
+   "box": [
+    21.5,
+    77.13,
+    32,
+    32
+   ],
+   "radius": "8px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Spotify",
+   "lines": [
+    [
+     21.94,
+     110.13,
+     31.13,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 9.5,
+   "weight": 500,
+   "leading": "11.875px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "img",
+   "box": [
+    82.5,
+    77.13,
+    32,
+    32
+   ],
+   "radius": "8px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Slack",
+   "lines": [
+    [
+     86.14,
+     110.13,
+     24.72,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 9.5,
+   "weight": 500,
+   "leading": "11.875px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

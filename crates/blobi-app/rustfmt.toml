@@ -1,0 +1,3 @@
+# These crates read like the markup they draw: one element to a line, however long.
+max_width = 220
+use_small_heuristics = "Max"

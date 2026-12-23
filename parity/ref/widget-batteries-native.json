@@ -1,0 +1,228 @@
+{
+ "name": "widget-batteries-native",
+ "width": 136,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    136,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 36 36\" width=\"36\" height=\"36\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"16\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4\"></circle><circle cx=\"18\" cy=\"18\" r=\"16\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-dasharray=\"100.53096491487338\" stroke-dashoffset=\"12.063715789784805\"></circle></svg>",
+   "box": [
+    23.5,
+    16.5,
+    36,
+    36
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-laptop text-white\" aria-hidden=\"true\"><path d=\"M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z\"></path><path d=\"M20.054 15.987H3.946\"></path></svg>",
+   "box": [
+    35,
+    28,
+    13,
+    13
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "88",
+   "lines": [
+    [
+     30.44,
+     53.5,
+     13.28,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     43.72,
+     53.5,
+     8.83,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 36 36\" width=\"36\" height=\"36\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"16\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4\"></circle><circle cx=\"18\" cy=\"18\" r=\"16\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-dasharray=\"100.53096491487338\" stroke-dashoffset=\"30.159289474462017\"></circle></svg>",
+   "box": [
+    76.5,
+    16.5,
+    36,
+    36
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-bluetooth text-white\" aria-hidden=\"true\"><path d=\"m7 7 10 10-5 5V2l5 5L7 17\"></path></svg>",
+   "box": [
+    88,
+    28,
+    13,
+    13
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "70",
+   "lines": [
+    [
+     83.44,
+     53.5,
+     13.28,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     96.72,
+     53.5,
+     8.83,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 36 36\" width=\"36\" height=\"36\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"16\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"4\"></circle><circle cx=\"18\" cy=\"18\" r=\"16\" fill=\"none\" stroke=\"var(--color-ios-green)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-dasharray=\"100.53096491487338\" stroke-dashoffset=\"55.292030703180366\"></circle></svg>",
+   "box": [
+    23.5,
+    69.5,
+    36,
+    36
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-bluetooth text-white\" aria-hidden=\"true\"><path d=\"m7 7 10 10-5 5V2l5 5L7 17\"></path></svg>",
+   "box": [
+    35,
+    81,
+    13,
+    13
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "45",
+   "lines": [
+    [
+     30.44,
+     106.5,
+     13.28,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     43.72,
+     106.5,
+     8.83,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  }
+ ]
+}

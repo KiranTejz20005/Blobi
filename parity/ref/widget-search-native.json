@@ -1,0 +1,75 @@
+{
+ "name": "widget-search-native",
+ "width": 282,
+ "height": 63,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    63
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-search shrink-0 text-white/60\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle></svg>",
+   "box": [
+    17,
+    23.5,
+    16,
+    16
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "tag": "input",
+   "label": "Search the web",
+   "box": [
+    43,
+    21,
+    190,
+    21
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "tag": "button",
+   "label": "Search",
+   "box": [
+    243,
+    17.5,
+    28,
+    28
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 3
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg>",
+   "box": [
+    250,
+    24.5,
+    14,
+    14
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 0.4,
+   "depth": 4
+  }
+ ]
+}

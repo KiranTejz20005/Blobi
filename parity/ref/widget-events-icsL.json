@@ -1,0 +1,283 @@
+{
+ "name": "widget-events-icsL",
+ "width": 282,
+ "height": 282,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    282
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Events",
+   "lines": [
+    [
+     15,
+     13,
+     41.89,
+     17
+    ]
+   ],
+   "color": "rgb(255, 69, 58)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 3
+  },
+  {
+   "text": "Today",
+   "lines": [
+    [
+     15,
+     37,
+     35.77,
+     13
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "0.7px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "uppercase",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    15,
+    56,
+    3,
+    28.75
+   ],
+   "background": "rgb(10, 132, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Design review",
+   "lines": [
+    [
+     26,
+     55,
+     77.61,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "text": "11:00 AM – 12:00 PM",
+   "lines": [
+    [
+     26,
+     70,
+     112.47,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "text": " · Room 2",
+   "lines": [
+    [
+     138.47,
+     70,
+     47.28,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    15,
+    90.75,
+    3,
+    28.75
+   ],
+   "background": "rgb(10, 132, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Lunch with Sam",
+   "lines": [
+    [
+     26,
+     89.75,
+     88.38,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "text": "1:00 PM – 2:00 PM",
+   "lines": [
+    [
+     26,
+     104.75,
+     98.59,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "text": "Tomorrow",
+   "lines": [
+    [
+     15,
+     128.5,
+     66.09,
+     13
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "0.7px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "uppercase",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    15,
+    147.5,
+    3,
+    28.75
+   ],
+   "background": "rgb(10, 132, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Release day",
+   "lines": [
+    [
+     26,
+     146.5,
+     66.98,
+     16
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "text": "All day",
+   "lines": [
+    [
+     26,
+     161.5,
+     34.83,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 7
+  }
+ ]
+}

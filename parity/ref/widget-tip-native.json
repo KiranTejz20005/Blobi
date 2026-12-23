@@ -1,0 +1,528 @@
+{
+ "name": "widget-tip-native",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "text": "Tip calculator",
+   "lines": [
+    [
+     11,
+     11,
+     83.48,
+     17
+    ]
+   ],
+   "color": "rgb(52, 199, 89)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-percent text-[var(--color-ios-green)]\" aria-hidden=\"true\"><line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\"></line><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"></circle><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"></circle></svg>",
+   "box": [
+    258,
+    11,
+    13,
+    13
+   ],
+   "color": "rgb(52, 199, 89)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Bill",
+   "lines": [
+    [
+     11,
+     36.75,
+     15.64,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "input",
+   "label": "Bill amount",
+   "box": [
+    34.64,
+    32,
+    236.36,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.08)",
+   "radius": "9px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "button",
+   "box": [
+    11,
+    62,
+    62,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "15",
+   "lines": [
+    [
+     30.25,
+     66.38,
+     14.17,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     44.42,
+     66.38,
+     9.31,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "button",
+   "box": [
+    77,
+    62,
+    62,
+    24
+   ],
+   "background": "rgb(52, 199, 89)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "18",
+   "lines": [
+    [
+     96.25,
+     66.38,
+     14.17,
+     15
+    ]
+   ],
+   "color": "rgb(0, 0, 0)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     110.42,
+     66.38,
+     9.31,
+     15
+    ]
+   ],
+   "color": "rgb(0, 0, 0)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "button",
+   "box": [
+    143,
+    62,
+    62,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "20",
+   "lines": [
+    [
+     162.25,
+     66.38,
+     14.17,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     176.42,
+     66.38,
+     9.31,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "tag": "button",
+   "box": [
+    209,
+    62,
+    62,
+    24
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "25",
+   "lines": [
+    [
+     228.25,
+     66.38,
+     14.17,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     242.42,
+     66.38,
+     9.31,
+     15
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 600,
+   "leading": "17.25px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Tip ",
+   "lines": [
+    [
+     11,
+     92,
+     16.61,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 10.5,
+   "weight": 400,
+   "leading": "15.75px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "$8.73",
+   "lines": [
+    [
+     27.61,
+     92,
+     27.14,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 10.5,
+   "weight": 400,
+   "leading": "15.75px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "$57.23",
+   "lines": [
+    [
+     11,
+     109.75,
+     58.64,
+     23
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 18,
+   "weight": 600,
+   "leading": "27px",
+   "tracking": "-0.36px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "Fewer people",
+   "box": [
+    101.28,
+    106.75,
+    28,
+    28
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "−",
+   "lines": [
+    [
+     111.16,
+     109.75,
+     8.23,
+     21
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 16,
+   "weight": 400,
+   "leading": "24px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "2",
+   "lines": [
+    [
+     141.42,
+     111.38,
+     7.72,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 600,
+   "leading": "18.75px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "button",
+   "label": "More people",
+   "box": [
+    161.28,
+    106.75,
+    28,
+    28
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.12)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "+",
+   "lines": [
+    [
+     170.86,
+     109.75,
+     8.84,
+     21
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 16,
+   "weight": 400,
+   "leading": "24px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Each",
+   "lines": [
+    [
+     247.67,
+     96.5,
+     23.33,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "font": "Geist",
+   "size": 10.5,
+   "weight": 400,
+   "leading": "15.75px",
+   "tracking": "-0.096px",
+   "align": "right",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "$28.62",
+   "lines": [
+    [
+     220.91,
+     113.25,
+     50.09,
+     19
+    ]
+   ],
+   "color": "rgb(52, 199, 89)",
+   "font": "Geist",
+   "size": 15,
+   "weight": 600,
+   "leading": "22.5px",
+   "tracking": "-0.096px",
+   "align": "right",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

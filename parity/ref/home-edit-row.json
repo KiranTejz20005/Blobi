@@ -1,0 +1,1215 @@
+{
+ "name": "home-edit-row",
+ "width": 800,
+ "height": 230,
+ "scale": 1,
+ "items": [
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-left\"><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    59,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-right\"><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    730,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "main",
+   "box": [
+    69,
+    0,
+    662,
+    224
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0.92) 0px 28px 64px -18px, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px, rgba(255, 255, 255, 0.14) 0px 1px 0px 0px inset",
+   "border": "1px 1px 1px 1px solid rgba(0, 0, 0, 0)",
+   "radius": "0px 0px 36px 36px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "div",
+   "box": [
+    69,
+    7,
+    662,
+    218
+   ],
+   "filter": "blur(0px)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "div",
+   "box": [
+    80.42999999999995,
+    12.17,
+    201.13,
+    137.67
+   ],
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+   "transform": "matrix(0.999965, 0.00836955, -0.00836955, 0.999965, 0, 0)",
+   "radius": "22px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    80.42999999999995,
+    12.17,
+    201.13,
+    137.67
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Tasks",
+   "lines": [
+    [
+     96.28999999999996,
+     30.29,
+     32.6,
+     16.27
+    ]
+   ],
+   "color": "rgb(244, 182, 200)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "text": "2",
+   "lines": [
+    [
+     134.75,
+     30.61,
+     7.54,
+     16.06
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.65)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>",
+   "box": [
+    252.78999999999996,
+    33.1,
+    13.11,
+    13.11
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "tag": "span",
+   "box": [
+    96.03999999999996,
+    60.29,
+    15.13,
+    15.13
+   ],
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.3)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "text": "Review the launch checklist",
+   "lines": [
+    [
+     119.01999999999998,
+     61.48,
+     103.23,
+     17.86
+    ],
+    [
+     118.88,
+     78.67,
+     50.48,
+     17.42
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 400,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "tag": "span",
+   "box": [
+    95.69000000000005,
+    102.66,
+    15.13,
+    15.13
+   ],
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.3)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "text": "Reply to Maya about the icon set",
+   "lines": [
+    [
+     118.65999999999997,
+     103.86,
+     137.14,
+     18.15
+    ],
+    [
+     118.51999999999998,
+     121.04,
+     44.34,
+     17.37
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12.5,
+   "weight": 400,
+   "leading": "17.1875px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 16
+  },
+  {
+   "tag": "span",
+   "box": [
+    168.49,
+    17.89,
+    26.03,
+    4.22
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.25)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "div",
+   "box": [
+    290.51,
+    12.51,
+    136.98,
+    136.98
+   ],
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+   "transform": "matrix(0.999974, -0.00724375, 0.00724375, 0.999974, 0, 0)",
+   "radius": "22px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    290.51,
+    12.51,
+    136.98,
+    136.98
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"116\" height=\"116\" aria-hidden=\"true\" class=\"shrink-0\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#ffffff\"></circle><text x=\"68.5\" y=\"17.957060059975767\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">1</text><text x=\"82.04293994002423\" y=\"31.499999999999996\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">2</text><text x=\"87\" y=\"50\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">3</text><text x=\"82.04293994002424\" y=\"68.5\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">4</text><text x=\"68.5\" y=\"82.04293994002424\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">5</text><text x=\"50.00000000000001\" y=\"87\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">6</text><text x=\"31.50000000000001\" y=\"82.04293994002424\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">7</text><text x=\"17.95706005997578\" y=\"68.50000000000001\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">8</text><text x=\"13\" y=\"50.00000000000001\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">9</text><text x=\"17.957060059975774\" y=\"31.499999999999996\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">10</text><text x=\"31.499999999999982\" y=\"17.95706005997578\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">11</text><text x=\"49.99999999999999\" y=\"13\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">12</text><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"28\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-linecap=\"round\" transform=\"rotate(304.5 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"16\" stroke=\"#000000\" stroke-width=\"2.5\" stroke-linecap=\"round\" transform=\"rotate(54 50 50)\"></line><line x1=\"50\" y1=\"58\" x2=\"50\" y2=\"12\" stroke=\"var(--color-ios-orange)\" stroke-width=\"1.2\" stroke-linecap=\"round\" transform=\"rotate(186 50 50)\"></line><circle cx=\"50\" cy=\"50\" r=\"2.4\" fill=\"var(--color-ios-orange)\"></circle></svg>",
+   "box": [
+    301.59000000000003,
+    23.57,
+    116.84,
+    116.84
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "span",
+   "box": [
+    345.53999999999996,
+    17.91,
+    26.03,
+    4.19
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.25)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "button",
+   "label": "Remove Clock from Home",
+   "box": [
+    284.47,
+    7.39,
+    20.14,
+    20.14
+   ],
+   "background": "rgb(58, 58, 60)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.5) 0px 1px 4px 0px",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-minus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path></svg>",
+   "box": [
+    288.49,
+    11.42,
+    12.09,
+    12.09
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "div",
+   "box": [
+    436.9,
+    12.79,
+    282.2,
+    136.42
+   ],
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+   "transform": "matrix(0.999999, 0.00148283, -0.00148283, 0.999999, 0, 0)",
+   "radius": "22px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    436.95000000000005,
+    49.29,
+    282.09,
+    63.42
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 14
+  },
+  {
+   "tag": "span",
+   "box": [
+    452.65,
+    60.31,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    468.9000000000001,
+    60.34,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    485.1500000000001,
+    60.36,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    501.4000000000001,
+    60.39,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    517.6500000000001,
+    60.41,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    533.9000000000001,
+    60.43,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    550.1500000000001,
+    60.46,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    566.4000000000001,
+    60.48,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    582.6500000000001,
+    60.51,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    598.9000000000001,
+    60.53,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    615.1500000000001,
+    60.56,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    631.4000000000001,
+    60.58,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    647.6500000000001,
+    60.6,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    663.8900000000001,
+    60.63,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    680.1400000000001,
+    60.65,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    696.3900000000001,
+    60.68,
+    7.01,
+    7.01
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    452.63,
+    72.31,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    468.8800000000001,
+    72.34,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    485.1300000000001,
+    72.36,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    501.3800000000001,
+    72.39,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    517.6300000000001,
+    72.41,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    533.8800000000001,
+    72.43,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    550.1300000000001,
+    72.46,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    566.3800000000001,
+    72.48,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    582.6300000000001,
+    72.51,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    598.8800000000001,
+    72.53,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    615.1300000000001,
+    72.56,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    631.3800000000001,
+    72.58,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    647.6300000000001,
+    72.6,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    663.8800000000001,
+    72.63,
+    7.01,
+    7.01
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.18)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "text": "November 2026",
+   "lines": [
+    [
+     447.97,
+     88.31,
+     79.94,
+     14.12
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 400,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "text": "55",
+   "lines": [
+    [
+     683.44,
+     87.66,
+     14.82,
+     16.02
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "text": "%",
+   "lines": [
+    [
+     698.23,
+     87.68,
+     9.76,
+     16.01
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "-0.096px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 17
+  },
+  {
+   "tag": "span",
+   "box": [
+    565.0899999999999,
+    17.98,
+    26.01,
+    4.04
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.25)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "button",
+   "label": "Remove Progress from Home",
+   "box": [
+    431.08000000000004,
+    6.78,
+    20.03,
+    20.03
+   ],
+   "background": "rgb(58, 58, 60)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.5) 0px 1px 4px 0px",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-minus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path></svg>",
+   "box": [
+    435.09000000000003,
+    10.79,
+    12.02,
+    12.02
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "tag": "div",
+   "box": [
+    81,
+    171,
+    74.02,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Calendar",
+   "lines": [
+    [
+     93,
+     178,
+     50.02,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    163.01999999999998,
+    171,
+    66.31,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Agenda",
+   "lines": [
+    [
+     175.01999999999998,
+     178,
+     42.31,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    237.33000000000004,
+    171,
+    89.53,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "World clock",
+   "lines": [
+    [
+     249.33000000000004,
+     178,
+     65.53,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    334.86,
+    171,
+    70.77,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Weather",
+   "lines": [
+    [
+     346.86,
+     178,
+     46.77,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    413.63,
+    171,
+    52.34,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Wind",
+   "lines": [
+    [
+     425.63,
+     178,
+     28.34,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    473.97,
+    171,
+    74.11,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Batteries",
+   "lines": [
+    [
+     485.97,
+     178,
+     50.11,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    556.0799999999999,
+    171,
+    48.45,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "CPU",
+   "lines": [
+    [
+     568.0799999999999,
+     178,
+     24.45,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    612.53,
+    171,
+    67.63,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Storage",
+   "lines": [
+    [
+     624.53,
+     178,
+     43.63,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    688.1600000000001,
+    171,
+    57.03,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Notes",
+   "lines": [
+    [
+     700.1600000000001,
+     178,
+     33.03,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    753.19,
+    171,
+    128.3,
+    30
+   ],
+   "background": "rgb(44, 44, 46)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "text": "Reminders & todos",
+   "lines": [
+    [
+     765.19,
+     178,
+     104.3,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "18px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 0.4,
+   "depth": 10
+  },
+  {
+   "tag": "div",
+   "box": [
+    269,
+    228,
+    262,
+    32
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.85) 0px 16px 40px -6px, rgba(255, 255, 255, 0.22) 0px 1px 0px 0px inset",
+   "backdrop": "blur(40px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.14)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 6
+  }
+ ]
+}

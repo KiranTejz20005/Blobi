@@ -1,0 +1,211 @@
+{
+ "name": "closed-notification",
+ "width": 1920,
+ "height": 640,
+ "scale": 1,
+ "items": [
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-left\"><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    760,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-right\"><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    1149,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "main",
+   "box": [
+    770,
+    0,
+    380,
+    64
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0.8) 0px 10px 28px -6px, rgba(255, 255, 255, 0.07) 0px 0px 0px 1px, rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset",
+   "border": "1px 1px 1px 1px solid rgba(0, 0, 0, 0)",
+   "radius": "0px 0px 15px 15px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    791,
+    14,
+    38,
+    38
+   ],
+   "image": "linear-gradient(in oklab, rgb(154, 154, 160) 0%, rgb(107, 107, 114) 100%)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "text": "M",
+   "lines": [
+    [
+     804.17,
+     24.25,
+     11.64,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "19.5px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    815,
+    38,
+    17,
+    17
+   ],
+   "background": "rgb(10, 132, 255)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(11, 11, 13) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+   "radius": "5px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "text": "S",
+   "lines": [
+    [
+     820.47,
+     39.75,
+     6.05,
+     12
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 9,
+   "weight": 700,
+   "leading": "13.5px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "tag": "span",
+   "box": [
+    841,
+    17.5,
+    32.97,
+    13
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Maya",
+   "lines": [
+    [
+     841,
+     15.5,
+     32.97,
+     17
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 600,
+   "leading": "13px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "now",
+   "lines": [
+    [
+     1107.63,
+     17.5,
+     21.38,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "span",
+   "box": [
+    841,
+    33.5,
+    158.05,
+    15
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "The icons are ready for a look",
+   "lines": [
+    [
+     841,
+     32.5,
+     158.05,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 400,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  }
+ ]
+}

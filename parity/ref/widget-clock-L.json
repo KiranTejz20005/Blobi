@@ -1,0 +1,332 @@
+{
+ "name": "widget-clock-L",
+ "width": 282,
+ "height": 282,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    282
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"118\" height=\"118\" aria-hidden=\"true\" class=\"shrink-0\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#ffffff\"></circle><text x=\"68.5\" y=\"17.957060059975767\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">1</text><text x=\"82.04293994002423\" y=\"31.499999999999996\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">2</text><text x=\"87\" y=\"50\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">3</text><text x=\"82.04293994002424\" y=\"68.5\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">4</text><text x=\"68.5\" y=\"82.04293994002424\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">5</text><text x=\"50.00000000000001\" y=\"87\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">6</text><text x=\"31.50000000000001\" y=\"82.04293994002424\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">7</text><text x=\"17.95706005997578\" y=\"68.50000000000001\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">8</text><text x=\"13\" y=\"50.00000000000001\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">9</text><text x=\"17.957060059975774\" y=\"31.499999999999996\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">10</text><text x=\"31.499999999999982\" y=\"17.95706005997578\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">11</text><text x=\"49.99999999999999\" y=\"13\" fill=\"#000000\" font-size=\"12\" font-weight=\"600\" text-anchor=\"middle\" dominant-baseline=\"central\">12</text><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"28\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-linecap=\"round\" transform=\"rotate(304.5 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"16\" stroke=\"#000000\" stroke-width=\"2.5\" stroke-linecap=\"round\" transform=\"rotate(54 50 50)\"></line><line x1=\"50\" y1=\"58\" x2=\"50\" y2=\"12\" stroke=\"var(--color-ios-orange)\" stroke-width=\"1.2\" stroke-linecap=\"round\" transform=\"rotate(180 50 50)\"></line><circle cx=\"50\" cy=\"50\" r=\"2.4\" fill=\"var(--color-ios-orange)\"></circle></svg>",
+   "box": [
+    15,
+    15,
+    118,
+    118
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "10:09",
+   "lines": [
+    [
+     149,
+     39.91,
+     89.83,
+     44
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 34,
+   "weight": 600,
+   "leading": "34px",
+   "tracking": "-1.088px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "AM",
+   "lines": [
+    [
+     244.83,
+     61.91,
+     18.69,
+     16
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.6)",
+   "font": "Geist",
+   "size": 12,
+   "weight": 500,
+   "leading": "15.6px",
+   "tracking": "normal",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Tuesday, November 17",
+   "lines": [
+    [
+     149,
+     84.91,
+     134.19,
+     17
+    ],
+    [
+     149,
+     84.91,
+     103.34,
+     17
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 13,
+   "weight": 450,
+   "leading": "18.2px",
+   "tracking": "-0.078px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"50\" height=\"50\" aria-hidden=\"true\" class=\"shrink-0\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#1c1c1e\"></circle><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(0 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(30 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(60 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(90 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(120 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(150 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(180 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(210 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(240 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(270 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(300 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(330 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"26\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\" transform=\"rotate(259.5 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"12\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" transform=\"rotate(234 50 50)\"></line><circle cx=\"50\" cy=\"50\" r=\"3\" fill=\"#ffffff\"></circle></svg>",
+   "box": [
+    20,
+    184.5,
+    50,
+    50
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Cupertino",
+   "lines": [
+    [
+     18.83,
+     238.5,
+     52.33,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "−13:30",
+   "lines": [
+    [
+     26.83,
+     254,
+     36.33,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"50\" height=\"50\" aria-hidden=\"true\" class=\"shrink-0\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#1c1c1e\"></circle><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(0 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(30 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(60 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(90 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(120 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(150 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(180 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(210 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(240 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(270 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(300 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(330 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"26\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\" transform=\"rotate(349.5 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"12\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" transform=\"rotate(234 50 50)\"></line><circle cx=\"50\" cy=\"50\" r=\"3\" fill=\"#ffffff\"></circle></svg>",
+   "box": [
+    84,
+    184.5,
+    50,
+    50
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "New York",
+   "lines": [
+    [
+     83.89,
+     238.5,
+     50.22,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "−10:30",
+   "lines": [
+    [
+     90.83,
+     254,
+     36.33,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"50\" height=\"50\" aria-hidden=\"true\" class=\"shrink-0\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#1c1c1e\"></circle><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(0 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(30 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(60 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(90 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(120 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(150 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(180 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(210 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(240 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#ffffff\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(270 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(300 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#ffffff\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(330 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"26\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\" transform=\"rotate(139.5 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"12\" stroke=\"#ffffff\" stroke-width=\"3.5\" stroke-linecap=\"round\" transform=\"rotate(234 50 50)\"></line><circle cx=\"50\" cy=\"50\" r=\"3\" fill=\"#ffffff\"></circle></svg>",
+   "box": [
+    148,
+    184.5,
+    50,
+    50
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "London",
+   "lines": [
+    [
+     153.33,
+     238.5,
+     39.34,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "−5:30",
+   "lines": [
+    [
+     158.22,
+     254,
+     29.55,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"50\" height=\"50\" aria-hidden=\"true\" class=\"shrink-0\"><circle cx=\"50\" cy=\"50\" r=\"50\" fill=\"#ffffff\"></circle><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#000000\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(0 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(30 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(60 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#000000\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(90 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(120 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(150 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#000000\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(180 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(210 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(240 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"15\" stroke=\"#000000\" stroke-opacity=\"0.85\" stroke-width=\"3\" transform=\"rotate(270 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(300 50 50)\"></line><line x1=\"50\" y1=\"6\" x2=\"50\" y2=\"11\" stroke=\"#000000\" stroke-opacity=\"0.4\" stroke-width=\"2\" transform=\"rotate(330 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"26\" stroke=\"#000000\" stroke-width=\"5\" stroke-linecap=\"round\" transform=\"rotate(49.5 50 50)\"></line><line x1=\"50\" y1=\"50\" x2=\"50\" y2=\"12\" stroke=\"#000000\" stroke-width=\"3.5\" stroke-linecap=\"round\" transform=\"rotate(234 50 50)\"></line><circle cx=\"50\" cy=\"50\" r=\"3\" fill=\"#000000\"></circle></svg>",
+   "box": [
+    212,
+    184.5,
+    50,
+    50
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "Tokyo",
+   "lines": [
+    [
+     221.59,
+     238.5,
+     30.8,
+     15
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 11.5,
+   "weight": 500,
+   "leading": "11.5px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "+3:30",
+   "lines": [
+    [
+     222.03,
+     254,
+     29.92,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

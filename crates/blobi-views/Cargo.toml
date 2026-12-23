@@ -1,0 +1,25 @@
+[package]
+name = "blobi-views"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Every surface Blobi shows, over the blobi-ui toolkit and a message bridge"
+
+[dependencies]
+blobi-ui = { version = "2.0.0", path = "../blobi-ui" }
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+uuid = { version = "1.29.3", features = ["v4"] }
+
+[dependencies.windows]
+version = "0.62"
+features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Time",
+]
+
+[dev-dependencies]
+windows = { version = "0.62", features = ["Win32_System_Com"] }

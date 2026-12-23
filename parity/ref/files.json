@@ -1,0 +1,590 @@
+{
+ "name": "files",
+ "width": 1920,
+ "height": 640,
+ "scale": 1,
+ "items": [
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-left\"><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 L 11 10 L 10 10 C 10 4.5 4.5 0 0 0 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    777,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 11 10\" width=\"11\" height=\"10\" class=\"absolute inset-0 block overflow-visible\" aria-hidden=\"true\"><defs><clipPath id=\"ear-clip-right\"><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\"></path></clipPath></defs><path d=\"M 0 0 L 11 0 C 6.5 0 1 4.5 1 10 L 0 10 Z\" fill=\"var(--notch-ear, #000000)\"></path></svg>",
+   "box": [
+    1132,
+    0,
+    11,
+    10
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "main",
+   "box": [
+    787,
+    0,
+    346,
+    116
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0.92) 0px 28px 64px -18px, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px, rgba(255, 255, 255, 0.14) 0px 1px 0px 0px inset",
+   "border": "1px 1px 1px 1px solid rgba(0, 0, 0, 0)",
+   "radius": "0px 0px 36px 36px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "div",
+   "box": [
+    787,
+    7,
+    346,
+    110
+   ],
+   "filter": "blur(0px)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "div",
+   "box": [
+    799,
+    13,
+    286,
+    92
+   ],
+   "border": "1px 1px 1px 1px dashed rgba(255, 255, 255, 0.18)",
+   "radius": "24px",
+   "overflow": "auto hidden",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "img",
+   "box": [
+    834,
+    29.13,
+    40,
+    40
+   ],
+   "filter": "drop-shadow(rgba(0, 0, 0, 0.5) 0px 6px 10px)",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Quart…rt.pdf",
+   "lines": [
+    [
+     822.3,
+     80.13,
+     63.39,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "img",
+   "box": [
+    916,
+    23.13,
+    52,
+    52
+   ],
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.14) 0px 0px 0px 1px, rgba(0, 0, 0, 0.8) 0px 8px 18px -8px",
+   "radius": "12px",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Cover…rt.png",
+   "lines": [
+    [
+     909.03,
+     80.13,
+     65.92,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "img",
+   "box": [
+    1010,
+    29.13,
+    40,
+    40
+   ],
+   "filter": "drop-shadow(rgba(0, 0, 0, 0.5) 0px 6px 10px)",
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 12
+  },
+  {
+   "text": "Designs",
+   "lines": [
+    [
+     1009.56,
+     80.13,
+     40.86,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "button",
+   "label": "Clear the shelf",
+   "box": [
+    1093,
+    28,
+    28,
+    28
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.06)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trash lucide-trash-2\" aria-hidden=\"true\"><path d=\"M10 11v6\"></path><path d=\"M14 11v6\"></path><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"></path><path d=\"M3 6h18\"></path><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"></path></svg>",
+   "box": [
+    1101,
+    36,
+    12,
+    12
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "label": "Drag all 3 files",
+   "box": [
+    1093,
+    62,
+    28,
+    28
+   ],
+   "background": "rgb(244, 182, 200)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.8) 0px 4px 12px -4px",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 10
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-files\" aria-hidden=\"true\"><path d=\"M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"></path><path d=\"M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z\"></path><path d=\"M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1\"></path></svg>",
+   "box": [
+    1100.5,
+    69.5,
+    13,
+    13
+   ],
+   "color": "rgb(0, 0, 0)",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "span",
+   "box": [
+    1109,
+    58,
+    16,
+    16
+   ],
+   "background": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "text": "3",
+   "lines": [
+    [
+     1113.55,
+     59,
+     6.91,
+     14
+    ]
+   ],
+   "color": "rgb(0, 0, 0)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 700,
+   "leading": "16.5px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "div",
+   "box": [
+    842.5,
+    120,
+    235,
+    32
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.85) 0px 16px 40px -6px, rgba(255, 255, 255, 0.22) 0px 1px 0px 0px inset",
+   "backdrop": "blur(40px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.14)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    854.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"group-aria-pressed/rail:hidden\"><path d=\"M4 11.1 11.2 4.6a1.2 1.2 0 0 1 1.6 0L20 11.1V19a1.6 1.6 0 0 1-1.6 1.6h-3.1v-5.4a.6.6 0 0 0-.6-.6H9.3a.6.6 0 0 0-.6.6v5.4H5.6A1.6 1.6 0 0 1 4 19z\"></path></svg>",
+   "box": [
+    854.5,
+    129,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    881.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"group-aria-pressed/rail:hidden\"><rect x=\"4\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect><rect x=\"13.5\" y=\"4\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect><rect x=\"4\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect><rect x=\"13.5\" y=\"13.5\" width=\"6.5\" height=\"6.5\" rx=\"1.8\"></rect></svg>",
+   "box": [
+    881.5,
+    129,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    908.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"group-aria-pressed/rail:hidden\"><circle cx=\"12\" cy=\"12\" r=\"8.4\"></circle><path d=\"m8.4 12.3 2.5 2.5 4.8-5.2\"></path></svg>",
+   "box": [
+    908.5,
+    129,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    930.5,
+    124,
+    24,
+    24
+   ],
+   "background": "rgb(255, 255, 255)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.45) 0px 2px 12px 0px, rgba(255, 255, 255, 0.7) 0px 1px 0px 0px inset",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "tag": "span",
+   "box": [
+    935.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"hidden group-aria-pressed/rail:block\"><path d=\"M3.6 7.4a2 2 0 0 1 2-2h3.3l2 2.2h7.5a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2z\"></path></svg>",
+   "box": [
+    935.5,
+    129,
+    14,
+    14
+   ],
+   "color": "rgb(0, 0, 0)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    962,
+    128.5,
+    15,
+    15
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-clipboard-list\" aria-hidden=\"true\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"></rect><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"></path><path d=\"M12 11h4\"></path><path d=\"M12 16h4\"></path><path d=\"M8 11h.01\"></path><path d=\"M8 16h.01\"></path></svg>",
+   "box": [
+    962,
+    128.5,
+    15,
+    15
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    989.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"group-aria-pressed/rail:hidden\"><circle cx=\"12\" cy=\"12\" r=\"5.6\"></circle><circle cx=\"12\" cy=\"12\" r=\"2.1\"></circle><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(0 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(45 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(90 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(135 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(180 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(225 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(270 12 12)\"></rect><rect x=\"10.4\" y=\"2.6\" width=\"3.2\" height=\"4.2\" rx=\"1.1\" transform=\"rotate(315 12 12)\"></rect></svg>",
+   "box": [
+    989.5,
+    129,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "div",
+   "box": [
+    1013.5,
+    129,
+    1,
+    14
+   ],
+   "background": "oklab(0.999994 0.0000455678 0.0000200868 / 0.1)",
+   "opacity": 1,
+   "depth": 7
+  },
+  {
+   "tag": "span",
+   "box": [
+    1024.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"group-aria-pressed/rail:hidden\"><rect x=\"5\" y=\"10.6\" width=\"14\" height=\"9.8\" rx=\"2.4\"></rect><path d=\"M8 10.6V8a4 4 0 0 1 7.6-1.7\"></path></svg>",
+   "box": [
+    1024.5,
+    129,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.45)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "span",
+   "box": [
+    1051.5,
+    129,
+    14,
+    14
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" class=\"group-aria-pressed/rail:hidden\"><path d=\"M12 3.6v7.6\"></path><path d=\"M7.2 6.9a7.6 7.6 0 1 0 9.6 0\"></path></svg>",
+   "box": [
+    1051.5,
+    129,
+    14,
+    14
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.5)",
+   "opacity": 1,
+   "depth": 9
+  },
+  {
+   "tag": "div",
+   "box": [
+    1139,
+    0,
+    46,
+    97
+   ],
+   "background": "rgb(0, 0, 0)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(255, 255, 255, 0.08) 0px 0px 0px 1px",
+   "border": "0px 1px 1px 1px solid rgba(0, 0, 0, 0)",
+   "radius": "0px 0px 12px 12px",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "div",
+   "box": [
+    1139,
+    2,
+    46,
+    94
+   ],
+   "mask": "linear-gradient(rgba(0, 0, 0, 0), rgb(0, 0, 0) 10px, rgb(0, 0, 0) calc(100% - 10px), rgba(0, 0, 0, 0))",
+   "overflow": "hidden auto",
+   "opacity": 1,
+   "depth": 8
+  },
+  {
+   "tag": "img",
+   "box": [
+    1146,
+    9,
+    32,
+    32
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "img",
+   "box": [
+    1146,
+    57,
+    32,
+    32
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "img",
+   "box": [
+    1146,
+    105,
+    32,
+    32
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "img",
+   "box": [
+    1146,
+    153,
+    32,
+    32
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 11
+  },
+  {
+   "tag": "img",
+   "box": [
+    1146,
+    201,
+    32,
+    32
+   ],
+   "overflow": "clip",
+   "opacity": 1,
+   "depth": 11
+  }
+ ]
+}

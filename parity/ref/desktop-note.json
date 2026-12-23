@@ -1,0 +1,141 @@
+{
+ "name": "desktop-note",
+ "width": 170,
+ "height": 190,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    10,
+    16.38,
+    150,
+    157.25
+   ],
+   "background": "rgb(244, 182, 200)",
+   "filter": "blur(24px)",
+   "radius": "3.35544e+07px",
+   "opacity": 0.3,
+   "depth": 4
+  },
+  {
+   "tag": "div",
+   "box": [
+    10,
+    16.38,
+    150,
+    42.25
+   ],
+   "background": "oklab(0 0 0 / 0.85)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px",
+   "backdrop": "blur(12px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.15)",
+   "radius": "16px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Stand-up moved to eleven",
+   "lines": [
+    [
+     36.3,
+     21.38,
+     97.41,
+     14
+    ],
+    [
+     68.38,
+     36.5,
+     33.25,
+     14
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455678 0.0000200868 / 0.95)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "15.125px",
+   "tracking": "-0.096px",
+   "align": "center",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "div",
+   "box": [
+    79.34,
+    51.97,
+    11.31,
+    11.31
+   ],
+   "background": "oklab(0 0 0 / 0.85)",
+   "border": "0px 1px 1px 0px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.15)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 100 100\" width=\"84\" height=\"84\" role=\"img\" aria-label=\"mochi companion\" class=\"pointer-events-auto cursor-pointer select-none\" style=\"overflow:visible\"><ellipse cx=\"50\" cy=\"93\" rx=\"26\" ry=\"4\" fill=\"#000\" opacity=\"0.28\"></ellipse><g style=\"transform-box:fill-box;transform-origin:50% 100%\"><g><defs><linearGradient id=\"mochi-body\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFF6F8\"></stop><stop offset=\"1\" stop-color=\"#F6CBD8\"></stop></linearGradient></defs><g style=\"transform-box: fill-box; transform-origin: 50% 50%; transform: scaleX(0.994339) scaleY(1.01415);\"><path d=\"M14 62 C14 36 30 28 50 28 C70 28 86 36 86 62 C86 80 72 86 50 86 C28 86 14 80 14 62 Z\" fill=\"url(#mochi-body)\"></path><ellipse cx=\"38\" cy=\"40\" rx=\"9\" ry=\"4.5\" fill=\"#fff\" opacity=\"0.55\" transform=\"rotate(-18 38 40)\"></ellipse><path d=\"M50 29 C46 20 38 18 34 21 C38 26 44 28 50 29 Z\" fill=\"#8FD19E\"></path><path d=\"M50 29 C52 22 58 19 63 21 C60 26 55 28 50 29 Z\" fill=\"#6FBE86\"></path><g fill=\"#F59CB4\" opacity=\"0.55\"><ellipse cx=\"29\" cy=\"64\" rx=\"5\" ry=\"3.2\"></ellipse><ellipse cx=\"71\" cy=\"64\" rx=\"5\" ry=\"3.2\"></ellipse></g><g transform=\"translate(0 0)\"><g><ellipse cx=\"37\" cy=\"58\" rx=\"3.4\" ry=\"3.9099999999999997\" fill=\"#2B2530\"></ellipse><circle cx=\"38.088\" cy=\"56.64\" r=\"1.1560000000000001\" fill=\"#fff\"></circle></g><g><ellipse cx=\"63\" cy=\"58\" rx=\"3.4\" ry=\"3.9099999999999997\" fill=\"#2B2530\"></ellipse><circle cx=\"64.088\" cy=\"56.64\" r=\"1.1560000000000001\" fill=\"#fff\"></circle></g></g><path d=\"M45.5 67 Q48 70.2 50 67 Q52 70.2 54.5 67\" stroke=\"#2B2530\" stroke-width=\"1.9\" stroke-linecap=\"round\" fill=\"none\"></path></g></g></g></svg>",
+   "box": [
+    43,
+    64.63,
+    84,
+    84
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "div",
+   "box": [
+    42.22,
+    152.63,
+    85.56,
+    21
+   ],
+   "background": "oklab(0 0 0 / 0.8)",
+   "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0, 0, 0, 0.1) 0px 2px 4px -2px",
+   "backdrop": "blur(12px)",
+   "border": "1px 1px 1px 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.15)",
+   "radius": "3.35544e+07px",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-check lucide-check-circle-2 w-3 h-3 text-emerald-400\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m16 9-5.5 5.5L8 12\"></path></svg>",
+   "box": [
+    53.22,
+    157.13,
+    12,
+    12
+   ],
+   "color": "lab(75.0771 -60.7313 19.4146)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "text": "1/3 tasks",
+   "lines": [
+    [
+     71.22,
+     156.63,
+     45.56,
+     13
+    ]
+   ],
+   "color": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "15px",
+   "tracking": "-0.096px",
+   "align": "start",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 5
+  }
+ ]
+}

@@ -1,0 +1,374 @@
+{
+ "name": "widget-air-M",
+ "width": 282,
+ "height": 136,
+ "scale": 1,
+ "items": [
+  {
+   "tag": "div",
+   "box": [
+    0,
+    0,
+    282,
+    136
+   ],
+   "image": "linear-gradient(rgb(24, 24, 26), rgb(24, 24, 26))",
+   "shadow": "rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset",
+   "border": "1px 1px 1px 1px solid rgba(255, 255, 255, 0.08)",
+   "radius": "20px",
+   "overflow": "hidden",
+   "opacity": 1,
+   "depth": 1
+  },
+  {
+   "svg": "<svg viewBox=\"0 0 74 74\" width=\"74\" height=\"74\" class=\"absolute inset-0 -rotate-90\" aria-hidden=\"true\"><circle cx=\"37\" cy=\"37\" r=\"33.5\" fill=\"none\" stroke=\"rgba(255,255,255,0.14)\" stroke-width=\"7\"></circle><circle cx=\"37\" cy=\"37\" r=\"33.5\" fill=\"none\" stroke=\"var(--color-ios-yellow)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-dasharray=\"210.48670779051614\" stroke-dashoffset=\"166.98612151380948\"></circle></svg>",
+   "box": [
+    15,
+    22.5,
+    74,
+    74
+   ],
+   "color": "rgb(255, 255, 255)",
+   "opacity": 1,
+   "depth": 5
+  },
+  {
+   "tag": "span",
+   "box": [
+    38.97,
+    47.41,
+    13.03,
+    24.19
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "6",
+   "lines": [
+    [
+     38.97,
+     45.41,
+     13.03,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "24.2px",
+   "tracking": "-0.704px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "tag": "span",
+   "box": [
+    52,
+    47.41,
+    13.03,
+    24.19
+   ],
+   "transform": "matrix(1, 0, 0, 1, 0, 0)",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "2",
+   "lines": [
+    [
+     52,
+     45.41,
+     13.03,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "24.2px",
+   "tracking": "-0.704px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "AQI · ",
+   "lines": [
+    [
+     25.59,
+     100.5,
+     26.56,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Pune",
+   "lines": [
+    [
+     52.16,
+     100.5,
+     26.25,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "11px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "Moderate",
+   "lines": [
+    [
+     105,
+     26.03,
+     66.66,
+     19
+    ]
+   ],
+   "color": "rgb(255, 214, 10)",
+   "font": "Geist",
+   "size": 15,
+   "weight": 600,
+   "leading": "18px",
+   "tracking": "-0.27px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 4
+  },
+  {
+   "text": "UV",
+   "lines": [
+    [
+     105,
+     54.03,
+     15.48,
+     13
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "0.7px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "uppercase",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "5",
+   "lines": [
+    [
+     105,
+     69.03,
+     13.03,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "24.2px",
+   "tracking": "-0.704px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "Moderate",
+   "lines": [
+    [
+     105,
+     94.22,
+     49.48,
+     14
+    ],
+    [
+     105,
+     94.22,
+     38.72,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "PM2.5",
+   "lines": [
+    [
+     161.66,
+     54.03,
+     33.7,
+     13
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "0.7px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "uppercase",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "17",
+   "lines": [
+    [
+     161.66,
+     69.03,
+     26.06,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "24.2px",
+   "tracking": "-0.704px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "µg/m³",
+   "lines": [
+    [
+     161.66,
+     94.22,
+     31.94,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "PM10",
+   "lines": [
+    [
+     218.33,
+     54.03,
+     30.75,
+     13
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 10,
+   "weight": 600,
+   "leading": "12px",
+   "tracking": "0.7px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "uppercase",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "38",
+   "lines": [
+    [
+     218.33,
+     69.03,
+     26.06,
+     28
+    ]
+   ],
+   "color": "rgb(255, 255, 255)",
+   "font": "Geist",
+   "size": 22,
+   "weight": 600,
+   "leading": "24.2px",
+   "tracking": "-0.704px",
+   "align": "left",
+   "overflow": "clip",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  },
+  {
+   "text": "µg/m³",
+   "lines": [
+    [
+     218.33,
+     94.22,
+     31.94,
+     14
+    ]
+   ],
+   "color": "rgba(255, 255, 255, 0.65)",
+   "font": "Geist",
+   "size": 11,
+   "weight": 500,
+   "leading": "13.75px",
+   "tracking": "0.044px",
+   "align": "left",
+   "overflow": "ellipsis",
+   "transform": "none",
+   "opacity": 1,
+   "depth": 6
+  }
+ ]
+}
