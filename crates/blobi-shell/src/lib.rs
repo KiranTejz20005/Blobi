@@ -26,6 +26,7 @@ mod dialogs;
 mod display;
 mod events;
 mod foreground;
+mod here;
 mod hotkeys;
 mod instance;
 mod notch;

@@ -159,23 +159,42 @@ pub fn until_label(at: f64, now: f64) -> String {
 
 // ---- timer
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 struct Run {
     /// Milliseconds left while it stands still.
     left: f64,
     length: f64,
     deadline: Option<f64>,
     finished: bool,
+    /// When a finished run ended: the deadline it reached, the same in every window.
+    ended: Option<f64>,
 }
-/// `useTimer`
+/// A finished session no one answered stops asking after this long (a run is kept on disk, so
+/// this is what keeps yesterday's "Time's up" from greeting the next start).
+const FINISHED_FOR: f64 = 12.0 * 3_600_000.0;
+
+/// `useTimer`. One timer for the whole app: it is kept in the store, so the notch on every
+/// display, the companion and the widgets all show and change the same one. It also goes on
+/// across a restart.
 #[derive(Clone)]
 pub struct Timer {
-    run: State<Run>,
+    run: super::Stored<Run>,
     app: App,
 }
 impl Timer {
-    pub fn remaining_ms(&self) -> f64 {
+    /// The run, with a finish that has waited too long put away.
+    fn current(&self) -> Run {
         let r = self.run.get();
+        let now = now_ms(&self.app) as f64;
+        if r.finished && r.ended.is_some_and(|e| now - e > FINISHED_FOR) {
+            Run::default()
+        } else {
+            r
+        }
+    }
+    pub fn remaining_ms(&self) -> f64 {
+        let r = self.current();
         r.deadline.map_or(r.left, |d| (d - now_ms(&self.app) as f64).max(0.0))
     }
     /// Whole seconds, rounded up.
@@ -184,13 +203,13 @@ impl Timer {
     }
     /// The full length of this run, so that progress can be drawn.
     pub fn duration_ms(&self) -> f64 {
-        self.run.get().length
+        self.current().length
     }
     pub fn running(&self) -> bool {
-        self.run.get().deadline.is_some()
+        self.current().deadline.is_some()
     }
     pub fn finished(&self) -> bool {
-        self.run.get().finished
+        self.current().finished
     }
     /// Stopped part of the way, or counting down: the bar shows it.
     pub fn active(&self) -> bool {
@@ -203,7 +222,7 @@ impl Timer {
         }
         let now = now_ms(&self.app) as f64;
         let ms = seconds * 1000.0;
-        self.run.update(|r| *r = Run { left: ms, length: if keep { r.length } else { ms }, deadline: Some(now + ms), finished: false });
+        self.run.update(|r| *r = Run { left: ms, length: if keep { r.length } else { ms }, deadline: Some(now + ms), finished: false, ended: None });
     }
     pub fn add(&self, seconds: f64) {
         let now = now_ms(&self.app) as f64;
@@ -211,6 +230,7 @@ impl Timer {
             r.deadline = Some(r.deadline.unwrap_or(now) + seconds * 1000.0);
             r.length += seconds * 1000.0;
             r.finished = false;
+            r.ended = None;
         });
     }
     pub fn stop(&self) {
@@ -225,8 +245,8 @@ impl Timer {
 /// when the digits change.
 pub fn timer(cx: &Cx, fine: bool) -> Timer {
     let cx = &cx.scope("timer");
-    let t = Timer { run: cx.state(Run::default), app: cx.app() };
-    let Some(deadline) = t.run.get().deadline else { return t };
+    let t = Timer { run: super::stored(cx, "focusTimer", Run::default), app: cx.app() };
+    let Some(deadline) = t.current().deadline else { return t };
     let cx = &cx.scope("counting");
     let left = t.remaining_ms();
     let step = if fine { 33.0 } else { 1000.0 };
@@ -245,7 +265,8 @@ pub fn timer(cx: &Cx, fine: bool) -> Timer {
                     return;
                 }
                 if t.remaining_ms() <= 0.0 {
-                    t.run.update(|r| *r = Run { left: 0.0, length: r.length, deadline: None, finished: true });
+                    // Every window reaches this; they all write the same run.
+                    t.run.update(|r| *r = Run { left: 0.0, length: r.length, deadline: None, finished: true, ended: Some(deadline) });
                 } else {
                     turn.update(|n| *n += 1);
                 }

@@ -545,6 +545,22 @@ pub fn register(r: &mut Router, core: &Arc<Core>) {
     r.handle_sync("display:get-all", move |_c, _a| {
         Ok(infos(&c.displays.lock()))
     });
+    // Whether the calling notch is the one that should open for a reminder or a finished focus
+    // session: with several displays, only one does.
+    let c = core.clone();
+    r.handle_sync("notch:is-active", move |caller, _a| {
+        let places = c.places.lock();
+        let spots: Vec<crate::here::Spot> = places
+            .iter()
+            .map(|p| crate::here::Spot {
+                window: &p.window,
+                bounds: (p.bounds.x, p.bounds.y, p.bounds.width, p.bounds.height),
+                primary: p.primary,
+            })
+            .collect();
+        let active = crate::here::active(&spots, crate::util::cursor());
+        Ok(json!(active.is_none_or(|w| w == caller.window)))
+    });
 }
 
 #[cfg(test)]
