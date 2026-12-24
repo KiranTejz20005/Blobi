@@ -24,11 +24,13 @@ pub fn ai_card(cx: &Cx, provider: &ProviderLimits, tint: &str) -> Node {
     }
     let tint = Color::parse(&format!("rgb({tint})")).unwrap_or(Color::WHITE);
     let now = now_ms(&cx.app());
-    let orbs: Vec<Node> = provider.limits.iter().map(|l| reading(&cx.scope(l.label.clone()), &provider.name, l, tint, now)).collect();
+    let age = provider.age(now);
+    let orbs: Vec<Node> = provider.limits.iter().map(|l| reading(&cx.scope(l.label.clone()), &provider.name, l, tint, now, age.as_deref())).collect();
     tile(provider_width(provider)).class("flex items-center justify-center").view(cx, orbs)
 }
 
-fn reading(cx: &Cx, name: &str, limit: &Limit, tint: Color, now: i64) -> Node {
+/// `age`: "as of 12m ago" when the reading is an older one, said on hover in place of the refill.
+fn reading(cx: &Cx, name: &str, limit: &Limit, tint: Color, now: i64, age: Option<&str>) -> Node {
     let used = round(limit.used);
     let short = match &*limit.label {
         "SESSION" => "5h".to_string(),
@@ -45,7 +47,10 @@ fn reading(cx: &Cx, name: &str, limit: &Limit, tint: Color, now: i64) -> Node {
             value: format!("{used}%"),
             // At rest, which window ("Claude 7d"); on hover, what is left and when it refills.
             label: format!("{name} {short}"),
-            hint: Some(format!("{}% left{}", 100.0 - used, refills(limit.resets_at.as_deref(), now))),
+            hint: Some(match age {
+                Some(age) => format!("{}% left, {age}", 100.0 - used),
+                None => format!("{}% left{}", 100.0 - used, refills(limit.resets_at.as_deref(), now)),
+            }),
             idle: false,
             compact: false,
             click: None,

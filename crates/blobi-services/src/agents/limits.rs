@@ -13,10 +13,13 @@ use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// Checks closer than this reuse the last good reading outright.
-const MIN_GAP: i64 = 60_000;
-/// A tool that answered "too many requests" is left alone for this long.
-const BACKOFF: i64 = 5 * 60_000;
+/// Checks closer than this reuse the last good reading outright. Short enough that opening the
+/// notch after a while shows a fresh number, long enough that opening and closing it fast does
+/// not call the providers each time.
+const MIN_GAP: i64 = 20_000;
+/// A tool that could not be read is left alone for longer after each failure in a row (1, 2, 5,
+/// 10, then 30 minutes), and asked again normally once it answers (after CatNotch, MIT).
+const BACKOFF: [i64; 5] = [60_000, 2 * 60_000, 5 * 60_000, 10 * 60_000, 30 * 60_000];
 
 /// Names a window by its length, so every provider reads the same way.
 pub(crate) fn window_label(seconds: f64) -> &'static str {
@@ -213,6 +216,8 @@ pub(crate) struct Limits {
 struct Inner {
     last_good: HashMap<String, (i64, Value)>,
     blocked_until: HashMap<String, i64>,
+    /// Failed checks in a row, for the back-off.
+    failures: HashMap<String, usize>,
     loaded: bool,
 }
 
@@ -295,18 +300,21 @@ impl Limits {
         let value = read().await;
         if let Some(v) = &value {
             if v.get("limits").is_some() {
-                self.inner
-                    .lock()
-                    .last_good
-                    .insert(name.to_string(), (now_ms(), v.clone()));
+                {
+                    let mut i = self.inner.lock();
+                    i.failures.remove(name);
+                    i.blocked_until.remove(name);
+                    i.last_good.insert(name.to_string(), (now_ms(), v.clone()));
+                }
                 self.save_cache().await;
                 return value;
             }
             if v.get("error") == Some(&json!("unavailable")) {
-                self.inner
-                    .lock()
-                    .blocked_until
-                    .insert(name.to_string(), now_ms() + BACKOFF);
+                let mut i = self.inner.lock();
+                let n = i.failures.entry(name.to_string()).or_insert(0);
+                let wait = BACKOFF[(*n).min(BACKOFF.len() - 1)];
+                *n += 1;
+                i.blocked_until.insert(name.to_string(), now_ms() + wait);
             }
         }
         // A signed-out tool (None) drops out; any other failure keeps the last reading.
@@ -315,6 +323,36 @@ impl Limits {
             _ => value,
         }
     }
+}
+
+/// The reading as shown: when it was taken (`at`), whether it is an older one shown because the
+/// check failed or was held back (`stale`), and any window whose reset time has passed shown as
+/// empty, since the old percent no longer holds.
+pub(crate) fn with_age(limits: &Limits, name: &str, value: Value, asked_at: i64) -> Value {
+    let Value::Object(mut m) = value else {
+        return value;
+    };
+    if let Some((at, good)) = limits.inner.lock().last_good.get(name) {
+        if good.get("limits") == m.get("limits") {
+            m.insert("at".into(), json!(at));
+            m.insert("stale".into(), json!(*at < asked_at - MIN_GAP));
+        }
+    }
+    let now = now_ms();
+    if let Some(Value::Array(list)) = m.get_mut("limits") {
+        for l in list {
+            let passed = l
+                .get("resetsAt")
+                .and_then(Value::as_str)
+                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
+                .is_some_and(|t| t.timestamp_millis() <= now);
+            if passed {
+                l["used"] = json!(0.0);
+                l["resetsAt"] = Value::Null;
+            }
+        }
+    }
+    Value::Object(m)
 }
 
 // ---- fetching -------------------------------------------------------------------------
@@ -649,6 +687,7 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
             if !signed_in() || !consented(&store).await {
                 return Ok(json!([]));
             }
+            let asked_at = now_ms();
             let (c, x, u) = tokio::join!(
                 limits.cached(
                     "Claude",
@@ -662,7 +701,13 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
                 ),
                 limits.cached("Cursor", cursor_read, force)
             );
-            Ok(Value::Array([c, x, u].into_iter().flatten().collect()))
+            let named = [("Claude", c), ("Codex", x), ("Cursor", u)];
+            Ok(Value::Array(
+                named
+                    .into_iter()
+                    .filter_map(|(n, v)| Some(with_age(&limits, n, v?, asked_at)))
+                    .collect(),
+            ))
         }
     });
 }
@@ -749,6 +794,76 @@ mod tests {
             Some("user_123")
         );
         assert_eq!(cursor_user_id("garbage"), None);
+    }
+
+    #[tokio::test]
+    async fn back_off_grows_with_each_failure_and_ends_with_an_answer() {
+        let dir = tmp();
+        let l = Limits::new(dir.path().to_path_buf());
+        let fail = || async { Some(err("Codex", "unavailable")) };
+        for (n, wait) in BACKOFF.iter().chain([BACKOFF[4]].iter()).enumerate() {
+            l.cached("Codex", fail, true).await;
+            let until = l.inner.lock().blocked_until["Codex"];
+            assert!((until - now_ms() - wait).abs() < 5_000, "failure {n}");
+        }
+        l.cached("Codex", || async { Some(ok("Codex", vec![])) }, true)
+            .await;
+        let i = l.inner.lock();
+        assert!(!i.failures.contains_key("Codex") && !i.blocked_until.contains_key("Codex"));
+    }
+
+    #[tokio::test]
+    async fn readings_carry_their_age_and_a_passed_reset_shows_empty() {
+        let dir = tmp();
+        let past = "2020-01-01T00:00:00Z";
+        let good = ok(
+            "Claude",
+            vec![
+                limit("SESSION", 70.0, json!(past)),
+                limit("WEEK", 20.0, Value::Null),
+            ],
+        );
+        std::fs::write(
+            dir.path().join("limits-cache.json"),
+            json!({"Claude": {"at": 1000, "value": good}}).to_string(),
+        )
+        .unwrap();
+        let l = Limits::new(dir.path().to_path_buf());
+        let asked = now_ms();
+        let shown = l
+            .cached(
+                "Claude",
+                || async { Some(err("Claude", "unavailable")) },
+                false,
+            )
+            .await
+            .unwrap();
+        let v = with_age(&l, "Claude", shown, asked);
+        assert_eq!(
+            (v["at"].as_i64(), v["stale"].as_bool()),
+            (Some(1000), Some(true))
+        );
+        assert_eq!(
+            (
+                v["limits"][0]["used"].as_f64(),
+                v["limits"][0]["resetsAt"].is_null()
+            ),
+            (Some(0.0), true)
+        );
+        assert_eq!(v["limits"][1]["used"], 20.0);
+        let fresh = l
+            .cached(
+                "Claude",
+                || async { Some(ok("Claude", vec![limit("WEEK", 5.0, Value::Null)])) },
+                true,
+            )
+            .await
+            .unwrap();
+        assert_eq!(with_age(&l, "Claude", fresh, asked)["stale"], false);
+        // An error is shown as it is.
+        assert!(with_age(&l, "Nobody", err("Nobody", "expired"), asked)
+            .get("at")
+            .is_none());
     }
 
     #[tokio::test]
