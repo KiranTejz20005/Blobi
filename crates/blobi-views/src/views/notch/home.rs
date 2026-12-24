@@ -294,7 +294,7 @@ pub fn page(cx: &Cx) -> Node {
         let (stage, ringing, app) = (stage.clone(), ringing.clone(), cx.app());
         move || {
             if let Some(d) = due.filter(|d| rung.quiet(|r| r.insert(format!("{}@{}", d.id, d.at)))) {
-                app.ask("notch:is-active", Vec::new(), move |here| {
+                app.ask("notch:is-active", vec![json!(format!("reminder:{}@{}", d.id, d.at))], move |here| {
                     if here != serde_json::Value::Bool(false) {
                         ringing.put(Some(d));
                         stage.peek(View::Reminder, 60.0);
@@ -311,14 +311,15 @@ pub fn page(cx: &Cx) -> Node {
     let mode = if s.companion_mode == "screen" && !screen.installed { "focus" } else { &*s.companion_mode };
     let was_finished = cx.state(|| timer.finished());
     cx.effect(timer.finished(), {
-        let (stage, now, app) = (stage.clone(), timer.finished(), cx.app());
+        let (stage, now, app, ended) = (stage.clone(), timer.finished(), cx.app(), timer.ended());
         // A view that shows the timer says so itself.
         let shows_timer = view == View::Desk || (view == View::Home && show_companion && mode == "focus");
         move || {
             if now && !was_finished.quiet(|w| std::mem::replace(w, now)) && !(open && shows_timer) {
                 // One timer for every display, and only the display the pointer is on opens.
                 let stage = stage.clone();
-                app.ask("notch:is-active", Vec::new(), move |here| {
+                let key = format!("done:{}", ended.unwrap_or_default());
+                app.ask("notch:is-active", vec![json!(key)], move |here| {
                     if here != serde_json::Value::Bool(false) {
                         stage.peek(View::Done, 6.0);
                     }

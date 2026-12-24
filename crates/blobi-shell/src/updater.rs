@@ -250,12 +250,13 @@ fn disabled(core: &Core) -> bool {
     core.sandbox || core.dev || core.store_build
 }
 
-async fn check(core: Arc<Core>, updater: Arc<Updater>) {
+/// False when it did not look: an update is already waiting, or a check is under way.
+async fn check(core: Arc<Core>, updater: Arc<Updater>) -> bool {
     if disabled(&core)
         || updater.ready.lock().is_some()
         || updater.checking.swap(true, Ordering::SeqCst)
     {
-        return;
+        return false;
     }
     match look(&core, &updater).await {
         Ok(()) => {
@@ -274,6 +275,7 @@ async fn check(core: Arc<Core>, updater: Arc<Updater>) {
         }
     }
     updater.checking.store(false, Ordering::SeqCst);
+    true
 }
 
 async fn look(core: &Arc<Core>, updater: &Arc<Updater>) -> Result<(), String> {
@@ -430,6 +432,9 @@ pub fn register(r: &mut Router, core: &Arc<Core>, updater: &Arc<Updater>) {
             .unwrap_or("daily");
         c.store.set(FREQUENCY, json!(every));
         u.changed.notify_one();
+        // Said again, so every open Settings shows the new choice.
+        let state = u.state.lock().clone();
+        u.publish(&c, state);
         Ok(u.json(&c))
     });
     let (c, u) = (core.clone(), updater.clone());
@@ -464,14 +469,16 @@ pub fn start(rt: &tokio::runtime::Handle, core: &Arc<Core>, updater: &Arc<Update
             let failed = *updater.failed.lock();
             let due = crate::update_schedule::due(&frequency(&core), last, failed, started);
             let now = now_ms();
-            if due.is_some_and(|d| d <= now) {
-                check(core.clone(), updater.clone()).await;
+            let overdue = due.is_some_and(|d| d <= now);
+            if overdue && check(core.clone(), updater.clone()).await {
                 continue;
             }
-            // Looked at again now and then: a sleeping PC does not count the time it slept.
-            let wait = due.map_or(LOOK_AGAIN, |d| {
-                Duration::from_millis((d - now) as u64).min(LOOK_AGAIN)
-            });
+            // Looked at again now and then: a sleeping PC does not count the time it slept. A
+            // check that could not run (one under way, or an update waiting) waits like this too.
+            let wait = match due {
+                Some(d) if d > now => Duration::from_millis((d - now) as u64).min(LOOK_AGAIN),
+                _ => LOOK_AGAIN,
+            };
             tokio::select! {
                 _ = tokio::time::sleep(wait) => {}
                 _ = updater.changed.notified() => {}

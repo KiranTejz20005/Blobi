@@ -211,6 +211,11 @@ impl Timer {
     pub fn finished(&self) -> bool {
         self.current().finished
     }
+    /// When the finished run ended, the same in every window; nothing while none has.
+    pub fn ended(&self) -> Option<f64> {
+        let r = self.current();
+        r.ended.filter(|_| r.finished)
+    }
     /// Stopped part of the way, or counting down: the bar shows it.
     pub fn active(&self) -> bool {
         self.running() || (self.remaining_ms() > 0.0 && !self.finished())
@@ -430,22 +435,28 @@ fn tally(log: &[Session], now: &When) -> FocusLog {
     let on = |d: NaiveDate| log.iter().filter(move |s| local(s.at as i64).date_naive() == d).map(|s| s.minutes);
     FocusLog { sessions: on(today).count(), minutes: on(today).sum(), week: std::array::from_fn(|i| on(monday + Days::new(i as u64)).sum()), weekday }
 }
+/// Whether the session that ended then is in the log already. A minute either way, for the ones
+/// logged when the window saw them finish, before sessions were logged by when they ended.
+fn logged(log: &[Session], ended: f64) -> bool {
+    log.iter().any(|s| (s.at - ended).abs() < 60_000.0)
+}
 pub fn focus_log(cx: &Cx, timer: &Timer) -> FocusLog {
     const KEEP_DAYS: i64 = 90;
     let cx = &cx.scope("focus log");
     let log = stored(cx, "focusLog", Vec::<Session>::new);
-    // A session counts the moment it finishes: once, on the edge.
-    let was = cx.state(|| timer.finished());
-    let finished = timer.finished();
-    let edge = finished && !was.get();
-    was.quiet(|w| *w = finished);
-    if edge && log.loaded() {
-        let now = now_ms(&cx.app());
-        let minutes = crate::kit::js::round(timer.duration_ms() / 60_000.0);
-        log.update(|l| {
-            l.retain(|s| s.at > (now - KEEP_DAYS * DAY_MS) as f64);
-            l.push(Session { at: now as f64, minutes });
-        });
+    // A finished session counts once, by when it ended: that is the same in every window and
+    // across a restart, so a second notch or a fresh start doesn't count it again.
+    if let Some(ended) = timer.ended().filter(|_| log.loaded()) {
+        if !log.value_with(|l| logged(l, ended)) {
+            let now = now_ms(&cx.app());
+            let minutes = crate::kit::js::round(timer.duration_ms() / 60_000.0);
+            log.update(|l| {
+                l.retain(|s| s.at > (now - KEEP_DAYS * DAY_MS) as f64);
+                if !logged(l, ended) {
+                    l.push(Session { at: ended, minutes });
+                }
+            });
+        }
     }
     let now = cx.app().wall();
     log.value_with(|l| tally(l, &now))
@@ -503,6 +514,16 @@ mod tests {
     use super::*;
     use crate::kit::time::pretend;
     use chrono::FixedOffset;
+
+    #[test]
+    fn a_finished_session_is_logged_once() {
+        let ended = 1_800_000_000_000.0;
+        assert!(!logged(&[], ended));
+        assert!(logged(&[Session { at: ended, minutes: 25.0 }], ended));
+        // Logged by an older Blobi when the window saw it finish, a moment later.
+        assert!(logged(&[Session { at: ended + 900.0, minutes: 25.0 }], ended));
+        assert!(!logged(&[Session { at: ended - 3_600_000.0, minutes: 25.0 }], ended));
+    }
 
     fn at(h: u32, m: u32) -> When {
         pretend(FixedOffset::east_opt(19800), Some("en-US"));

@@ -406,7 +406,7 @@ static COMPLETIONS: Lazy<Mutex<completion::Completions>> = Lazy::new(Default::de
 /// session list went out, so the notch already has the session in its finished state.
 fn tell_finished(f: completion::Finish) {
     let alerts = *ALERTS.lock();
-    // The window that shows the session is in front: the user can see it finish.
+    // The kind of app that runs the session is in front, and the user asked for quiet then.
     if alerts.quiet_in_front
         && foreground::front_app().is_some_and(|front| foreground::shows(&f.source, &front))
     {
@@ -432,7 +432,8 @@ struct Alerts {
     mode: completion::Mode,
     /// The system's notification sound with each banner.
     sound: bool,
-    /// Say nothing when the session's own window is in front.
+    /// Say nothing while the kind of app that runs the session (any terminal, or Cursor) is in
+    /// front. Off by default: Blobi can't tell which window or tab is the session's own.
     quiet_in_front: bool,
 }
 impl Alerts {
@@ -443,7 +444,7 @@ impl Alerts {
             quiet_in_front: v
                 .get("quietInFront")
                 .and_then(Value::as_bool)
-                .unwrap_or(true),
+                .unwrap_or(false),
         }
     }
     fn to_json(self) -> Value {
@@ -1795,14 +1796,33 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
             _ => Ok(json!(false)),
         }
     });
-    r.handle_sync("agents:get", |_, _| Ok(json!({"sessions": snapshot(), "connected": setup::connected(), "setupError": setup::last_error()})));
-    r.handle_sync("agents:connect", |_, _| {
-        setup::connect();
-        Ok(json!(setup::connected()))
+    // Connected while any app's hooks are on, so turning Claude Code's off doesn't hide the others.
+    let shows =
+        |store: &Store| setup::connected() || setup::Apps::read(&store.get(HOOK_APPS)).others();
+    r.handle_sync("agents:get", {
+        let store = store.clone();
+        move |_, _| Ok(json!({"sessions": snapshot(), "connected": shows(&store), "setupError": setup::last_error()}))
     });
-    r.handle_sync("agents:disconnect", |_, _| {
-        setup::disconnect();
-        Ok(json!(setup::connected()))
+    // The widget's button: switches Claude Code on and leaves the other switches as they are.
+    r.handle_sync("agents:connect", {
+        let store = store.clone();
+        move |_, _| {
+            let mut apps = setup::Apps::read(&store.get(HOOK_APPS));
+            apps.claude = true;
+            store.set(HOOK_APPS, apps.to_json());
+            setup::apply(apps);
+            Ok(json!(shows(&store)))
+        }
+    });
+    r.handle_sync("agents:disconnect", {
+        let store = store.clone();
+        move |_, _| {
+            let mut apps = setup::Apps::read(&store.get(HOOK_APPS));
+            apps.claude = false;
+            store.set(HOOK_APPS, apps.to_json());
+            setup::apply(apps);
+            Ok(json!(shows(&store)))
+        }
     });
     // How finishing agents are told.
     r.handle_sync("agents:alerts", |_, _| Ok(ALERTS.lock().to_json()));
@@ -1994,9 +2014,9 @@ mod tests {
         let a = Alerts::read(&Value::Null);
         assert_eq!(
             (a.mode, a.sound, a.quiet_in_front),
-            (completion::Mode::Smart, false, true)
+            (completion::Mode::Smart, false, false)
         );
-        let b = Alerts::read(&json!({"mode": "main", "sound": true, "quietInFront": false}));
+        let b = Alerts::read(&json!({"mode": "main", "sound": true, "quietInFront": true}));
         assert_eq!(Alerts::read(&b.to_json()), b);
         assert_eq!(b.mode, completion::Mode::MainOnly);
     }

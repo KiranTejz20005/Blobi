@@ -112,7 +112,7 @@ fn alerts(cx: &Cx) -> [Node; 3] {
         }
     };
     let mode = now["mode"].as_str().unwrap_or("smart").to_string();
-    let (sound, quiet) = (now["sound"].as_bool().unwrap_or(false), now["quietInFront"].as_bool().unwrap_or(true));
+    let (sound, quiet) = (now["sound"].as_bool().unwrap_or(false), now["quietInFront"].as_bool().unwrap_or(false));
     let pick_mode = set("mode");
     let (set_sound, set_quiet) = (set("sound"), set("quietInFront"));
     [
@@ -124,9 +124,9 @@ fn alerts(cx: &Cx) -> [Node; 3] {
             })
             .view(cx, segmented("finish-mode", &[("smart", "Smart"), ("all", "All"), ("main", "Main only")], &mode, move |v: &str| pick_mode(json!(v)))),
         row("Sound when an agent finishes").detail("The Windows notification sound").view(cx, switch(cx, "Sound when an agent finishes", sound, now.is_null(), move |v| set_sound(json!(v)))),
-        row("Quiet when its window is in front")
-            .detail("No banner when the terminal or app that runs the session is the one you are using")
-            .view(cx, switch(cx, "Quiet when its window is in front", quiet, now.is_null(), move |v| set_quiet(json!(v)))),
+        row("Quiet while its app is in front")
+            .detail("No banner while a terminal, or Cursor for Cursor sessions, is the app you are using")
+            .view(cx, switch(cx, "Quiet while its app is in front", quiet, now.is_null(), move |v| set_quiet(json!(v)))),
     ]
 }
 

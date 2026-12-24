@@ -372,6 +372,10 @@ impl Apps {
             codex: on("codex", false),
         }
     }
+    /// Whether an app other than Claude Code has its hooks on.
+    pub fn others(self) -> bool {
+        self.cursor || self.antigravity || self.codex
+    }
     pub fn to_json(self) -> Value {
         json!({"claude": self.claude, "cursor": self.cursor, "antigravity": self.antigravity, "codex": self.codex})
     }
