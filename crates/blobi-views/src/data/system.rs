@@ -342,6 +342,22 @@ pub struct ProviderLimits {
     pub limits: Vec<Limit>,
     /// `expired` or `unavailable`.
     pub error: Option<String>,
+    /// When the reading was taken, in ms.
+    pub at: Option<f64>,
+    /// An older reading, shown because the last check failed or was held back.
+    pub stale: bool,
+}
+impl ProviderLimits {
+    /// "as of 12m ago" for an older reading; None for a fresh one.
+    pub fn age(&self, now_ms: i64) -> Option<String> {
+        let at = self.at.filter(|_| self.stale)?;
+        let minutes = ((now_ms as f64 - at) / 60_000.0).floor().max(1.0) as i64;
+        Some(match minutes {
+            m if m < 60 => format!("as of {m}m ago"),
+            m if m < 48 * 60 => format!("as of {}h ago", m / 60),
+            m => format!("as of {}d ago", m / (24 * 60)),
+        })
+    }
 }
 /// How many AI tools the glance can show at once: pick any two.
 pub const MAX_AI_PROVIDERS: usize = 2;
@@ -429,8 +445,9 @@ pub fn ai_limits(cx: &Cx, enabled: bool) -> Option<Vec<ProviderLimits>> {
         }
     });
     if enabled {
-        // Limits move over minutes, and these are the providers' servers.
-        cx.scope("again").interval((), 120.0, move || ask(false));
+        // Limits move over minutes, and these are the providers' servers: the app reuses a reading
+        // under 20 s old and backs off a tool that fails.
+        cx.scope("again").interval((), 60.0, move || ask(false));
     }
     state.get()
 }
@@ -453,12 +470,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_older_reading_says_how_old() {
+        let p = |stale: bool| ProviderLimits { at: Some(0.0), stale, ..Default::default() };
+        assert_eq!(p(false).age(3_600_000), None);
+        assert_eq!(p(true).age(10_000).as_deref(), Some("as of 1m ago"));
+        assert_eq!(p(true).age(12 * 60_000).as_deref(), Some("as of 12m ago"));
+        assert_eq!(p(true).age(3 * 3_600_000).as_deref(), Some("as of 3h ago"));
+        assert_eq!(p(true).age(72 * 3_600_000).as_deref(), Some("as of 3d ago"));
+    }
+
+    #[test]
     fn hidden_limits_go_and_a_failed_tool_counts_as_one() {
         let limit = |label: &str| Limit { label: label.into(), ..Default::default() };
         let all = [
-            ProviderLimits { name: "Claude".into(), limits: vec![limit("SESSION"), limit("WEEK")], error: None },
-            ProviderLimits { name: "Codex".into(), limits: vec![limit("DAY")], error: None },
-            ProviderLimits { name: "Cursor".into(), limits: vec![], error: Some("expired".into()) },
+            ProviderLimits { name: "Claude".into(), limits: vec![limit("SESSION"), limit("WEEK")], error: None, ..Default::default() },
+            ProviderLimits { name: "Codex".into(), limits: vec![limit("DAY")], error: None, ..Default::default() },
+            ProviderLimits { name: "Cursor".into(), limits: vec![], error: Some("expired".into()), ..Default::default() },
         ];
         let names: Vec<_> = limit_choices(&all).into_iter().map(|c| c.1).collect();
         assert_eq!(names, ["Claude 5H", "Claude 7D", "Codex DAY", "Cursor"]);
