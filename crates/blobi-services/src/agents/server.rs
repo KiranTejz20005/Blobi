@@ -1,5 +1,5 @@
 //! The hook server on 127.0.0.1:47821. Loopback only: nothing off this machine can reach it.
-//! `POST /hook` (Claude Code) and `POST /cursor` (Cursor); everything else is 404.
+//! `POST /hook` (Claude Code), `/cursor` (Cursor), `/antigravity` and `/codex`; everything else is 404.
 use super::{apply_agent_event, apply_cursor_event, spawn, AgentResponder, AGENTS_PORT};
 use axum::body::Bytes;
 use axum::extract::DefaultBodyLimit;
@@ -71,7 +71,7 @@ fn from_browser(headers: &HeaderMap) -> bool {
 
 async fn handle(method: Method, uri: Uri, headers: HeaderMap, body: Bytes) -> Response {
     let path = uri.path();
-    if method != Method::POST || (path != "/hook" && path != "/cursor") {
+    if method != Method::POST || !matches!(path, "/hook" | "/cursor" | "/antigravity" | "/codex") {
         return StatusCode::NOT_FOUND.into_response();
     }
     if from_browser(&headers) || !has_token(&headers) {
@@ -80,7 +80,6 @@ async fn handle(method: Method, uri: Uri, headers: HeaderMap, body: Bytes) -> Re
     let Ok(event) = serde_json::from_slice::<Value>(&body) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let cursor = path == "/cursor";
 
     let (tx, rx) = tokio::sync::oneshot::channel::<Value>();
     let tx = Arc::new(Mutex::new(Some(tx)));
@@ -93,10 +92,11 @@ async fn handle(method: Method, uri: Uri, headers: HeaderMap, body: Bytes) -> Re
     })
     .with_on_close(move |cb| *slot.lock() = Some(cb));
 
-    if cursor {
-        apply_cursor_event(&event, responder);
-    } else {
-        apply_agent_event(&event, responder);
+    match path {
+        "/cursor" => apply_cursor_event(&event, responder),
+        "/antigravity" => super::apps::apply_antigravity_event(&event, responder),
+        "/codex" => super::apps::apply_codex_event(&event, responder),
+        _ => apply_agent_event(&event, responder),
     }
     let reply = rx.await.unwrap_or_else(|_| serde_json::json!({}));
     (

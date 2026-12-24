@@ -15,6 +15,9 @@ use std::collections::HashMap;
 const COALESCE_MS: i64 = 3_000;
 /// The same finish arriving again within this long is the same finish.
 const DEDUP_MS: i64 = 2_000;
+/// A session's own finish is told once per turn: a hook and its files (which notice later) can
+/// both report it. A new turn makes it news again ([`Completions::turn_started`]).
+const PARENT_DEDUP_MS: i64 = 60_000;
 /// How long each banner stays, unless the pointer holds it.
 pub const AGENT_MS: i64 = 3_200;
 pub const SUBAGENT_MS: i64 = 2_400;
@@ -134,7 +137,14 @@ impl Completions {
             return None;
         }
         self.groups.retain(|_, g| now - g.last <= COALESCE_MS);
-        self.seen.retain(|_, at| now - *at < DEDUP_MS);
+        self.seen.retain(|k, at| {
+            now - *at
+                < if k.ends_with(":main") {
+                    PARENT_DEDUP_MS
+                } else {
+                    DEDUP_MS
+                }
+        });
         self.parents.retain(|_, at| now - *at < AGENT_MS);
 
         let root = format!("{}:{}", f.source, f.session_id);
@@ -289,6 +299,8 @@ mod tests {
         let mut c = Completions::default();
         assert!(c.handle(&main("s"), 0).is_some());
         assert!(c.handle(&main("s"), 800).is_none());
+        // Its files noticing the same finish later is still the same finish, until a new turn.
+        assert!(c.handle(&main("s"), 25_000).is_none());
         assert!(c.handle(&sub("s2", "a", "x"), 0).is_some());
         assert!(c.handle(&sub("s2", "a", "x"), 100).is_none());
         // A subagent with no id of its own cannot be told from the next one, so each counts.

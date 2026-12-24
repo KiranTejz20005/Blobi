@@ -20,6 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+pub mod apps;
 pub mod bridge;
 pub mod claude;
 pub mod completion;
@@ -40,6 +41,8 @@ pub const AGENTS_PORT: u16 = 47821;
 /// Where the hook server's secret and the hook switches are kept in the store.
 const HOOK_TOKEN: &str = "agentHookToken";
 const HOOK_APPS: &str = "agentHooks";
+/// A Codex or Antigravity session its files do not show (yet) but its hook told of is kept this long.
+const STALE_HOOKED_MS: i64 = 30_000;
 /// Answer the terminal's own prompt after this long, so Claude Code is never left waiting on a closed notch.
 const HOLD_MS: u64 = 9 * 60 * 1000;
 const STALE_MS: i64 = 6 * 60 * 60 * 1000;
@@ -794,11 +797,28 @@ fn hold(
     session: &mut Session,
     wait: (Pending, String),
 ) {
+    hold_for(
+        st, seq, responder, event_name, input, session, wait, HOLD_MS,
+    )
+}
+
+/// The same, answered by the app itself after `ms` when nobody answers on the notch.
+#[allow(clippy::too_many_arguments)]
+fn hold_for(
+    st: &mut State,
+    seq: u64,
+    responder: &AgentResponder,
+    event_name: &str,
+    input: Option<&Value>,
+    session: &mut Session,
+    wait: (Pending, String),
+    ms: u64,
+) {
     let (pending, detail) = wait;
     let request_id = pending.id.clone();
     let rid = request_id.clone();
     let timer = spawn(async move {
-        tokio::time::sleep(Duration::from_millis(HOLD_MS)).await;
+        tokio::time::sleep(Duration::from_millis(ms)).await;
         expire(&rid);
     });
     session.state = "waiting".into();
@@ -826,7 +846,7 @@ fn hold(
 fn expire(request_id: &str) {
     let entry = STATE.lock().release(request_id);
     if let Some(e) = entry {
-        e.responder.send(json!({}));
+        e.responder.send(apps::unanswered(&e.hook_event_name));
         broadcast();
     }
 }
@@ -1245,6 +1265,16 @@ pub(crate) fn sync_file_agents() -> bool {
             };
             let git = prev.and_then(|p| p.git.clone());
             let was_working = prev.is_some_and(|p| p.state == "working");
+            // A request its hook is holding stays in sight, whatever the files say.
+            let pending = prev.and_then(|p| p.pending.clone());
+            let state = if pending.is_some() { "waiting" } else { state };
+            let detail = match (&pending, prev) {
+                (Some(_), Some(p)) => p.detail.clone(),
+                _ => detail.to_string(),
+            };
+            if !was_working && state == "working" {
+                COMPLETIONS.lock().turn_started(a.source, &a.id);
+            }
             st.sessions.insert(
                 a.id.clone(),
                 Session {
@@ -1254,9 +1284,9 @@ pub(crate) fn sync_file_agents() -> bool {
                     cwd: a.cwd.clone(),
                     state: state.into(),
                     title,
-                    detail: detail.into(),
+                    detail,
                     updated: a.mtime,
-                    pending: None,
+                    pending,
                     git,
                     subagents: 0,
                     tasks: VecDeque::new(),
@@ -1272,7 +1302,12 @@ pub(crate) fn sync_file_agents() -> bool {
         let stale: Vec<String> = st
             .sessions
             .values()
-            .filter(|s| (s.source == "codex" || s.source == "antigravity") && !seen.contains(&s.id))
+            .filter(|s| {
+                (s.source == "codex" || s.source == "antigravity")
+                    && !seen.contains(&s.id)
+                    && s.pending.is_none()
+                    && now_ms() - s.updated > STALE_HOOKED_MS
+            })
             .map(|s| s.id.clone())
             .collect();
         for id in stale {
@@ -1351,13 +1386,17 @@ fn answer(
     let Some(entry) = STATE.lock().release(request_id) else {
         return false;
     };
-    entry.responder.send(build_answer_reply(
-        &entry.hook_event_name,
-        allow,
-        Some(&entry.input),
-        answers,
-        typed,
-    ));
+    let own = apps::app_reply(&entry.hook_event_name, allow);
+    let for_claude = own.is_none();
+    entry.responder.send(own.unwrap_or_else(|| {
+        build_answer_reply(
+            &entry.hook_event_name,
+            allow,
+            Some(&entry.input),
+            answers,
+            typed,
+        )
+    }));
     let cwd = {
         let mut st = STATE.lock();
         st.sessions.get_mut(&entry.session_id).map(|s| {
@@ -1383,7 +1422,10 @@ fn answer(
             if allow { "Approved" } else { "Denied" },
         ),
     };
-    forward_to_claude(&entry.session_id, cwd.as_deref(), text);
+    // Only Claude Code's own sessions are told in the terminal what was answered.
+    if for_claude {
+        forward_to_claude(&entry.session_id, cwd.as_deref(), text);
+    }
     true
 }
 
@@ -1797,6 +1839,8 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
             match app.as_str() {
                 "claude" => apps.claude = on,
                 "cursor" => apps.cursor = on,
+                "antigravity" => apps.antigravity = on,
+                "codex" => apps.codex = on,
                 _ => return Ok(hooks_of(&store)),
             }
             store.set(HOOK_APPS, apps.to_json());
