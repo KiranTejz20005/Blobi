@@ -289,12 +289,17 @@ pub fn page(cx: &Cx) -> Node {
     // It rings once for each time it is set for, so a snoozed one rings again.
     let rung = cx.state(HashSet::<String>::new);
     let due = reminders.due();
+    // With a notch on several displays, only the one the pointer is on rings.
     cx.effect(due.as_ref().map(|d| format!("{}@{}", d.id, d.at)), {
-        let (stage, ringing) = (stage.clone(), ringing.clone());
+        let (stage, ringing, app) = (stage.clone(), ringing.clone(), cx.app());
         move || {
             if let Some(d) = due.filter(|d| rung.quiet(|r| r.insert(format!("{}@{}", d.id, d.at)))) {
-                ringing.put(Some(d));
-                stage.peek(View::Reminder, 60.0);
+                app.ask("notch:is-active", Vec::new(), move |here| {
+                    if here != serde_json::Value::Bool(false) {
+                        ringing.put(Some(d));
+                        stage.peek(View::Reminder, 60.0);
+                    }
+                });
             }
         }
     });
@@ -306,12 +311,18 @@ pub fn page(cx: &Cx) -> Node {
     let mode = if s.companion_mode == "screen" && !screen.installed { "focus" } else { &*s.companion_mode };
     let was_finished = cx.state(|| timer.finished());
     cx.effect(timer.finished(), {
-        let (stage, now) = (stage.clone(), timer.finished());
+        let (stage, now, app) = (stage.clone(), timer.finished(), cx.app());
         // A view that shows the timer says so itself.
         let shows_timer = view == View::Desk || (view == View::Home && show_companion && mode == "focus");
         move || {
             if now && !was_finished.quiet(|w| std::mem::replace(w, now)) && !(open && shows_timer) {
-                stage.peek(View::Done, 6.0);
+                // One timer for every display, and only the display the pointer is on opens.
+                let stage = stage.clone();
+                app.ask("notch:is-active", Vec::new(), move |here| {
+                    if here != serde_json::Value::Bool(false) {
+                        stage.peek(View::Done, 6.0);
+                    }
+                });
             }
             was_finished.quiet(|w| *w = now);
         }

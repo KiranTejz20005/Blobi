@@ -62,7 +62,6 @@ Kept from Electron unless it says otherwise. [feature-matrix.md](feature-matrix.
 | Fault | Effect |
 |---|---|
 | Desktop companions do not come back after a restart | They have to be pulled out again |
-| With several displays, each has its own focus timer, and reminders ring on all | Confusing with "all displays" chosen |
 | `git status` failing looks like a clean repository | The Local Git widget can be wrong |
 | Repeating calendar events stop after 2,000 steps | Very old daily events vanish |
 | Antigravity's list of changes stays at the first edit | Later edits are missing |
