@@ -32,6 +32,7 @@ To try a build without touching your own data: `.\target\release\Blobi.exe --san
 |---|---|
 | `crates/` | The program: see [docs/architecture.md](docs/architecture.md) |
 | `installer/` | The Windows installer |
+| `.github/` | CI on Windows, and the release workflow that builds the installer for a version tag |
 | `parity/` | Pictures of the Electron app that the interface is compared with |
 | `bench/` | Memory measurements, and the UI toolkits that were tried first |
 | `docs/` | How it works, [performance](docs/performance.md) and [what is not finished](docs/remaining-issues.md) |
