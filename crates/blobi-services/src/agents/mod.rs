@@ -13,7 +13,7 @@ use once_cell::sync::{Lazy, OnceCell};
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde_json::Map;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -22,6 +22,7 @@ use std::time::Duration;
 
 pub mod bridge;
 pub mod claude;
+pub mod completion;
 pub mod diff;
 pub mod files;
 pub mod github;
@@ -229,6 +230,11 @@ pub struct Session {
     pub updated: i64,
     pub pending: Option<Pending>,
     pub git: Option<GitState>,
+    /// Subagents it started that have not finished yet.
+    pub subagents: u32,
+    /// What each of them was asked to do, oldest first: a finish takes the oldest.
+    #[serde(skip)]
+    tasks: VecDeque<String>,
 }
 
 impl Session {
@@ -244,7 +250,13 @@ impl Session {
             updated: 0,
             pending: None,
             git: None,
+            subagents: 0,
+            tasks: VecDeque::new(),
         }
+    }
+    /// Working, or waiting on an answer: a finish from here is news.
+    fn running(&self) -> bool {
+        matches!(self.state.as_str(), "working" | "waiting")
     }
 }
 
@@ -376,6 +388,30 @@ fn new_request_id(session_id: &str) -> (u64, String) {
 }
 
 static STATE: Lazy<Mutex<State>> = Lazy::new(Default::default);
+static COMPLETIONS: Lazy<Mutex<completion::Completions>> = Lazy::new(Default::default);
+
+/// Tells the notch that a session or a subagent finished, if that is news. Called after the
+/// session list went out, so the notch already has the session in its finished state.
+fn tell_finished(f: completion::Finish) {
+    let banner = COMPLETIONS.lock().handle(&f, now_ms());
+    if let (Some(b), Some(h)) = (banner, HOST.get()) {
+        h.emit_all(
+            "agents:completed",
+            vec![serde_json::to_value(b).unwrap_or(Value::Null)],
+        );
+    }
+}
+fn finish_of(s: &Session, subagent: bool, task: String) -> completion::Finish {
+    let some = |t: String| Some(t).filter(|t| !t.is_empty());
+    completion::Finish {
+        source: s.source.clone(),
+        session_id: s.id.clone(),
+        agent_id: None,
+        task: some(task),
+        project: some(s.name.clone()),
+        subagent,
+    }
+}
 static HOST: OnceCell<SharedHost> = OnceCell::new();
 type Listener = Arc<dyn Fn(&[Value]) + Send + Sync>;
 static LISTENERS: Lazy<Mutex<Vec<(u64, Listener)>>> = Lazy::new(Default::default);
@@ -723,6 +759,7 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
     }
     let tool_input = event.get("tool_input");
     let mut held_request: Option<String> = None;
+    let mut finished: Option<completion::Finish> = None;
     // A new prompt or the end of the turn: whatever was still being asked is settled without us.
     let moot = if matches!(name.as_str(), "UserPromptSubmit" | "Stop") {
         STATE.lock().release_all(&id)
@@ -755,6 +792,7 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
         session.cwd = cwd.clone();
         session.name = or_else(basename(&cwd), &session.name);
         session.updated = now_ms();
+        let was_running = session.running();
 
         let mut handled = true;
         match name.as_str() {
@@ -763,6 +801,7 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
                 session.detail = "Ready".into();
             }
             "UserPromptSubmit" => {
+                COMPLETIONS.lock().turn_started(&session.source, &id);
                 session.state = "working".into();
                 session.detail = clip_v(event.get("prompt"), 140);
                 if session.title.is_empty() {
@@ -806,6 +845,13 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
                         ),
                     ));
                 } else {
+                    // Starting a subagent: what it was asked, for when it finishes.
+                    if matches!(tool_name.as_str(), "Task" | "Agent") {
+                        let asked = tool_input
+                            .and_then(|i| i.get("description").or_else(|| i.get("subagent_type")));
+                        session.tasks.push_back(clip_v(asked, 60));
+                        session.subagents = session.tasks.len() as u32;
+                    }
                     // Normal tool execution.
                     session.state = "working".into();
                     session.pending = None;
@@ -846,7 +892,21 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
                 session.state = "waiting".into();
                 session.detail = or_else(clip_v(event.get("message"), 140), "Needs your attention");
             }
+            "SubagentStop" => {
+                // The session itself carries on.
+                let asked = session.tasks.pop_front().unwrap_or_default();
+                session.subagents = session.tasks.len() as u32;
+                let kind = clip_v(event.get("agent_type"), 60);
+                let mut f = finish_of(&session, true, or_else(asked, &kind));
+                f.agent_id = Some(js_str(event.get("agent_id"))).filter(|a| !a.is_empty());
+                finished = Some(f);
+            }
             "Stop" => {
+                session.tasks.clear();
+                session.subagents = 0;
+                if was_running {
+                    finished = Some(finish_of(&session, false, session.title.clone()));
+                }
                 session.state = "done".into();
                 session.pending = None;
                 session.detail = or_else(clip_v(event.get("last_assistant_message"), 140), "Done");
@@ -934,6 +994,9 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
     }
     broadcast();
     responder.send(json!({}));
+    if let Some(f) = finished {
+        tell_finished(f);
+    }
 }
 
 /// A Cursor hook event. Cursor names the session `conversation_id` and its folders `workspace_roots`.
@@ -949,6 +1012,7 @@ pub fn apply_cursor_event(event: &Value, responder: AgentResponder) {
     }
     let id = format!("cursor:{raw}");
     let name = js_str(event.get("hook_event_name"));
+    let mut finished = None;
     let root0 = event
         .get("workspace_roots")
         .and_then(Value::as_array)
@@ -970,8 +1034,12 @@ pub fn apply_cursor_event(event: &Value, responder: AgentResponder) {
         session.cwd = cwd.clone();
         session.name = or_else(basename(&cwd), &session.name);
         session.updated = now_ms();
+        if name == "stop" && session.running() {
+            finished = Some(finish_of(&session, false, session.title.clone()));
+        }
         match name.as_str() {
             "beforeSubmitPrompt" => {
+                COMPLETIONS.lock().turn_started("cursor", &id);
                 session.state = "working".into();
                 session.detail = or_else(clip_v(event.get("prompt"), 140), "Working");
                 if session.title.is_empty() {
@@ -1010,6 +1078,9 @@ pub fn apply_cursor_event(event: &Value, responder: AgentResponder) {
     }
     refresh_git(&id, &cwd);
     broadcast();
+    if let Some(f) = finished {
+        tell_finished(f);
+    }
 }
 
 /// Codex and Antigravity: sessions inferred from the files they write (see files.rs).
@@ -1019,6 +1090,7 @@ pub(crate) fn sync_file_agents() -> bool {
     let agents = files::scan_file_agents();
     let active = !agents.is_empty();
     let mut changed = false;
+    let mut finished = vec![];
     {
         let mut st = STATE.lock();
         let mut seen = std::collections::HashSet::new();
@@ -1059,6 +1131,7 @@ pub(crate) fn sync_file_agents() -> bool {
                 }
             };
             let git = prev.and_then(|p| p.git.clone());
+            let was_working = prev.is_some_and(|p| p.state == "working");
             st.sessions.insert(
                 a.id.clone(),
                 Session {
@@ -1072,8 +1145,14 @@ pub(crate) fn sync_file_agents() -> bool {
                     updated: a.mtime,
                     pending: None,
                     git,
+                    subagents: 0,
+                    tasks: VecDeque::new(),
                 },
             );
+            let s = &st.sessions[&a.id];
+            if was_working && s.state == "done" {
+                finished.push(finish_of(s, false, s.title.clone()));
+            }
             changed = true;
         }
         let stale: Vec<String> = st
@@ -1090,6 +1169,7 @@ pub(crate) fn sync_file_agents() -> bool {
     if changed {
         broadcast();
     }
+    finished.into_iter().for_each(tell_finished);
     active
 }
 
@@ -1672,6 +1752,40 @@ mod tests {
             }
         );
         assert_eq!(parse_git_status("## No commits yet on dev\n").branch, "dev");
+    }
+
+    #[tokio::test]
+    async fn subagents_are_counted_until_they_finish() {
+        let id = sid("subs");
+        let send = |e: Value| {
+            let (r, _) = capture();
+            apply_agent_event(&e, r);
+        };
+        send(
+            json!({"session_id": id, "hook_event_name": "UserPromptSubmit", "cwd": "C:\\work\\proj", "prompt": "go"}),
+        );
+        for what in ["Search the code", "Read the docs"] {
+            send(
+                json!({"session_id": id, "hook_event_name": "PreToolUse", "tool_name": "Task", "tool_input": {"description": what, "prompt": "…"}}),
+            );
+        }
+        assert_eq!(session_json(&id).unwrap()["subagents"], 2);
+        send(
+            json!({"session_id": id, "hook_event_name": "SubagentStop", "agent_id": "a1", "agent_type": "Explore"}),
+        );
+        let s = session_json(&id).unwrap();
+        // The session itself is still at work.
+        assert_eq!(
+            (s["subagents"].as_u64(), s["state"].as_str()),
+            (Some(1), Some("working"))
+        );
+        assert!(s.get("tasks").is_none());
+        send(json!({"session_id": id, "hook_event_name": "Stop"}));
+        let s = session_json(&id).unwrap();
+        assert_eq!(
+            (s["subagents"].as_u64(), s["state"].as_str()),
+            (Some(0), Some("done"))
+        );
     }
 
     #[tokio::test]

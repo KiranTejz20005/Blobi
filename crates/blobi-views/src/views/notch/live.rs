@@ -1,6 +1,6 @@
 //! What the closed notch can be busy with: moments that pass, things that last, and how they share
 //! the bar and the circles beside it.
-use crate::data::agents::{active, Session};
+use crate::data::agents::{active, Completion, Session};
 use crate::data::media::NowPlaying;
 use crate::data::planner::Timer;
 use crate::kit::js::fixed;
@@ -24,6 +24,10 @@ pub enum Kind {
     Full,
     Update,
     FileReceived,
+    /// A coding agent finished its turn.
+    AgentDone,
+    /// One or more of an agent's subagents finished.
+    SubagentsDone,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -37,10 +41,16 @@ pub struct Moment {
     /// For a notification: the sending app and the message's second line.
     pub app: Option<String>,
     pub body: Option<String>,
+    /// For an agent finishing: who, what, and how many.
+    pub agent: Option<Completion>,
 }
 impl Moment {
     pub fn new(kind: Kind, name: impl Into<String>) -> Moment {
-        Moment { kind, name: name.into(), detail: None, level: None, app: None, body: None }
+        Moment { kind, name: name.into(), detail: None, level: None, app: None, body: None, agent: None }
+    }
+    pub fn agent(c: Completion) -> Moment {
+        let kind = if c.subagents() { Kind::SubagentsDone } else { Kind::AgentDone };
+        Moment { body: c.subtitle.clone(), agent: Some(c.clone()), ..Moment::new(kind, c.title) }
     }
     pub fn level(self, level: impl Into<Option<f64>>) -> Moment {
         Moment { level: level.into(), ..self }

@@ -17,12 +17,13 @@ fn cursor_url() -> String {
     format!("http://127.0.0.1:{AGENTS_PORT}/cursor")
 }
 
-const HOOKED: [&str; 7] = [
+const HOOKED: [&str; 8] = [
     "SessionStart",
     "UserPromptSubmit",
     "PreToolUse",
     "Notification",
     "Stop",
+    "SubagentStop",
     "SessionEnd",
     "PermissionRequest",
 ];

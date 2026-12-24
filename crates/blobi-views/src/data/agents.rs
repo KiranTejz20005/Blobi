@@ -118,6 +118,8 @@ pub struct Session {
     pub git: Option<Git>,
     pub diffs: Option<Vec<FileDiff>>,
     pub latest_diff: Option<FileDiff>,
+    /// Subagents it started that are still at work.
+    pub subagents: u32,
 }
 impl Session {
     /// Working, or waiting on you. Done and idle ones are not counted.
@@ -145,6 +147,38 @@ pub struct Message {
     pub role: Role,
     pub text: String,
     pub timestamp: f64,
+}
+
+/// A session or its subagents finished (`agents:completed`). The app has already decided it is
+/// news: repeats are dropped, and subagents finishing together arrive as one, counting up.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Completion {
+    /// Stays the same while a group of subagents grows.
+    pub id: String,
+    /// "agent" or "subagents".
+    pub kind: String,
+    pub count: u32,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub source: Source,
+    pub session_id: String,
+    pub dismiss_ms: f64,
+}
+impl Completion {
+    pub fn subagents(&self) -> bool {
+        self.kind == "subagents"
+    }
+    /// Seconds on the bar.
+    pub fn seconds(&self) -> f64 {
+        if self.dismiss_ms > 0.0 {
+            self.dismiss_ms / 1000.0
+        } else if self.subagents() {
+            2.4
+        } else {
+            3.2
+        }
+    }
 }
 
 /// How long the finish moment lasts, in seconds: the circle's "done" beat before it lets go.

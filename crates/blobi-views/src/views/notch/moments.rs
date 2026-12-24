@@ -1,6 +1,7 @@
 //! What makes the closed notch speak up for a beat, and what keeps it busy: headphones, a network,
 //! the battery, a volume key, a download, a recording (the top half of `pages/home.tsx`).
 use super::live::{Activity, Download, Kind, Moment, Since};
+use crate::data::agents::Completion;
 use crate::data::planner::Timer;
 use crate::data::system::{headphones, Battery, Privacy};
 use crate::data::{now_ms, on_event};
@@ -81,8 +82,8 @@ enum Event {
     },
 }
 
-/// `closed`: the notch is shut, so there is a bar to say it on.
-pub fn moments(cx: &Cx, privacy: &Privacy, battery: Battery, timer: &Timer, closed: bool) -> (Option<Moment>, Activity) {
+/// `closed`: the notch is shut, so there is a bar to say it on. `agents`: sessions are shown at all.
+pub fn moments(cx: &Cx, privacy: &Privacy, battery: Battery, timer: &Timer, closed: bool, agents: bool) -> (Option<Moment>, Activity) {
     let cx = &cx.scope("moments");
     let stage = Stage { now: cx.state(|| None), leaves: cx.state(|| None), warm: cx.state(|| false), app: cx.app() };
     cx.effect((), {
@@ -239,6 +240,18 @@ pub fn moments(cx: &Cx, privacy: &Privacy, battery: Battery, timer: &Timer, clos
         });
         cx.interval((), 1.2, ask);
     }
+
+    // A coding agent, or its subagents, finished. A group of subagents comes again with the same id
+    // and a larger count: the banner stays and counts up, and its time starts again.
+    on_event::<Completion>(cx, "agents:completed", {
+        let stage = stage.clone();
+        move |done| {
+            if let Some(done) = done.filter(|_| closed && agents) {
+                let secs = done.seconds();
+                stage.show(Moment::agent(done), secs);
+            }
+        }
+    });
 
     // An update that has downloaded and is waiting for a restart.
     cx.on("update:state", {

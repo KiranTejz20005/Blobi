@@ -20,7 +20,7 @@ const GREEN: &str = "#34C759";
 const LEAVE: f32 = 40.0;
 
 /// Each coding tool has its own colour.
-fn tint_of(s: Source) -> &'static str {
+pub(super) fn tint_of(s: Source) -> &'static str {
     match s {
         Source::Claude => CLAUDE,
         Source::Antigravity => "#4C9AFF",
@@ -294,6 +294,7 @@ fn agent_card(cx: &Cx, a: &Session, i: usize, calm: bool, desk: &Rc<dyn Desk>, c
                         span("mt-0.5 block truncate text-[10.5px] leading-tight text-white/55")
                             .child(span("font-semibold").css(format!("color:{tint}")).child(a.source.name()))
                             .child(text(format!(" · {}", state_name(a.state))))
+                            .child((a.subagents > 0).then(|| text(format!(" · {} {}", a.subagents, if a.subagents == 1 { "subagent" } else { "subagents" }))))
                             .child(named.then(|| text(format!(" · {}", a.name)))),
                     ),
                 ),

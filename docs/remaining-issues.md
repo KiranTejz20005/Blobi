@@ -16,6 +16,7 @@ What is not finished, not tested, or different from the Electron app. For whoeve
    - sleep and resume
    - pulling the companion out to the desktop
    - tooltips
+   - the banners for an agent and its subagents finishing, which have no reference picture yet
    - smoothness on displays other than the 165 Hz one it was measured on
 
 ## Looks

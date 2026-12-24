@@ -1,6 +1,7 @@
 //! What the notch says when it is closed (`CollapsedStatus.tsx`).
 use super::limits::rate_limits;
 use super::live::{build_name, countdown, elapsed, initials, megabytes, split, Activity, Kind, Live, Moment, Peek};
+use super::satellite::tint_of;
 use crate::data::agents::{Doing, Session};
 use crate::data::media::{simple_title, NowPlaying};
 use crate::data::planner::Timer;
@@ -21,6 +22,10 @@ pub const PLAYING_WIDTH: f32 = 248.0;
 /// A notification has two lines, like the Island's banner.
 pub const NOTIFICATION: (f32, f32) = (380.0, 64.0);
 pub const FILE: (f32, f32) = (370.0, 52.0);
+/// An agent finishing has two lines too: what finished, and what it was doing. Its subagents
+/// say less, so their banner is a little narrower.
+pub const AGENT: (f32, f32) = (372.0, 54.0);
+pub const SUBAGENTS: (f32, f32) = (344.0, 50.0);
 
 /// The Island's privacy colours: orange for the microphone, green for the camera.
 const MIC: &str = "#FF9500";
@@ -65,6 +70,8 @@ pub fn bar(cx: &Cx, b: &Bar) -> Node {
         match m.kind {
             Kind::Notification => notification(cx, m).key(format!("notification:{}:{}:{}", part(&m.app), m.name, part(&m.body))),
             Kind::FileReceived => file_received(cx, m).key(format!("file:{}", m.name)),
+            // Keyed by the banner's id, so a group of subagents counts up in place.
+            Kind::AgentDone | Kind::SubagentsDone => agent_done(cx, m).key(format!("agent:{}", m.agent.as_ref().map_or("", |a| &a.id))),
             kind => moment(cx, m).key(format!("{kind:?}:{}", m.name)),
         }
     } else if let Some(live @ (Live::Recording | Live::Build | Live::Download)) = main {
@@ -377,7 +384,7 @@ fn sides(cx: &Cx, m: &Moment) -> (Node, Node) {
         Kind::Charging => (word(cx, &m.name, None, false), charge(GOOD, true)),
         Kind::Battery => (word(cx, &m.name, None, false), charge(if m.level.is_some_and(|l| l <= LOW_LEVEL) { LOW } else { INK }, false)),
         // These have a layout of their own.
-        Kind::Notification | Kind::FileReceived => (nothing(), nothing()),
+        Kind::Notification | Kind::FileReceived | Kind::AgentDone | Kind::SubagentsDone => (nothing(), nothing()),
     }
 }
 
@@ -513,6 +520,115 @@ fn file_received(cx: &Cx, m: &Moment) -> Node {
                 ),
         )
         .child(div("flex shrink-0 items-center gap-1.5").stop_clicks().child(buttons).child(sent.then(|| span("text-[11px] font-semibold text-[#34C759] px-2 py-0.5").child("Done"))))
+}
+
+// ---- agents finishing
+
+/// A ring that leaves the emblem once and fades.
+fn wave(color: &str, width: f32, delay: f32, far: f32) -> Node {
+    span("absolute inset-0 rounded-full")
+        .css(format!("box-shadow:inset 0 0 0 {width}px {color}"))
+        .initial(pose().scale(0.85).opacity(0.85))
+        .animate(pose().scale(far).opacity(0))
+        .transition(tween(1.05).delay(delay).ease(EASE_OUT))
+}
+
+/// Where the n-th of `of` dots sits on a circle of `radius` round a box of `size`, starting at the top.
+fn orbit_spot(n: usize, of: usize, size: f32, radius: f32, dot: f32) -> (f32, f32) {
+    let a = -TAU / 4.0 + TAU * n as f32 / of.max(1) as f32;
+    (size / 2.0 + radius * a.cos() - dot / 2.0, size / 2.0 + radius * a.sin() - dot / 2.0)
+}
+
+/// The most dots the subagents' emblem draws; past that the count says the rest.
+const ORBIT: usize = 6;
+
+/// An agent finished, or some of its subagents did (after CatNotch's finished banner).
+///
+/// The session's own finish is the louder of the two: its emblem fills a ring in the tool's
+/// colour, a tick draws itself inside, a soft glow blooms and two rings leave it. Subagents are
+/// quieter: a grey ring with a small tick, and one dot round it for each subagent that finished,
+/// each new one springing into place as the count rolls up.
+fn agent_done(cx: &Cx, m: &Moment) -> Node {
+    let cx = &cx.scope("agent done");
+    let calm = cx.calm();
+    let Some(a) = m.agent.as_ref() else { return nothing() };
+    let tint = tint_of(a.source);
+    let subs = a.subagents();
+    const SIZE: f32 = 32.0;
+
+    let emblem = if subs {
+        let shown = (a.count as usize).clamp(1, ORBIT);
+        let dots = (0..shown).map(|i| {
+            const DOT: f32 = 5.0;
+            let (x, y) = orbit_spot(i, shown.max(3), SIZE, 13.5, DOT);
+            let dot = span("absolute rounded-full").key(i).css(format!("left:{x}px;top:{y}px;width:{DOT}px;height:{DOT}px;background:{tint};box-shadow:0 0 6px {tint}99"));
+            if calm {
+                dot
+            } else {
+                // Spots move as the circle fills up; each dot glides to its new place.
+                dot.layout_position().initial(pose().scale(0).opacity(0)).animate(pose().scale(1).opacity(1)).transition(pop().delay(0.12 + i.min(2) as f32 * 0.05))
+            }
+        });
+        div("relative grid shrink-0 place-items-center")
+            .size(SIZE, SIZE)
+            .child((!calm).then(|| wave(&format!("{tint}88"), 1.2, 0.05, 1.55).key(format!("wave {}", a.count))))
+            .child(ring(Ring { size: 24.0, stroke: Some(2.0), share: 1.0, color: "rgba(255,255,255,0.32)".into() }, check_mark("rgba(255,255,255,0.78)", 11.0, 2.6, 0.2)))
+            .child(presence(Leave::Pop).children(dots))
+    } else {
+        let glow = span("absolute -inset-1.5 rounded-full").css(format!("background:radial-gradient(circle, {tint}66 0%, {tint}00 70%)"));
+        let glow = if calm { glow.css("opacity:.5") } else { glow.initial(pose().opacity(0).scale(0.6)).animate(pose().opacity([0.0, 1.0, 0.45]).scale([0.6, 1.15, 1.0])).transition(tween(1.2).ease(EASE_OUT)) };
+        let waves = (!calm).then(|| [wave(tint, 1.6, 0.3, 2.0).key("w0"), wave(tint, 1.2, 0.52, 2.3).key("w1")]);
+        div("relative grid shrink-0 place-items-center")
+            .size(SIZE, SIZE)
+            .child(glow)
+            .children(waves.into_iter().flatten())
+            .child(ring(Ring { size: 28.0, stroke: Some(2.6), share: 1.0, color: tint.into() }, check_mark(tint, 13.0, 3.0, 0.32)))
+    };
+
+    // "3 subagents finished": the count rolls when another one joins.
+    let title = if subs && a.count > 1 {
+        span("flex min-w-0 items-baseline gap-[4px]").child(rolling(cx, &a.count.to_string(), "text-[13px] font-semibold leading-none text-white", "")).child(animated_phrase(
+            cx,
+            "subagents finished",
+            "truncate text-[13px] font-semibold leading-none text-white/90",
+            "",
+        ))
+    } else {
+        animated_phrase(cx, &a.title, "truncate text-[13px] font-semibold leading-none text-white", "")
+    };
+    let subtitle = a.subtitle.as_deref().filter(|s| !s.is_empty()).map(|s| animated_phrase(cx, s, "truncate text-[11.5px] leading-none text-white/55", ""));
+    let badge = span("shrink-0 rounded-full px-2 py-[3px] text-[10px] font-bold leading-none tracking-wide")
+        .css(if subs { "background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7)".to_string() } else { format!("background:{tint}26;color:{tint}") })
+        .child(a.source.name());
+    let (from, at) = from_edge(Side::Right, 10.0);
+    let spoken = [Some(a.title.as_str()), a.subtitle.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(", ");
+
+    div("flex min-w-0 flex-1 items-center gap-2.5 px-0.5")
+        .label(spoken.clone())
+        .title(spoken)
+        .initial(if calm { pose().opacity(0) } else { pose().opacity(0).scale(0.96) })
+        .animate(pose().opacity(1).scale(1))
+        .exit(pose().opacity(0).scale(0.97).with(tween(0.16).ease(EASE_STRONG)))
+        .transition(if calm { calm_tween() } else { spring(420.0, 28.0) })
+        .child(emblem)
+        .child(span("flex min-w-0 flex-1 flex-col justify-center gap-[5px]").initial(pose().opacity(0).x(-8)).animate(pose().opacity(1).x(0)).transition(pop().delay(0.08)).child(title).child(subtitle))
+        .child(span("shrink-0").initial(from).animate(at).transition(pop().delay(0.18)).child(badge))
+}
+
+/// A tick that draws itself, sized for an emblem.
+fn check_mark(color: &str, size: f32, stroke: f32, delay: f32) -> Node {
+    svg("").view(0.0, 0.0, 16.0, 16.0).size(size, size).child(
+        shape::path()
+            .attr("d", "M3 8.5l3.2 3.2L13 4.8")
+            .attr("fill", "none")
+            .attr("stroke", color)
+            .attr("stroke-width", stroke * 16.0 / size)
+            .attr("stroke-linecap", "round")
+            .attr("stroke-linejoin", "round")
+            .initial(pose().path_length(0))
+            .animate(pose().path_length(1))
+            .transition(tween(0.38).delay(delay).ease(EASE_OUT)),
+    )
 }
 
 // ---- things under way

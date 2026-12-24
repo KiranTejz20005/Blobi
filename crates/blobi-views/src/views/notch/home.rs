@@ -255,7 +255,7 @@ pub fn page(cx: &Cx) -> Node {
     let shelf_count = cx.state(|| 0usize);
 
     // ---- the closed bar
-    let (moment, activity) = moments(cx, &privacy, battery, &timer, !open);
+    let (moment, activity) = moments(cx, &privacy, battery, &timer, !open, s.show_agents);
     let nothing_chosen = !s.show_avatar && !s.show_music && !s.show_tasks;
     let bar_wants_ai = s.collapsed_right == "ai";
     // Nothing is asked of Anthropic or OpenAI while the readings are switched off.
@@ -650,6 +650,10 @@ pub fn page(cx: &Cx) -> Node {
         bar::FILE
     } else if is(Kind::Notification) {
         bar::NOTIFICATION
+    } else if is(Kind::AgentDone) {
+        bar::AGENT
+    } else if is(Kind::SubagentsDone) {
+        bar::SUBAGENTS
     } else {
         let wide = match () {
             _ if moment.is_some() => bar::MOMENT_WIDTH,
