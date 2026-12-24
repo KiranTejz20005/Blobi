@@ -30,13 +30,38 @@ jobs:
       - name: Installer
         shell: pwsh
         run: .\installer\build.ps1
+      - name: latest.json for the in-app updater
+        # Tauri's format, read by blobi-shell's updater. The signature stays empty until releases
+        # are signed (see PUBLIC_KEY in crates/blobi-shell/src/updater.rs): Blobi then only says
+        # that a newer version is out, and installs nothing it cannot check.
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?ms)^\[workspace\.package\].*?^version = "([^"]+)"').Groups[1].Value
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v$version" }
+          $latest = [ordered]@{
+            version  = $version
+            notes    = "See https://github.com/${{ github.repository }}/releases/tag/$tag"
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = [ordered]@{
+              "windows-x86_64" = [ordered]@{
+                signature = ""
+                url       = "https://github.com/${{ github.repository }}/releases/download/$tag/Blobi-Setup-$version.exe"
+              }
+            }
+          }
+          $latest | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM target/dist/latest.json
+          Get-Content target/dist/latest.json
       - uses: actions/upload-artifact@v4
         with:
           name: Blobi-Setup
-          path: target/dist/*.exe
+          path: |
+            target/dist/*.exe
+            target/dist/latest.json
       - name: Draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: gh release create "${{ github.ref_name }}" (Get-ChildItem target/dist/*.exe).FullName --draft --generate-notes --title "Blobi ${{ github.ref_name }}"
+        run: |
+          $files = @((Get-ChildItem target/dist/*.exe).FullName) + "target/dist/latest.json"
+          gh release create "${{ github.ref_name }}" @files --draft --generate-notes --title "Blobi ${{ github.ref_name }}"

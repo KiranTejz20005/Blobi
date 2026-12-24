@@ -20,17 +20,47 @@ const BEAT: f64 = 1.6;
 struct Stage {
     now: State<Option<Moment>>,
     leaves: State<Option<Timeout>>,
+    /// Finished agents waiting for the banner in front to go, each to get its own time.
+    queue: State<Vec<(Moment, f64)>>,
     warm: State<bool>,
     app: App,
 }
+/// Banners kept waiting at most; older ones give way.
+const QUEUED: usize = 6;
 impl Stage {
     fn show(&self, m: Moment, secs: f64) {
         self.now.set(Some(m));
-        let now = self.now.clone();
-        let t = self.app.after(secs, move || now.set(None));
+        let me = self.clone();
+        let t = self.app.after(secs, move || me.next());
         if let Some(old) = self.leaves.quiet(|l| l.replace(t)) {
             old.cancel();
         }
+    }
+    /// The next waiting banner, or nothing.
+    fn next(&self) {
+        let waiting = self.queue.quiet(|q| (!q.is_empty()).then(|| q.remove(0)));
+        match waiting {
+            Some((m, secs)) => self.show(m, secs),
+            None => self.now.set(None),
+        }
+    }
+    /// A finished agent. The same banner coming again (a group of subagents counting up) is shown
+    /// in place; another agent's banner waits its turn instead of cutting this one short.
+    fn show_agent(&self, m: Moment, secs: f64) {
+        let id = m.agent.as_ref().map(|c| c.id.clone());
+        let other = self.now.with(|n| n.as_ref().and_then(|n| n.agent.as_ref()).is_some_and(|c| Some(&c.id) != id.as_ref()));
+        if !other {
+            return self.show(m, secs);
+        }
+        self.queue.quiet(|q| match q.iter_mut().find(|(w, _)| w.agent.as_ref().map(|c| &c.id) == id.as_ref()) {
+            Some(w) => *w = (m, secs),
+            None => {
+                if q.len() >= QUEUED {
+                    q.remove(0);
+                }
+                q.push((m, secs));
+            }
+        });
     }
     /// Only what is news.
     fn tell(&self, m: Moment) {
@@ -85,7 +115,7 @@ enum Event {
 /// `closed`: the notch is shut, so there is a bar to say it on. `agents`: sessions are shown at all.
 pub fn moments(cx: &Cx, privacy: &Privacy, battery: Battery, timer: &Timer, closed: bool, agents: bool) -> (Option<Moment>, Activity) {
     let cx = &cx.scope("moments");
-    let stage = Stage { now: cx.state(|| None), leaves: cx.state(|| None), warm: cx.state(|| false), app: cx.app() };
+    let stage = Stage { now: cx.state(|| None), leaves: cx.state(|| None), queue: cx.state(Vec::new), warm: cx.state(|| false), app: cx.app() };
     cx.effect((), {
         let (app, warm) = (cx.app(), stage.warm.clone());
         move || {
@@ -248,7 +278,7 @@ pub fn moments(cx: &Cx, privacy: &Privacy, battery: Battery, timer: &Timer, clos
         move |done| {
             if let Some(done) = done.filter(|_| closed && agents) {
                 let secs = done.seconds();
-                stage.show(Moment::agent(done), secs);
+                stage.show_agent(Moment::agent(done), secs);
             }
         }
     });

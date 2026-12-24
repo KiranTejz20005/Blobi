@@ -4,9 +4,11 @@ use crate::events::{NotchPlace, RectPx, ShellEvent};
 use crate::textscale;
 use crate::util::{from_wide, wide_eq};
 use blobi_core::{json, Router, Value};
-use std::collections::VecDeque;
+use parking_lot::Mutex;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use windows::core::BOOL;
 use windows::Win32::Devices::Display::{
     DisplayConfigGetDeviceInfo, GetDisplayConfigBufferSizes, QueryDisplayConfig,
@@ -544,6 +546,34 @@ pub fn register(r: &mut Router, core: &Arc<Core>) {
     let c = core.clone();
     r.handle_sync("display:get-all", move |_c, _a| {
         Ok(infos(&c.displays.lock()))
+    });
+    // Whether the calling notch is the one that should open for a reminder or a finished focus
+    // session: with several displays, only one does. Each notch asks with the same key for the
+    // same reminder or session; the first to ask settles which notch it is, so the pointer moving
+    // between the asks can't leave none or two of them opening.
+    let c = core.clone();
+    let chosen: Arc<Mutex<HashMap<String, (String, Instant)>>> = Default::default();
+    r.handle_sync("notch:is-active", move |caller, a| {
+        let key = a.first().and_then(Value::as_str).map(str::to_string);
+        let mut chosen = chosen.lock();
+        chosen.retain(|_, (_, at)| at.elapsed() < Duration::from_secs(600));
+        if let Some(w) = key.as_ref().and_then(|k| chosen.get(k)) {
+            return Ok(json!(w.0 == caller.window));
+        }
+        let places = c.places.lock();
+        let spots: Vec<crate::here::Spot> = places
+            .iter()
+            .map(|p| crate::here::Spot {
+                window: &p.window,
+                bounds: (p.bounds.x, p.bounds.y, p.bounds.width, p.bounds.height),
+                primary: p.primary,
+            })
+            .collect();
+        let active = crate::here::active(&spots, crate::util::cursor()).map(str::to_string);
+        if let (Some(k), Some(w)) = (key, &active) {
+            chosen.insert(k, (w.clone(), Instant::now()));
+        }
+        Ok(json!(active.is_none_or(|w| w == caller.window)))
     });
 }
 

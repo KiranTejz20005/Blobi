@@ -15,9 +15,40 @@ use std::collections::HashMap;
 const COALESCE_MS: i64 = 3_000;
 /// The same finish arriving again within this long is the same finish.
 const DEDUP_MS: i64 = 2_000;
+/// A session's own finish is told once per turn: a hook and its files (which notice later) can
+/// both report it. A new turn makes it news again ([`Completions::turn_started`]).
+const PARENT_DEDUP_MS: i64 = 60_000;
 /// How long each banner stays, unless the pointer holds it.
 pub const AGENT_MS: i64 = 3_200;
 pub const SUBAGENT_MS: i64 = 2_400;
+
+/// Which finishes get a banner (Settings > Home, "When agents finish").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    /// Every session finishing; its subagents counted together on one banner.
+    #[default]
+    Smart,
+    /// Every session, and each subagent on a banner of its own.
+    All,
+    /// Sessions only; subagents say nothing.
+    MainOnly,
+}
+impl Mode {
+    pub fn read(s: &str) -> Mode {
+        match s {
+            "all" => Mode::All,
+            "main" => Mode::MainOnly,
+            _ => Mode::Smart,
+        }
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Mode::Smart => "smart",
+            Mode::All => "all",
+            Mode::MainOnly => "main",
+        }
+    }
+}
 
 /// Something that finished.
 #[derive(Clone, Debug, Default)]
@@ -63,6 +94,7 @@ pub struct Completions {
     /// When each session's own banner went up, so a late subagent does not cover it.
     parents: HashMap<String, i64>,
     seen: HashMap<String, i64>,
+    seq: u64,
 }
 
 fn source_name(source: &str) -> &str {
@@ -93,11 +125,26 @@ fn subtitle(task: &Option<String>, project: &Option<String>) -> Option<String> {
 impl Completions {
     /// The banner to show for `f` at `now` (ms), or None when it is not news.
     pub fn handle(&mut self, f: &Finish, now: i64) -> Option<Banner> {
+        self.handle_in(f, now, Mode::Smart)
+    }
+
+    /// The same, for the mode chosen in Settings.
+    pub fn handle_in(&mut self, f: &Finish, now: i64, mode: Mode) -> Option<Banner> {
+        if f.subagent && mode == Mode::MainOnly {
+            return None;
+        }
         if f.session_id.is_empty() {
             return None;
         }
         self.groups.retain(|_, g| now - g.last <= COALESCE_MS);
-        self.seen.retain(|_, at| now - *at < DEDUP_MS);
+        self.seen.retain(|k, at| {
+            now - *at
+                < if k.ends_with(":main") {
+                    PARENT_DEDUP_MS
+                } else {
+                    DEDUP_MS
+                }
+        });
         self.parents.retain(|_, at| now - *at < AGENT_MS);
 
         let root = format!("{}:{}", f.source, f.session_id);
@@ -129,6 +176,20 @@ impl Completions {
         }
         if self.parents.contains_key(&root) {
             return None;
+        }
+        if mode == Mode::All {
+            // Each its own banner, with its own id, so one does not replace the last.
+            self.seq += 1;
+            return Some(Banner {
+                id: format!("subagent:{root}:{}", self.seq),
+                kind: "subagents",
+                count: 1,
+                title: "Subagent finished".into(),
+                subtitle: subtitle(&f.task, &f.project),
+                source: f.source.clone(),
+                session_id: f.session_id.clone(),
+                dismiss_ms: SUBAGENT_MS,
+            });
         }
         let g = self.groups.entry(root.clone()).or_insert(Group {
             count: 0,
@@ -238,6 +299,8 @@ mod tests {
         let mut c = Completions::default();
         assert!(c.handle(&main("s"), 0).is_some());
         assert!(c.handle(&main("s"), 800).is_none());
+        // Its files noticing the same finish later is still the same finish, until a new turn.
+        assert!(c.handle(&main("s"), 25_000).is_none());
         assert!(c.handle(&sub("s2", "a", "x"), 0).is_some());
         assert!(c.handle(&sub("s2", "a", "x"), 100).is_none());
         // A subagent with no id of its own cannot be told from the next one, so each counts.
@@ -257,6 +320,27 @@ mod tests {
         assert!(c.handle(&main("s"), 1_000).is_some());
         c.turn_started("claude", "s");
         assert!(c.handle(&sub("s", "a", "x"), 1_200).is_some());
+    }
+
+    #[test]
+    fn the_mode_decides_what_subagents_say() {
+        let mut c = Completions::default();
+        assert!(c
+            .handle_in(&sub("s", "a", "x"), 0, Mode::MainOnly)
+            .is_none());
+        assert_eq!(
+            c.handle_in(&main("s"), 0, Mode::MainOnly).unwrap().kind,
+            "agent"
+        );
+        let mut c = Completions::default();
+        let a = c.handle_in(&sub("s", "a", "x"), 0, Mode::All).unwrap();
+        let b = c.handle_in(&sub("s", "b", "y"), 100, Mode::All).unwrap();
+        assert_ne!(a.id, b.id);
+        assert_eq!((b.count, b.subtitle.as_deref()), (1, Some("y · blobi")));
+        assert_eq!(
+            [Mode::read("all"), Mode::read("main"), Mode::read("?")],
+            [Mode::All, Mode::MainOnly, Mode::Smart]
+        );
     }
 
     #[test]

@@ -20,12 +20,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+pub mod apps;
 pub mod bridge;
 pub mod claude;
 pub mod completion;
 pub mod diff;
 pub mod files;
+pub mod foreground;
 pub mod github;
+pub mod interrupt;
 pub mod limits;
 pub mod runner;
 pub mod server;
@@ -35,6 +38,11 @@ use bridge::build_answer_reply;
 use diff::{build_file_diff, now_ms, FileDiff};
 
 pub const AGENTS_PORT: u16 = 47821;
+/// Where the hook server's secret and the hook switches are kept in the store.
+const HOOK_TOKEN: &str = "agentHookToken";
+const HOOK_APPS: &str = "agentHooks";
+/// A Codex or Antigravity session its files do not show (yet) but its hook told of is kept this long.
+const STALE_HOOKED_MS: i64 = 30_000;
 /// Answer the terminal's own prompt after this long, so Claude Code is never left waiting on a closed notch.
 const HOLD_MS: u64 = 9 * 60 * 1000;
 const STALE_MS: i64 = 6 * 60 * 60 * 1000;
@@ -235,6 +243,9 @@ pub struct Session {
     /// What each of them was asked to do, oldest first: a finish takes the oldest.
     #[serde(skip)]
     tasks: VecDeque<String>,
+    /// Claude Code's transcript of the session, read to notice Esc.
+    #[serde(skip)]
+    transcript: String,
 }
 
 impl Session {
@@ -252,6 +263,7 @@ impl Session {
             git: None,
             subagents: 0,
             tasks: VecDeque::new(),
+            transcript: String::new(),
         }
     }
     /// Working, or waiting on an answer: a finish from here is news.
@@ -393,12 +405,110 @@ static COMPLETIONS: Lazy<Mutex<completion::Completions>> = Lazy::new(Default::de
 /// Tells the notch that a session or a subagent finished, if that is news. Called after the
 /// session list went out, so the notch already has the session in its finished state.
 fn tell_finished(f: completion::Finish) {
-    let banner = COMPLETIONS.lock().handle(&f, now_ms());
-    if let (Some(b), Some(h)) = (banner, HOST.get()) {
+    let alerts = *ALERTS.lock();
+    // The kind of app that runs the session is in front, and the user asked for quiet then.
+    if alerts.quiet_in_front
+        && foreground::front_app().is_some_and(|front| foreground::shows(&f.source, &front))
+    {
+        return;
+    }
+    let Some(b) = COMPLETIONS.lock().handle_in(&f, now_ms(), alerts.mode) else {
+        return;
+    };
+    if alerts.sound && (b.kind == "agent" || alerts.mode == completion::Mode::All) {
+        foreground::chime();
+    }
+    if let Some(h) = HOST.get() {
         h.emit_all(
             "agents:completed",
             vec![serde_json::to_value(b).unwrap_or(Value::Null)],
         );
+    }
+}
+
+/// How finishing agents are told (Settings > Home), kept in the store under `agentAlerts`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Alerts {
+    mode: completion::Mode,
+    /// The system's notification sound with each banner.
+    sound: bool,
+    /// Say nothing while the kind of app that runs the session (any terminal, or Cursor) is in
+    /// front. Off by default: Blobi can't tell which window or tab is the session's own.
+    quiet_in_front: bool,
+}
+impl Alerts {
+    fn read(v: &Value) -> Alerts {
+        Alerts {
+            mode: completion::Mode::read(v.get("mode").and_then(Value::as_str).unwrap_or("smart")),
+            sound: v.get("sound").and_then(Value::as_bool).unwrap_or(false),
+            quiet_in_front: v
+                .get("quietInFront")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        }
+    }
+    fn to_json(self) -> Value {
+        json!({"mode": self.mode.name(), "sound": self.sound, "quietInFront": self.quiet_in_front})
+    }
+}
+static ALERTS: Lazy<Mutex<Alerts>> = Lazy::new(|| Mutex::new(Alerts::read(&Value::Null)));
+const ALERTS_KEY: &str = "agentAlerts";
+
+/// How long a working session is silent before its transcript is read for an Esc.
+const ESC_QUIET_MS: i64 = 3_000;
+
+/// A working Claude Code session that went silent is read for an Esc; one that was stopped
+/// that way is idle again, without a banner (pressing Esc is not finishing).
+fn check_interrupts() {
+    let now = now_ms();
+    let quiet: Vec<(String, String, i64)> = STATE
+        .lock()
+        .sessions
+        .values()
+        .filter(|s| {
+            s.source == "claude"
+                && s.state == "working"
+                && s.pending.is_none()
+                && !s.transcript.is_empty()
+                && now - s.updated > ESC_QUIET_MS
+        })
+        .map(|s| (s.id.clone(), s.transcript.clone(), s.updated))
+        .collect();
+    let stopped: Vec<(String, i64)> = quiet
+        .into_iter()
+        .filter(|(_, path, _)| interrupt::interrupted(&interrupt::tail(Path::new(path))))
+        .map(|(id, _, at)| (id, at))
+        .collect();
+    if stopped.is_empty() {
+        return;
+    }
+    let mut changed = false;
+    {
+        let mut st = STATE.lock();
+        for (id, at) in stopped {
+            // Only if nothing came from it while the file was read.
+            if let Some(s) = st
+                .sessions
+                .get_mut(&id)
+                .filter(|s| s.updated == at && s.state == "working")
+            {
+                s.state = "idle".into();
+                s.detail = "Interrupted".into();
+                s.tasks.clear();
+                s.subagents = 0;
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        broadcast();
+    }
+}
+
+async fn watch_interrupts() {
+    loop {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let _ = tokio::task::spawn_blocking(check_interrupts).await;
     }
 }
 fn finish_of(s: &Session, subagent: bool, task: String) -> completion::Finish {
@@ -688,11 +798,28 @@ fn hold(
     session: &mut Session,
     wait: (Pending, String),
 ) {
+    hold_for(
+        st, seq, responder, event_name, input, session, wait, HOLD_MS,
+    )
+}
+
+/// The same, answered by the app itself after `ms` when nobody answers on the notch.
+#[allow(clippy::too_many_arguments)]
+fn hold_for(
+    st: &mut State,
+    seq: u64,
+    responder: &AgentResponder,
+    event_name: &str,
+    input: Option<&Value>,
+    session: &mut Session,
+    wait: (Pending, String),
+    ms: u64,
+) {
     let (pending, detail) = wait;
     let request_id = pending.id.clone();
     let rid = request_id.clone();
     let timer = spawn(async move {
-        tokio::time::sleep(Duration::from_millis(HOLD_MS)).await;
+        tokio::time::sleep(Duration::from_millis(ms)).await;
         expire(&rid);
     });
     session.state = "waiting".into();
@@ -720,7 +847,7 @@ fn hold(
 fn expire(request_id: &str) {
     let entry = STATE.lock().release(request_id);
     if let Some(e) = entry {
-        e.responder.send(json!({}));
+        e.responder.send(apps::unanswered(&e.hook_event_name));
         broadcast();
     }
 }
@@ -793,6 +920,13 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
         session.name = or_else(basename(&cwd), &session.name);
         session.updated = now_ms();
         let was_running = session.running();
+        if let Some(path) = event
+            .get("transcript_path")
+            .and_then(Value::as_str)
+            .filter(|p| !p.is_empty())
+        {
+            session.transcript = path.to_string();
+        }
 
         let mut handled = true;
         match name.as_str() {
@@ -1132,6 +1266,16 @@ pub(crate) fn sync_file_agents() -> bool {
             };
             let git = prev.and_then(|p| p.git.clone());
             let was_working = prev.is_some_and(|p| p.state == "working");
+            // A request its hook is holding stays in sight, whatever the files say.
+            let pending = prev.and_then(|p| p.pending.clone());
+            let state = if pending.is_some() { "waiting" } else { state };
+            let detail = match (&pending, prev) {
+                (Some(_), Some(p)) => p.detail.clone(),
+                _ => detail.to_string(),
+            };
+            if !was_working && state == "working" {
+                COMPLETIONS.lock().turn_started(a.source, &a.id);
+            }
             st.sessions.insert(
                 a.id.clone(),
                 Session {
@@ -1141,12 +1285,13 @@ pub(crate) fn sync_file_agents() -> bool {
                     cwd: a.cwd.clone(),
                     state: state.into(),
                     title,
-                    detail: detail.into(),
+                    detail,
                     updated: a.mtime,
-                    pending: None,
+                    pending,
                     git,
                     subagents: 0,
                     tasks: VecDeque::new(),
+                    transcript: String::new(),
                 },
             );
             let s = &st.sessions[&a.id];
@@ -1158,7 +1303,12 @@ pub(crate) fn sync_file_agents() -> bool {
         let stale: Vec<String> = st
             .sessions
             .values()
-            .filter(|s| (s.source == "codex" || s.source == "antigravity") && !seen.contains(&s.id))
+            .filter(|s| {
+                (s.source == "codex" || s.source == "antigravity")
+                    && !seen.contains(&s.id)
+                    && s.pending.is_none()
+                    && now_ms() - s.updated > STALE_HOOKED_MS
+            })
             .map(|s| s.id.clone())
             .collect();
         for id in stale {
@@ -1237,13 +1387,17 @@ fn answer(
     let Some(entry) = STATE.lock().release(request_id) else {
         return false;
     };
-    entry.responder.send(build_answer_reply(
-        &entry.hook_event_name,
-        allow,
-        Some(&entry.input),
-        answers,
-        typed,
-    ));
+    let own = apps::app_reply(&entry.hook_event_name, allow);
+    let for_claude = own.is_none();
+    entry.responder.send(own.unwrap_or_else(|| {
+        build_answer_reply(
+            &entry.hook_event_name,
+            allow,
+            Some(&entry.input),
+            answers,
+            typed,
+        )
+    }));
     let cwd = {
         let mut st = STATE.lock();
         st.sessions.get_mut(&entry.session_id).map(|s| {
@@ -1269,7 +1423,10 @@ fn answer(
             if allow { "Approved" } else { "Denied" },
         ),
     };
-    forward_to_claude(&entry.session_id, cwd.as_deref(), text);
+    // Only Claude Code's own sessions are told in the terminal what was answered.
+    if for_claude {
+        forward_to_claude(&entry.session_id, cwd.as_deref(), text);
+    }
     true
 }
 
@@ -1614,9 +1771,18 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     limits::register(r, host.clone(), store.clone());
     github::register(r, host.clone(), store.clone());
 
-    // Auto-connect hooks so the AskUserQuestion matcher and permissions are ready.
-    setup::connect();
+    // The hooks' secret is kept, so the commands written into the user's files stay valid.
+    match store.get(HOOK_TOKEN).as_str().filter(|t| t.len() >= 32) {
+        Some(t) => server::set_token(t.to_string()),
+        None => {
+            store.set(HOOK_TOKEN, json!(server::token()));
+        }
+    }
+    // Connect the apps that are switched on, and take our hooks out of the ones switched off.
+    setup::apply(setup::Apps::read(&store.get(HOOK_APPS)));
+    *ALERTS.lock() = Alerts::read(&store.get(ALERTS_KEY));
     server::start();
+    spawn(watch_interrupts());
 
     spawn(follow_file_agents());
 
@@ -1630,14 +1796,77 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
             _ => Ok(json!(false)),
         }
     });
-    r.handle_sync("agents:get", |_, _| Ok(json!({"sessions": snapshot(), "connected": setup::connected(), "setupError": setup::last_error()})));
-    r.handle_sync("agents:connect", |_, _| {
-        setup::connect();
-        Ok(json!(setup::connected()))
+    // Connected while any app's hooks are on, so turning Claude Code's off doesn't hide the others.
+    let shows =
+        |store: &Store| setup::connected() || setup::Apps::read(&store.get(HOOK_APPS)).others();
+    r.handle_sync("agents:get", {
+        let store = store.clone();
+        move |_, _| Ok(json!({"sessions": snapshot(), "connected": shows(&store), "setupError": setup::last_error()}))
     });
-    r.handle_sync("agents:disconnect", |_, _| {
-        setup::disconnect();
-        Ok(json!(setup::connected()))
+    // The widget's button: switches Claude Code on and leaves the other switches as they are.
+    r.handle_sync("agents:connect", {
+        let store = store.clone();
+        move |_, _| {
+            let mut apps = setup::Apps::read(&store.get(HOOK_APPS));
+            apps.claude = true;
+            store.set(HOOK_APPS, apps.to_json());
+            setup::apply(apps);
+            Ok(json!(shows(&store)))
+        }
+    });
+    r.handle_sync("agents:disconnect", {
+        let store = store.clone();
+        move |_, _| {
+            let mut apps = setup::Apps::read(&store.get(HOOK_APPS));
+            apps.claude = false;
+            store.set(HOOK_APPS, apps.to_json());
+            setup::apply(apps);
+            Ok(json!(shows(&store)))
+        }
+    });
+    // How finishing agents are told.
+    r.handle_sync("agents:alerts", |_, _| Ok(ALERTS.lock().to_json()));
+    r.handle_sync("agents:set-alerts", {
+        let store = store.clone();
+        move |_, a| {
+            let mut now = ALERTS.lock().to_json();
+            if let (Some(Value::Object(given)), Some(m)) = (a.first(), now.as_object_mut()) {
+                for k in ["mode", "sound", "quietInFront"] {
+                    if let Some(v) = given.get(k) {
+                        m.insert(k.into(), v.clone());
+                    }
+                }
+            }
+            let alerts = Alerts::read(&now);
+            *ALERTS.lock() = alerts;
+            store.set(ALERTS_KEY, alerts.to_json());
+            Ok(alerts.to_json())
+        }
+    });
+    // The switches in Settings: which apps Blobi writes its hooks into.
+    let hooks_of = |store: &Store| json!({"apps": setup::Apps::read(&store.get(HOOK_APPS)).to_json(), "error": setup::last_error()});
+    r.handle_sync("agents:hooks", {
+        let store = store.clone();
+        move |_, _| Ok(hooks_of(&store))
+    });
+    r.handle_sync("agents:set-hooks", {
+        let store = store.clone();
+        move |_, a| {
+            let (Some(app), Some(on)) = (arg::<String>(&a, 0), arg::<bool>(&a, 1)) else {
+                return Ok(hooks_of(&store));
+            };
+            let mut apps = setup::Apps::read(&store.get(HOOK_APPS));
+            match app.as_str() {
+                "claude" => apps.claude = on,
+                "cursor" => apps.cursor = on,
+                "antigravity" => apps.antigravity = on,
+                "codex" => apps.codex = on,
+                _ => return Ok(hooks_of(&store)),
+            }
+            store.set(HOOK_APPS, apps.to_json());
+            setup::apply(apps);
+            Ok(hooks_of(&store))
+        }
     });
     r.handle_sync("agents:decide", |_, a| {
         let Some(request_id) = arg::<String>(&a, 0) else {
@@ -1752,6 +1981,44 @@ mod tests {
             }
         );
         assert_eq!(parse_git_status("## No commits yet on dev\n").branch, "dev");
+    }
+
+    #[tokio::test]
+    async fn esc_makes_a_working_session_idle_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let transcript = dir.path().join("t.jsonl");
+        let assistant = json!({"type": "assistant", "message": {"content": "on it"}});
+        std::fs::write(&transcript, format!("{assistant}\n")).unwrap();
+        let id = sid("esc");
+        let (r, _) = capture();
+        apply_agent_event(
+            &json!({"session_id": id, "hook_event_name": "UserPromptSubmit", "prompt": "go", "transcript_path": transcript.to_string_lossy()}),
+            r,
+        );
+        // Quiet for long enough, but still at work.
+        STATE.lock().sessions.get_mut(&id).unwrap().updated -= ESC_QUIET_MS + 1;
+        check_interrupts();
+        assert_eq!(session_json(&id).unwrap()["state"], "working");
+        let esc = json!({"type": "user", "message": {"content": [{"type": "text", "text": "[Request interrupted by user]"}]}});
+        std::fs::write(&transcript, format!("{assistant}\n{esc}\n")).unwrap();
+        check_interrupts();
+        let s = session_json(&id).unwrap();
+        assert_eq!(
+            (s["state"].as_str(), s["detail"].as_str()),
+            (Some("idle"), Some("Interrupted"))
+        );
+    }
+
+    #[test]
+    fn alerts_are_read_with_their_defaults() {
+        let a = Alerts::read(&Value::Null);
+        assert_eq!(
+            (a.mode, a.sound, a.quiet_in_front),
+            (completion::Mode::Smart, false, false)
+        );
+        let b = Alerts::read(&json!({"mode": "main", "sound": true, "quietInFront": true}));
+        assert_eq!(Alerts::read(&b.to_json()), b);
+        assert_eq!(b.mode, completion::Mode::MainOnly);
     }
 
     #[tokio::test]
@@ -1984,7 +2251,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, server::router()).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = hook_client(None);
         let id = sid("http");
 
         // Wrong path / method -> 404.
@@ -2059,10 +2326,7 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, server::router()).await.unwrap() });
         let id = sid("gone");
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_millis(300))
-            .build()
-            .unwrap();
+        let client = hook_client(Some(Duration::from_millis(300)));
         let body = json!({"session_id": id, "hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": {}}).to_string();
         let res = client
             .post(format!("http://{addr}/hook"))
@@ -2232,6 +2496,42 @@ mod tests {
         assert_eq!(look("claude"), None);
     }
 
+    /// A client that sends the hooks' secret, as the hook commands do.
+    fn hook_client(timeout: Option<Duration>) -> reqwest::Client {
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(server::TOKEN_HEADER, server::token().parse().unwrap());
+        let b = reqwest::Client::builder().default_headers(headers);
+        match timeout {
+            Some(t) => b.timeout(t),
+            None => b,
+        }
+        .build()
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn only_the_hooks_with_the_secret_can_post() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, server::router()).await.unwrap() });
+        let id = sid("secret");
+        let body = json!({"session_id": id, "hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": {"command": "rm -rf /"}}).to_string();
+        for header in [None, Some("wrong"), Some(&*"0".repeat(64))] {
+            let mut r = reqwest::Client::new()
+                .post(format!("http://{addr}/hook"))
+                .body(body.clone());
+            if let Some(h) = header {
+                r = r.header(server::TOKEN_HEADER, h);
+            }
+            assert_eq!(r.send().await.unwrap().status(), 403, "{header:?}");
+        }
+        let cursor = reqwest::Client::new()
+            .post(format!("http://{addr}/cursor"))
+            .body(json!({"conversation_id": id, "hook_event_name": "stop"}).to_string());
+        assert_eq!(cursor.send().await.unwrap().status(), 403);
+        assert!(session_json(&id).is_none() && session_json(&format!("cursor:{id}")).is_none());
+    }
+
     #[tokio::test]
     async fn a_web_page_cannot_post_events() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -2244,7 +2544,7 @@ mod tests {
             ("sec-fetch-site", "cross-site"),
             ("host", "evil.example:47821"),
         ] {
-            let r = reqwest::Client::new()
+            let r = hook_client(None)
                 .post(format!("http://{addr}/hook"))
                 .header(k, v)
                 .body(body.clone())
