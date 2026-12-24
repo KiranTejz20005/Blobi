@@ -35,6 +35,9 @@ use bridge::build_answer_reply;
 use diff::{build_file_diff, now_ms, FileDiff};
 
 pub const AGENTS_PORT: u16 = 47821;
+/// Where the hook server's secret and the hook switches are kept in the store.
+const HOOK_TOKEN: &str = "agentHookToken";
+const HOOK_APPS: &str = "agentHooks";
 /// Answer the terminal's own prompt after this long, so Claude Code is never left waiting on a closed notch.
 const HOLD_MS: u64 = 9 * 60 * 1000;
 const STALE_MS: i64 = 6 * 60 * 60 * 1000;
@@ -1614,8 +1617,15 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     limits::register(r, host.clone(), store.clone());
     github::register(r, host.clone(), store.clone());
 
-    // Auto-connect hooks so the AskUserQuestion matcher and permissions are ready.
-    setup::connect();
+    // The hooks' secret is kept, so the commands written into the user's files stay valid.
+    match store.get(HOOK_TOKEN).as_str().filter(|t| t.len() >= 32) {
+        Some(t) => server::set_token(t.to_string()),
+        None => {
+            store.set(HOOK_TOKEN, json!(server::token()));
+        }
+    }
+    // Connect the apps that are switched on, and take our hooks out of the ones switched off.
+    setup::apply(setup::Apps::read(&store.get(HOOK_APPS)));
     server::start();
 
     spawn(follow_file_agents());
@@ -1638,6 +1648,29 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     r.handle_sync("agents:disconnect", |_, _| {
         setup::disconnect();
         Ok(json!(setup::connected()))
+    });
+    // The switches in Settings: which apps Blobi writes its hooks into.
+    let hooks_of = |store: &Store| json!({"apps": setup::Apps::read(&store.get(HOOK_APPS)).to_json(), "error": setup::last_error()});
+    r.handle_sync("agents:hooks", {
+        let store = store.clone();
+        move |_, _| Ok(hooks_of(&store))
+    });
+    r.handle_sync("agents:set-hooks", {
+        let store = store.clone();
+        move |_, a| {
+            let (Some(app), Some(on)) = (arg::<String>(&a, 0), arg::<bool>(&a, 1)) else {
+                return Ok(hooks_of(&store));
+            };
+            let mut apps = setup::Apps::read(&store.get(HOOK_APPS));
+            match app.as_str() {
+                "claude" => apps.claude = on,
+                "cursor" => apps.cursor = on,
+                _ => return Ok(hooks_of(&store)),
+            }
+            store.set(HOOK_APPS, apps.to_json());
+            setup::apply(apps);
+            Ok(hooks_of(&store))
+        }
     });
     r.handle_sync("agents:decide", |_, a| {
         let Some(request_id) = arg::<String>(&a, 0) else {
@@ -1984,7 +2017,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, server::router()).await.unwrap() });
-        let client = reqwest::Client::new();
+        let client = hook_client(None);
         let id = sid("http");
 
         // Wrong path / method -> 404.
@@ -2059,10 +2092,7 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(listener, server::router()).await.unwrap() });
         let id = sid("gone");
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_millis(300))
-            .build()
-            .unwrap();
+        let client = hook_client(Some(Duration::from_millis(300)));
         let body = json!({"session_id": id, "hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": {}}).to_string();
         let res = client
             .post(format!("http://{addr}/hook"))
@@ -2232,6 +2262,42 @@ mod tests {
         assert_eq!(look("claude"), None);
     }
 
+    /// A client that sends the hooks' secret, as the hook commands do.
+    fn hook_client(timeout: Option<Duration>) -> reqwest::Client {
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(server::TOKEN_HEADER, server::token().parse().unwrap());
+        let b = reqwest::Client::builder().default_headers(headers);
+        match timeout {
+            Some(t) => b.timeout(t),
+            None => b,
+        }
+        .build()
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn only_the_hooks_with_the_secret_can_post() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, server::router()).await.unwrap() });
+        let id = sid("secret");
+        let body = json!({"session_id": id, "hook_event_name": "PermissionRequest", "tool_name": "Bash", "tool_input": {"command": "rm -rf /"}}).to_string();
+        for header in [None, Some("wrong"), Some(&*"0".repeat(64))] {
+            let mut r = reqwest::Client::new()
+                .post(format!("http://{addr}/hook"))
+                .body(body.clone());
+            if let Some(h) = header {
+                r = r.header(server::TOKEN_HEADER, h);
+            }
+            assert_eq!(r.send().await.unwrap().status(), 403, "{header:?}");
+        }
+        let cursor = reqwest::Client::new()
+            .post(format!("http://{addr}/cursor"))
+            .body(json!({"conversation_id": id, "hook_event_name": "stop"}).to_string());
+        assert_eq!(cursor.send().await.unwrap().status(), 403);
+        assert!(session_json(&id).is_none() && session_json(&format!("cursor:{id}")).is_none());
+    }
+
     #[tokio::test]
     async fn a_web_page_cannot_post_events() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -2244,7 +2310,7 @@ mod tests {
             ("sec-fetch-site", "cross-site"),
             ("host", "evil.example:47821"),
         ] {
-            let r = reqwest::Client::new()
+            let r = hook_client(None)
                 .post(format!("http://{addr}/hook"))
                 .header(k, v)
                 .body(body.clone())

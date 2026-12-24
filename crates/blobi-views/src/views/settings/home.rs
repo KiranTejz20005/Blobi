@@ -4,6 +4,7 @@ use super::{toggled, Ctx};
 use crate::data::settings::{Settings, MAX_CARDS};
 use crate::kit::widgets::WIDGETS;
 use blobi_ui::ui::*;
+use serde_json::{json, Value};
 
 pub fn glance(cx: &Cx, c: &Ctx) -> Node {
     let cx = &cx.scope("GlanceSection");
@@ -28,6 +29,7 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
         });
         usage = usage.below(chips(limits, &c.picked_limits(), c.pick(|s, key| s.hidden_limits = toggled(&s.hidden_limits, key))));
     }
+    let [claude_hooks, cursor_hooks] = hooks(cx);
     card(
         c.full_with(|_| {}).then_some(&*full),
         vec![
@@ -41,10 +43,43 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
                 .detail("Show running sessions in the closed notch, and offer the Agents widget")
                 .icon("Terminal", "bg-ios-orange")
                 .view(cx, switch(cx, "Claude sessions", s.show_agents, false, c.switch(|s, v| s.show_agents = v))),
+            claude_hooks,
+            cursor_hooks,
             row("Smart Stack").id("smart-stack").detail("Your small widgets in one card; scroll to flip").icon("Layers", "bg-ios-indigo").view(cx, on_home(cx, "Smart Stack", |s| &mut s.show_stack)),
             usage.view(cx, on_home(cx, "AI usage", |s| &mut s.show_ai_usage)),
         ],
     )
+}
+
+/// Which apps Blobi writes its hooks into. Off takes Blobi's entries out of that app's settings
+/// file again, and leaves the rest of the file as it was.
+fn hooks(cx: &Cx) -> [Node; 2] {
+    let cx = &cx.scope("AgentHooks");
+    let state = cx.state(|| Value::Null);
+    cx.effect((), {
+        let (app, state) = (cx.app(), state.clone());
+        move || app.ask("agents:hooks", Vec::new(), move |v| state.put(v))
+    });
+    let now = state.get();
+    let on = |app: &str| now["apps"][app].as_bool().unwrap_or(true);
+    let set = |app: &'static str| {
+        let (a, state) = (cx.app(), state.clone());
+        move |v: bool| {
+            a.ask("agents:set-hooks", vec![json!(app), json!(v)], {
+                let state = state.clone();
+                move |r| state.put(r)
+            })
+        }
+    };
+    let error = now["error"].as_str().filter(|e| !e.is_empty()).map(String::from);
+    let mut claude = row("Claude Code hooks").detail("Let Blobi see Claude Code sessions and answer its requests");
+    if let Some(e) = error {
+        claude = claude.below(span("text-[12px] leading-snug text-[var(--color-ios-red)]").child(e));
+    }
+    [
+        claude.view(cx, switch(cx, "Claude Code hooks", on("claude"), now.is_null(), set("claude"))),
+        row("Cursor hooks").detail("Let Blobi see Cursor's agent").view(cx, switch(cx, "Cursor hooks", on("cursor"), now.is_null(), set("cursor"))),
+    ]
 }
 
 pub fn closed(cx: &Cx, c: &Ctx) -> Node {

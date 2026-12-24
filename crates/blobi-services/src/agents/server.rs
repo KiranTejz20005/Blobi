@@ -11,6 +11,36 @@ use std::sync::Arc;
 
 type CloseCb = Box<dyn FnOnce() + Send>;
 
+/// The header every hook sends with the server's secret (an idea from CatNotch's hook server).
+pub const TOKEN_HEADER: &str = "X-Blobi-Token";
+static TOKEN: once_cell::sync::OnceCell<String> = once_cell::sync::OnceCell::new();
+
+/// A new secret: 64 hex digits from the system's random source.
+pub fn new_token() -> String {
+    format!(
+        "{}{}",
+        uuid::Uuid::new_v4().simple(),
+        uuid::Uuid::new_v4().simple()
+    )
+}
+/// Sets the secret saved from an earlier run, so the hooks in the user's files stay valid.
+/// Only the first call counts.
+pub fn set_token(t: String) {
+    let _ = TOKEN.set(t);
+}
+/// The secret the hooks must send. A fresh one if none was set.
+pub fn token() -> &'static str {
+    TOKEN.get_or_init(new_token)
+}
+/// Whether the request carries the secret. Every byte is compared, however early one differs.
+fn has_token(headers: &HeaderMap) -> bool {
+    let Some(sent) = headers.get(TOKEN_HEADER).map(|v| v.as_bytes()) else {
+        return false;
+    };
+    let want = token().as_bytes();
+    sent.len() == want.len() && sent.iter().zip(want).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+}
+
 /// Runs the registered close callback when the connection's handler future is dropped
 /// (client hung up) or finishes; the callback is a no-op once the request was answered.
 struct CloseGuard(Arc<Mutex<Option<CloseCb>>>);
@@ -44,7 +74,7 @@ async fn handle(method: Method, uri: Uri, headers: HeaderMap, body: Bytes) -> Re
     if method != Method::POST || (path != "/hook" && path != "/cursor") {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if from_browser(&headers) {
+    if from_browser(&headers) || !has_token(&headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
     let Ok(event) = serde_json::from_slice::<Value>(&body) else {
