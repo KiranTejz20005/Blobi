@@ -1,0 +1,36 @@
+# Builds and tests Blobi on Windows for every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Build
+        run: cargo build --locked --workspace --all-targets
+      - name: Tests
+        run: cargo test --locked --workspace
+      - name: Clippy
+        # Reported, not enforced yet: the code base has warnings from before this workflow.
+        run: cargo clippy --locked --workspace --all-targets
+        continue-on-error: true

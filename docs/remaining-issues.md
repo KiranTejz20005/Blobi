@@ -75,7 +75,7 @@ Kept from Electron unless it says otherwise. [feature-matrix.md](feature-matrix.
 ## In the repository
 
 - The Electron app, the website, the Android remote and the Tauri shell are in `archive/`. The Tauri shell does not build from there.
-- **No release workflow.** The old one built the Electron app and is in `archive/.github`, where GitHub does not run it. Releases are built with `installer/build.ps1` and uploaded by hand.
+- **Workflows.** `.github/workflows/ci.yml` builds and tests on Windows for every push and pull request. `release.yml` builds the installer for a `v*` tag and puts it on a draft release, which is published by hand. The old Electron workflow is in `archive/.github`, where GitHub does not run it.
 - Faults B13 and B20 to B22 of the [audit](audit-backend.md) are only in the Tauri shell and were left alone.
 - `tokio-stream` is a dependency nothing uses.
 - `npm ci` reports 17 known vulnerabilities in the Electron app's packages. The native app uses none of them.
