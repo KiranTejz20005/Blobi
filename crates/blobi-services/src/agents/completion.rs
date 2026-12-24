@@ -1,0 +1,271 @@
+//! Deciding what the notch says when an agent, or one of its subagents, finishes.
+//!
+//! The rules follow CatNotch's completion coordinator (MIT, Copyright (c) 2026 Chary,
+//! https://github.com/thecharydev/catnotch), written again here for Blobi's sessions:
+//!
+//! - A session finishing its turn gets a banner of its own, in its tool's colour.
+//! - Subagents finishing close together under one session are counted on one banner,
+//!   "3 subagents finished", rather than one banner each.
+//! - A subagent finishing late never replaces the banner of its session having finished.
+//! - The same event arriving twice (a hook and a file scan, a retry) is told once.
+use serde::Serialize;
+use std::collections::HashMap;
+
+/// Subagents finishing within this long of each other share a banner.
+const COALESCE_MS: i64 = 3_000;
+/// The same finish arriving again within this long is the same finish.
+const DEDUP_MS: i64 = 2_000;
+/// How long each banner stays, unless the pointer holds it.
+pub const AGENT_MS: i64 = 3_200;
+pub const SUBAGENT_MS: i64 = 2_400;
+
+/// Something that finished.
+#[derive(Clone, Debug, Default)]
+pub struct Finish {
+    /// "claude" | "cursor" | "codex" | "antigravity".
+    pub source: String,
+    /// The session; for a subagent, the session that started it.
+    pub session_id: String,
+    /// The subagent, when the tool names it.
+    pub agent_id: Option<String>,
+    /// What the session or subagent was doing.
+    pub task: Option<String>,
+    /// The folder's name.
+    pub project: Option<String>,
+    pub subagent: bool,
+}
+
+/// What the notch shows (sent to the views as `agents:completed`).
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Banner {
+    /// The same id while a group of subagents grows, so the banner counts up in place.
+    pub id: String,
+    /// "agent" | "subagents".
+    pub kind: &'static str,
+    /// How many subagents; 1 for a session.
+    pub count: u32,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub source: String,
+    pub session_id: String,
+    pub dismiss_ms: i64,
+}
+
+struct Group {
+    count: u32,
+    last: i64,
+}
+
+#[derive(Default)]
+pub struct Completions {
+    groups: HashMap<String, Group>,
+    /// When each session's own banner went up, so a late subagent does not cover it.
+    parents: HashMap<String, i64>,
+    seen: HashMap<String, i64>,
+}
+
+fn source_name(source: &str) -> &str {
+    match source {
+        "claude" => "Claude",
+        "cursor" => "Cursor",
+        "codex" => "Codex",
+        "antigravity" => "Antigravity",
+        _ => "Agent",
+    }
+}
+
+fn clean(s: &Option<String>) -> &str {
+    s.as_deref().map(str::trim).unwrap_or_default()
+}
+
+/// "task · project", or whichever there is.
+fn subtitle(task: &Option<String>, project: &Option<String>) -> Option<String> {
+    let (t, p) = (clean(task), clean(project));
+    match (t.is_empty(), p.is_empty()) {
+        (false, false) if !t.eq_ignore_ascii_case(p) => Some(format!("{t} · {p}")),
+        (false, _) => Some(t.into()),
+        (true, false) => Some(p.into()),
+        _ => None,
+    }
+}
+
+impl Completions {
+    /// The banner to show for `f` at `now` (ms), or None when it is not news.
+    pub fn handle(&mut self, f: &Finish, now: i64) -> Option<Banner> {
+        if f.session_id.is_empty() {
+            return None;
+        }
+        self.groups.retain(|_, g| now - g.last <= COALESCE_MS);
+        self.seen.retain(|_, at| now - *at < DEDUP_MS);
+        self.parents.retain(|_, at| now - *at < AGENT_MS);
+
+        let root = format!("{}:{}", f.source, f.session_id);
+        let role = if f.subagent {
+            format!("sub:{}", f.agent_id.as_deref().unwrap_or(""))
+        } else {
+            "main".into()
+        };
+        let key = format!("{root}:{role}");
+        if self.seen.contains_key(&key) && !(f.subagent && f.agent_id.is_none()) {
+            return None;
+        }
+        self.seen.insert(key, now);
+
+        if !f.subagent {
+            // The session finishing ends any count of its subagents.
+            self.groups.remove(&root);
+            self.parents.insert(root.clone(), now);
+            return Some(Banner {
+                id: format!("agent:{root}"),
+                kind: "agent",
+                count: 1,
+                title: format!("{} finished", source_name(&f.source)),
+                subtitle: subtitle(&f.task, &f.project),
+                source: f.source.clone(),
+                session_id: f.session_id.clone(),
+                dismiss_ms: AGENT_MS,
+            });
+        }
+        if self.parents.contains_key(&root) {
+            return None;
+        }
+        let g = self.groups.entry(root.clone()).or_insert(Group {
+            count: 0,
+            last: now,
+        });
+        g.count += 1;
+        g.last = now;
+        let count = g.count;
+        Some(Banner {
+            id: format!("subagents:{root}"),
+            kind: "subagents",
+            count,
+            title: if count == 1 {
+                "Subagent finished".into()
+            } else {
+                format!("{count} subagents finished")
+            },
+            // One names what it did; a group names the project, the one thing they share.
+            subtitle: if count == 1 {
+                subtitle(&f.task, &f.project)
+            } else {
+                subtitle(&None, &f.project).or_else(|| subtitle(&f.task, &None))
+            },
+            source: f.source.clone(),
+            session_id: f.session_id.clone(),
+            dismiss_ms: SUBAGENT_MS,
+        })
+    }
+
+    /// A new turn: its finish is news again, however soon it comes.
+    pub fn turn_started(&mut self, source: &str, session_id: &str) {
+        let root = format!("{source}:{session_id}");
+        self.seen.retain(|k, _| !k.starts_with(&format!("{root}:")));
+        self.parents.remove(&root);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn main(id: &str) -> Finish {
+        Finish {
+            source: "claude".into(),
+            session_id: id.into(),
+            project: Some("blobi".into()),
+            task: Some("Fix the tray".into()),
+            ..Default::default()
+        }
+    }
+    fn sub(id: &str, agent: &str, task: &str) -> Finish {
+        Finish {
+            subagent: true,
+            agent_id: Some(agent.into()),
+            task: Some(task.into()),
+            ..main(id)
+        }
+    }
+
+    #[test]
+    fn a_session_finishing_gets_its_own_banner() {
+        let mut c = Completions::default();
+        let b = c.handle(&main("s"), 0).unwrap();
+        assert_eq!(
+            (b.kind, b.count, b.title.as_str(), b.subtitle.as_deref()),
+            ("agent", 1, "Claude finished", Some("Fix the tray · blobi"))
+        );
+        assert_eq!(b.dismiss_ms, AGENT_MS);
+    }
+
+    #[test]
+    fn subagents_close_together_are_counted_on_one_banner() {
+        let mut c = Completions::default();
+        let one = c.handle(&sub("s", "a", "Search the code"), 0).unwrap();
+        assert_eq!(
+            (one.title.as_str(), one.subtitle.as_deref()),
+            ("Subagent finished", Some("Search the code · blobi"))
+        );
+        let two = c.handle(&sub("s", "b", "Read the docs"), 1_000).unwrap();
+        let three = c.handle(&sub("s", "c", "Run tests"), 2_500).unwrap();
+        assert_eq!(
+            (two.count, three.count, three.title.as_str()),
+            (2, 3, "3 subagents finished")
+        );
+        assert_eq!(
+            (one.id.clone(), three.subtitle.as_deref()),
+            (three.id.clone(), Some("blobi"))
+        );
+        // After a pause, a new group starts.
+        assert_eq!(c.handle(&sub("s", "d", "Lint"), 6_000).unwrap().count, 1);
+    }
+
+    #[test]
+    fn a_late_subagent_does_not_cover_its_session_finishing() {
+        let mut c = Completions::default();
+        c.handle(&sub("s", "a", "x"), 0).unwrap();
+        assert_eq!(c.handle(&main("s"), 500).unwrap().kind, "agent");
+        assert!(c.handle(&sub("s", "b", "y"), 900).is_none());
+        // Another session's subagent is its own news.
+        assert!(c.handle(&sub("t", "b", "y"), 900).is_some());
+        // Once the banner is gone, it may speak again.
+        assert!(c.handle(&sub("s", "c", "z"), 500 + AGENT_MS + 1).is_some());
+    }
+
+    #[test]
+    fn the_same_finish_twice_is_told_once() {
+        let mut c = Completions::default();
+        assert!(c.handle(&main("s"), 0).is_some());
+        assert!(c.handle(&main("s"), 800).is_none());
+        assert!(c.handle(&sub("s2", "a", "x"), 0).is_some());
+        assert!(c.handle(&sub("s2", "a", "x"), 100).is_none());
+        // A subagent with no id of its own cannot be told from the next one, so each counts.
+        let anon = Finish {
+            agent_id: None,
+            ..sub("s3", "", "x")
+        };
+        c.handle(&anon, 0).unwrap();
+        assert_eq!(c.handle(&anon, 100).unwrap().count, 2);
+    }
+
+    #[test]
+    fn a_new_turn_makes_its_finish_news_again() {
+        let mut c = Completions::default();
+        c.handle(&main("s"), 0).unwrap();
+        c.turn_started("claude", "s");
+        assert!(c.handle(&main("s"), 1_000).is_some());
+        c.turn_started("claude", "s");
+        assert!(c.handle(&sub("s", "a", "x"), 1_200).is_some());
+    }
+
+    #[test]
+    fn subtitles_say_what_there_is() {
+        let s =
+            |t: Option<&str>, p: Option<&str>| subtitle(&t.map(String::from), &p.map(String::from));
+        assert_eq!(s(Some("A"), Some("b")), Some("A · b".into()));
+        assert_eq!(s(Some("blobi"), Some("Blobi")), Some("blobi".into()));
+        assert_eq!(s(None, Some(" p ")), Some("p".into()));
+        assert_eq!(s(Some("  "), None), None);
+    }
+}
