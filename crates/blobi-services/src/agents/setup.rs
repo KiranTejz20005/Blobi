@@ -16,6 +16,119 @@ pub fn hook_url() -> String {
 fn cursor_url() -> String {
     format!("http://127.0.0.1:{AGENTS_PORT}/cursor")
 }
+fn app_url(app: &str) -> String {
+    format!("http://127.0.0.1:{AGENTS_PORT}/{app}")
+}
+/// The command for Antigravity's and Codex's hooks: the same secret, its own path, and a limit
+/// a little under the hook's own timeout. It must not change from run to run: Codex trusts a
+/// hook by its command, and asks again when it changes.
+fn app_command(app: &str, seconds: u32) -> String {
+    format!(
+        "curl -s -m {seconds} -X POST {} -H \"Content-Type: application/json\" -H \"{}: {}\" --data-binary @-",
+        app_url(app),
+        super::server::TOKEN_HEADER,
+        super::server::token()
+    )
+}
+
+/// Antigravity's global hooks file.
+fn antigravity_file(home: &Path) -> PathBuf {
+    home.join(".gemini").join("config").join("hooks.json")
+}
+/// Codex's hooks file: `%CODEX_HOME%\hooks.json`, else `~/.codex/hooks.json`.
+fn codex_file(home: &Path) -> PathBuf {
+    match std::env::var_os("CODEX_HOME").filter(|d| !d.is_empty()) {
+        Some(dir) => PathBuf::from(dir).join("hooks.json"),
+        None => home.join(".codex").join("hooks.json"),
+    }
+}
+/// Our entry's name in Antigravity's file, where each top-level key is one hook set.
+const AG_NAME: &str = "blobi";
+/// Antigravity waits for the notch up to 30 s, and gives up on the hook at 35 s.
+const AG_TIMEOUT: u32 = 35;
+/// Codex: approvals wait as long as Claude Code's; the rest only report.
+const CODEX_HOOKED: [(&str, u32); 4] = [
+    ("PermissionRequest", 600),
+    ("UserPromptSubmit", 5),
+    ("PostToolUse", 5),
+    ("Stop", 5),
+];
+
+fn connect_antigravity(home: &Path) -> Outcome<()> {
+    edit(&antigravity_file(home), |root| {
+        let held = app_command("antigravity", AG_TIMEOUT - 1);
+        let report = app_command("antigravity", 4);
+        root.insert(
+            AG_NAME.into(),
+            json!({
+                "enabled": true,
+                "PreToolUse": [{"matcher": "", "hooks": [{"type": "command", "command": held, "timeout": AG_TIMEOUT}]}],
+                "PostToolUse": [{"matcher": "", "hooks": [{"type": "command", "command": report, "timeout": 5}]}],
+                "Stop": [{"type": "command", "command": report, "timeout": 5}],
+            }),
+        );
+        Ok(())
+    })
+}
+fn disconnect_antigravity(home: &Path) -> Outcome<()> {
+    let file = antigravity_file(home);
+    if !file.exists() {
+        return Ok(());
+    }
+    edit(&file, |root| {
+        root.shift_remove(AG_NAME);
+        Ok(())
+    })
+}
+
+fn is_codex_ours(h: &Value) -> bool {
+    has_cmd(h, &app_url("codex"))
+}
+/// Takes our entries out of every group, and drops a group left empty. Other entries stay.
+fn drop_codex_ours(groups: &mut Vec<Value>) {
+    groups.retain_mut(|g| {
+        let Some(list) = g.get_mut("hooks").and_then(Value::as_array_mut) else {
+            return true;
+        };
+        let had = list.len();
+        list.retain(|h| !is_codex_ours(h));
+        list.len() == had || !list.is_empty()
+    });
+}
+fn connect_codex(home: &Path) -> Outcome<()> {
+    edit(&codex_file(home), |root| {
+        let hooks = obj_entry(root, "hooks")?;
+        for (event, timeout) in CODEX_HOOKED {
+            let groups = arr_entry(hooks, event)?;
+            drop_codex_ours(groups);
+            groups.push(json!({"hooks": [{"type": "command", "command": app_command("codex", timeout.saturating_sub(1).max(4)), "timeout": timeout}]}));
+        }
+        Ok(())
+    })
+}
+fn disconnect_codex(home: &Path) -> Outcome<()> {
+    let file = codex_file(home);
+    if !file.exists() {
+        return Ok(());
+    }
+    edit(&file, |root| {
+        let mut empty = false;
+        if let Some(hooks) = root.get_mut("hooks").and_then(Value::as_object_mut) {
+            hooks.retain(|_, groups| match groups.as_array_mut() {
+                Some(g) => {
+                    drop_codex_ours(g);
+                    !g.is_empty()
+                }
+                None => true,
+            });
+            empty = hooks.is_empty();
+        }
+        if empty {
+            root.shift_remove("hooks");
+        }
+        Ok(())
+    })
+}
 
 const HOOKED: [&str; 8] = [
     "SessionStart",
@@ -35,16 +148,22 @@ const CURSOR_HOOKED: [&str; 5] = [
     "stop",
 ];
 
+/// Every hook sends the server's secret, so no other program on this PC can post events or
+/// answer Claude's permission requests.
 fn command() -> String {
     format!(
-        "curl -s -m 600 -X POST {} -H \"Content-Type: application/json\" --data-binary @-",
-        hook_url()
+        "curl -s -m 600 -X POST {} -H \"Content-Type: application/json\" -H \"{}: {}\" --data-binary @-",
+        hook_url(),
+        super::server::TOKEN_HEADER,
+        super::server::token()
     )
 }
 fn cursor_command() -> String {
     format!(
-        "curl -s -m 10 -X POST {} -H \"Content-Type: application/json\" --data-binary @-",
-        cursor_url()
+        "curl -s -m 10 -X POST {} -H \"Content-Type: application/json\" -H \"{}: {}\" --data-binary @-",
+        cursor_url(),
+        super::server::TOKEN_HEADER,
+        super::server::token()
     )
 }
 
@@ -184,8 +303,14 @@ fn connect_cursor(home: &Path) -> Outcome<()> {
         let hooks = obj_entry(config, "hooks")?;
         for event in CURSOR_HOOKED {
             let list = arr_entry(hooks, event)?;
-            if !list.iter().any(|h| has_cmd(h, &url)) {
-                list.push(json!({"command": cursor_command()}));
+            match list.iter_mut().find(|h| has_cmd(h, &url)) {
+                // One written before the secret, or with an older one: bring it up to date.
+                Some(h) => {
+                    if let Some(o) = h.as_object_mut() {
+                        o.insert("command".into(), json!(cursor_command()));
+                    }
+                }
+                None => list.push(json!({"command": cursor_command()})),
             }
         }
         Ok(())
@@ -213,7 +338,72 @@ fn disconnect_cursor(home: &Path) -> Outcome<()> {
 /// does not keep the other from being set up.
 pub fn connect_at(home: &Path) -> Outcome<()> {
     let cursor = connect_cursor(home);
-    let claude = edit(&settings_path(home), |settings| {
+    both(connect_claude(home), cursor)
+}
+
+/// Which apps' files Blobi writes its hooks into. Off means our entries are taken out again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Apps {
+    pub claude: bool,
+    pub cursor: bool,
+    /// Antigravity's and Codex's approvals on the notch: off until switched on.
+    pub antigravity: bool,
+    pub codex: bool,
+}
+impl Default for Apps {
+    /// Claude Code and Cursor on, as before there were switches.
+    fn default() -> Self {
+        Apps {
+            claude: true,
+            cursor: true,
+            antigravity: false,
+            codex: false,
+        }
+    }
+}
+impl Apps {
+    /// From what was saved. A missing one is as it was before its switch existed.
+    pub fn read(v: &Value) -> Apps {
+        let on = |k: &str, or: bool| v.get(k).and_then(Value::as_bool).unwrap_or(or);
+        Apps {
+            claude: on("claude", true),
+            cursor: on("cursor", true),
+            antigravity: on("antigravity", false),
+            codex: on("codex", false),
+        }
+    }
+    pub fn to_json(self) -> Value {
+        json!({"claude": self.claude, "cursor": self.cursor, "antigravity": self.antigravity, "codex": self.codex})
+    }
+}
+
+/// Connects the apps that are on and disconnects the ones that are off, each file on its own.
+pub fn apply_at(home: &Path, apps: Apps) -> Outcome<()> {
+    let claude = if apps.claude {
+        connect_claude(home)
+    } else {
+        disconnect_claude(home)
+    };
+    let cursor = if apps.cursor {
+        connect_cursor(home)
+    } else {
+        disconnect_cursor(home)
+    };
+    let antigravity = if apps.antigravity {
+        connect_antigravity(home)
+    } else {
+        disconnect_antigravity(home)
+    };
+    let codex = if apps.codex {
+        connect_codex(home)
+    } else {
+        disconnect_codex(home)
+    };
+    both(both(claude, cursor), both(antigravity, codex))
+}
+
+fn connect_claude(home: &Path) -> Outcome<()> {
+    edit(&settings_path(home), |settings| {
         let cmd = command();
         let hooks = obj_entry(settings, "hooks")?;
         for event in HOOKED {
@@ -237,7 +427,9 @@ pub fn connect_at(home: &Path) -> Outcome<()> {
                     ),
                     Some(i) => set_timeouts(&mut groups[i]),
                 }
-            } else if !groups.iter().any(|g| group_hooks(g).iter().any(ours)) {
+            } else if let Some(g) = groups.iter_mut().find(|g| group_hooks(g).iter().any(ours)) {
+                refresh_commands(g);
+            } else {
                 let timeout = if event == "PermissionRequest" {
                     600
                 } else {
@@ -249,8 +441,7 @@ pub fn connect_at(home: &Path) -> Outcome<()> {
             }
         }
         Ok(())
-    });
-    both(claude, cursor)
+    })
 }
 
 fn both(a: Outcome<()>, b: Outcome<()>) -> Outcome<()> {
@@ -271,6 +462,7 @@ fn matcher_empty(g: &Value) -> bool {
 }
 
 fn set_timeouts(group: &mut Value) {
+    refresh_commands(group);
     if let Some(hs) = group.get_mut("hooks").and_then(Value::as_array_mut) {
         for h in hs {
             if ours(h) {
@@ -282,10 +474,26 @@ fn set_timeouts(group: &mut Value) {
     }
 }
 
+/// Our entries in a group get today's command: one written before the secret, or with an older
+/// one, is brought up to date. The user's entries are not touched.
+fn refresh_commands(group: &mut Value) {
+    if let Some(hs) = group.get_mut("hooks").and_then(Value::as_array_mut) {
+        for h in hs.iter_mut().filter(|h| ours(h)) {
+            if let Some(o) = h.as_object_mut() {
+                o.insert("command".into(), json!(command()));
+            }
+        }
+    }
+}
+
 /// Takes our hooks out again, and nothing else.
 pub fn disconnect_at(home: &Path) -> Outcome<()> {
     let cursor = disconnect_cursor(home);
-    let claude = edit(&settings_path(home), |settings| {
+    both(disconnect_claude(home), cursor)
+}
+
+fn disconnect_claude(home: &Path) -> Outcome<()> {
+    edit(&settings_path(home), |settings| {
         let mut empty = false;
         if let Some(hooks) = settings.get_mut("hooks").and_then(Value::as_object_mut) {
             hooks.retain(|_, groups| {
@@ -311,8 +519,7 @@ pub fn disconnect_at(home: &Path) -> Outcome<()> {
             settings.shift_remove("hooks");
         }
         Ok(())
-    });
-    both(claude, cursor)
+    })
 }
 
 /// Why the last connect or disconnect failed, for the page to show. `None` when it worked.
@@ -335,6 +542,9 @@ pub fn connected() -> bool {
 pub fn connect() {
     report(connect_at(&home_dir()));
 }
+pub fn apply(apps: Apps) {
+    report(apply_at(&home_dir(), apps));
+}
 pub fn disconnect() {
     report(disconnect_at(&home_dir()));
 }
@@ -342,6 +552,165 @@ pub fn disconnect() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hooks_send_the_secret_and_old_ones_are_brought_up_to_date() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        fs::create_dir_all(home.join(".claude")).unwrap();
+        fs::create_dir_all(home.join(".cursor")).unwrap();
+        // As Blobi 2.0.0 wrote them: no secret.
+        let old = format!(
+            "curl -s -m 600 -X POST {} -H \"Content-Type: application/json\" --data-binary @-",
+            hook_url()
+        );
+        let old_cursor = format!("curl -s -m 10 -X POST {} --data-binary @-", cursor_url());
+        fs::write(settings_path(home), json!({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": old, "timeout": 10}]}]}}).to_string()).unwrap();
+        fs::write(
+            cursor_file(home),
+            json!({"version": 1, "hooks": {"stop": [{"command": old_cursor}]}}).to_string(),
+        )
+        .unwrap();
+        connect_at(home).unwrap();
+        let claude = read(settings_path(home));
+        let stop = claude["hooks"]["Stop"].as_array().unwrap();
+        assert_eq!(stop.len(), 1, "updated, not added again");
+        let cmd = stop[0]["hooks"][0]["command"].as_str().unwrap();
+        assert!(
+            cmd.contains(super::super::server::token())
+                && cmd.contains(super::super::server::TOKEN_HEADER)
+        );
+        let cursor = read(cursor_file(home));
+        assert_eq!(cursor["hooks"]["stop"].as_array().unwrap().len(), 1);
+        assert!(cursor["hooks"]["stop"][0]["command"]
+            .as_str()
+            .unwrap()
+            .contains(super::super::server::token()));
+    }
+
+    #[test]
+    fn antigravity_and_codex_hooks_go_in_and_out_leaving_the_rest() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        std::env::remove_var("CODEX_HOME");
+        fs::create_dir_all(home.join(".gemini").join("config")).unwrap();
+        fs::create_dir_all(home.join(".codex")).unwrap();
+        fs::write(antigravity_file(home), r#"{"mine":{"PreToolUse":[]}}"#).unwrap();
+        fs::write(
+            codex_file(home),
+            r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]}}"#,
+        )
+        .unwrap();
+        let on = Apps {
+            antigravity: true,
+            codex: true,
+            ..Apps::default()
+        };
+        apply_at(home, on).unwrap();
+        apply_at(home, on).unwrap();
+        let ag = read(antigravity_file(home));
+        assert!(ag["mine"].is_object());
+        let pre = &ag[AG_NAME]["PreToolUse"][0];
+        assert_eq!(
+            (pre["matcher"].as_str(), pre["hooks"][0]["timeout"].as_u64()),
+            (Some(""), Some(35))
+        );
+        assert!(pre["hooks"][0]["command"]
+            .as_str()
+            .unwrap()
+            .contains("/antigravity"));
+        let cx = read(codex_file(home));
+        assert_eq!(
+            cx["hooks"]["Stop"].as_array().unwrap().len(),
+            2,
+            "theirs and ours, once"
+        );
+        assert_eq!(
+            cx["hooks"]["PermissionRequest"][0]["hooks"][0]["timeout"],
+            600
+        );
+        let cmd = cx["hooks"]["PermissionRequest"][0]["hooks"][0]["command"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(cmd.contains(super::super::server::token()));
+        // The same command every time: Codex trusts a hook by it.
+        apply_at(home, on).unwrap();
+        assert_eq!(
+            read(codex_file(home))["hooks"]["PermissionRequest"][0]["hooks"][0]["command"],
+            cmd.as_str()
+        );
+        apply_at(home, Apps::default()).unwrap();
+        assert_eq!(
+            read(antigravity_file(home)),
+            json!({"mine": {"PreToolUse": []}})
+        );
+        assert_eq!(
+            read(codex_file(home)),
+            json!({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}})
+        );
+        // Not installed: nothing is made.
+        let empty = tempfile::tempdir().unwrap();
+        apply_at(empty.path(), Apps::default()).unwrap();
+        assert!(!antigravity_file(empty.path()).exists() && !codex_file(empty.path()).exists());
+    }
+
+    #[test]
+    fn each_app_has_its_own_switch() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        fs::create_dir_all(home.join(".claude")).unwrap();
+        fs::create_dir_all(home.join(".cursor")).unwrap();
+        fs::write(settings_path(home), r#"{"model":"opus"}"#).unwrap();
+        apply_at(
+            home,
+            Apps {
+                claude: false,
+                cursor: true,
+                ..Apps::default()
+            },
+        )
+        .unwrap();
+        assert!(!connected_at(home));
+        assert!(read(cursor_file(home))["hooks"]["stop"].is_array());
+        apply_at(
+            home,
+            Apps {
+                claude: true,
+                cursor: false,
+                ..Apps::default()
+            },
+        )
+        .unwrap();
+        assert!(connected_at(home));
+        assert!(read(cursor_file(home))["hooks"]
+            .as_object()
+            .is_none_or(|h| h.get("stop").is_none()));
+        apply_at(
+            home,
+            Apps {
+                claude: false,
+                cursor: false,
+                ..Apps::default()
+            },
+        )
+        .unwrap();
+        assert!(!connected_at(home));
+        assert_eq!(read(settings_path(home)), json!({"model": "opus"}));
+        // Saved switches: a missing one is on, as before there were switches.
+        assert_eq!(Apps::read(&Value::Null), Apps::default());
+        assert_eq!(
+            Apps::read(&json!({"cursor": false})),
+            Apps {
+                cursor: false,
+                ..Apps::default()
+            }
+        );
+        assert!(
+            !Apps::default().antigravity && !Apps::default().codex,
+            "off until switched on"
+        );
+    }
 
     fn read(p: PathBuf) -> Value {
         serde_json::from_str(&fs::read_to_string(p).unwrap()).unwrap()

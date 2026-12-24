@@ -61,7 +61,6 @@ Kept from Electron unless it says otherwise. [feature-matrix.md](feature-matrix.
 
 | Fault | Effect |
 |---|---|
-| Hooks are written into Claude Code's and Cursor's settings at every start, with no switch to stop it | The uninstaller removes them; nothing else does |
 | Desktop companions do not come back after a restart | They have to be pulled out again |
 | With several displays, each has its own focus timer, and reminders ring on all | Confusing with "all displays" chosen |
 | `git status` failing looks like a clean repository | The Local Git widget can be wrong |
