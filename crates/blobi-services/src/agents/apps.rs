@@ -365,10 +365,10 @@ mod tests {
         // A session Codex's files already show is the one its hook events go to.
         let file = format!("codex:rollout-2026-12-24-{raw}x.jsonl");
         let raw2 = format!("{raw}x");
-        STATE.lock().sessions.insert(
-            file.clone(),
-            Session::new(&file, "codex", "api".into(), String::new()),
-        );
+        let mut from_files = Session::new(&file, "codex", "api".into(), String::new());
+        // Recent, so that a file scan in another test does not take it away meanwhile.
+        from_files.updated = now_ms();
+        STATE.lock().sessions.insert(file.clone(), from_files);
         let (r, _) = capture();
         apply_codex_event(
             &json!({"session_id": raw2, "hook_event_name": "UserPromptSubmit", "prompt": "more"}),
