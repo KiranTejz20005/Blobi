@@ -29,7 +29,7 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
         });
         usage = usage.below(chips(limits, &c.picked_limits(), c.pick(|s, key| s.hidden_limits = toggled(&s.hidden_limits, key))));
     }
-    let [claude_hooks, cursor_hooks] = hooks(cx);
+    let [claude_hooks, cursor_hooks, antigravity_hooks, codex_hooks] = hooks(cx);
     let [finish_mode, finish_sound, finish_quiet] = alerts(cx);
     card(
         c.full_with(|_| {}).then_some(&*full),
@@ -46,6 +46,8 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
                 .view(cx, switch(cx, "Claude sessions", s.show_agents, false, c.switch(|s, v| s.show_agents = v))),
             claude_hooks,
             cursor_hooks,
+            antigravity_hooks,
+            codex_hooks,
             finish_mode,
             finish_sound,
             finish_quiet,
@@ -57,7 +59,7 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
 
 /// Which apps Blobi writes its hooks into. Off takes Blobi's entries out of that app's settings
 /// file again, and leaves the rest of the file as it was.
-fn hooks(cx: &Cx) -> [Node; 2] {
+fn hooks(cx: &Cx) -> [Node; 4] {
     let cx = &cx.scope("AgentHooks");
     let state = cx.state(|| Value::Null);
     cx.effect((), {
@@ -65,7 +67,7 @@ fn hooks(cx: &Cx) -> [Node; 2] {
         move || app.ask("agents:hooks", Vec::new(), move |v| state.put(v))
     });
     let now = state.get();
-    let on = |app: &str| now["apps"][app].as_bool().unwrap_or(true);
+    let on = |app: &str| now["apps"][app].as_bool().unwrap_or(matches!(app, "claude" | "cursor"));
     let set = |app: &'static str| {
         let (a, state) = (cx.app(), state.clone());
         move |v: bool| {
@@ -83,6 +85,10 @@ fn hooks(cx: &Cx) -> [Node; 2] {
     [
         claude.view(cx, switch(cx, "Claude Code hooks", on("claude"), now.is_null(), set("claude"))),
         row("Cursor hooks").detail("Let Blobi see Cursor's agent").view(cx, switch(cx, "Cursor hooks", on("cursor"), now.is_null(), set("cursor"))),
+        row("Antigravity approvals")
+            .detail("Approve Antigravity's commands and file changes from the notch. Unanswered after 30 s, Antigravity asks you itself")
+            .view(cx, switch(cx, "Antigravity approvals", on("antigravity"), now.is_null(), set("antigravity"))),
+        row("Codex approvals").detail("Approve Codex's requests from the notch. Codex asks you once to trust the hook (/hooks)").view(cx, switch(cx, "Codex approvals", on("codex"), now.is_null(), set("codex"))),
     ]
 }
 
