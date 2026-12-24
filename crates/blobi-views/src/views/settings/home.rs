@@ -30,6 +30,7 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
         usage = usage.below(chips(limits, &c.picked_limits(), c.pick(|s, key| s.hidden_limits = toggled(&s.hidden_limits, key))));
     }
     let [claude_hooks, cursor_hooks] = hooks(cx);
+    let [finish_mode, finish_sound, finish_quiet] = alerts(cx);
     card(
         c.full_with(|_| {}).then_some(&*full),
         vec![
@@ -45,6 +46,9 @@ pub fn glance(cx: &Cx, c: &Ctx) -> Node {
                 .view(cx, switch(cx, "Claude sessions", s.show_agents, false, c.switch(|s, v| s.show_agents = v))),
             claude_hooks,
             cursor_hooks,
+            finish_mode,
+            finish_sound,
+            finish_quiet,
             row("Smart Stack").id("smart-stack").detail("Your small widgets in one card; scroll to flip").icon("Layers", "bg-ios-indigo").view(cx, on_home(cx, "Smart Stack", |s| &mut s.show_stack)),
             usage.view(cx, on_home(cx, "AI usage", |s| &mut s.show_ai_usage)),
         ],
@@ -79,6 +83,44 @@ fn hooks(cx: &Cx) -> [Node; 2] {
     [
         claude.view(cx, switch(cx, "Claude Code hooks", on("claude"), now.is_null(), set("claude"))),
         row("Cursor hooks").detail("Let Blobi see Cursor's agent").view(cx, switch(cx, "Cursor hooks", on("cursor"), now.is_null(), set("cursor"))),
+    ]
+}
+
+/// How an agent finishing is told: which finishes get a banner, a sound, and whether the window
+/// that shows the session being in front keeps it quiet.
+fn alerts(cx: &Cx) -> [Node; 3] {
+    let cx = &cx.scope("AgentAlerts");
+    let state = cx.state(|| Value::Null);
+    cx.effect((), {
+        let (app, state) = (cx.app(), state.clone());
+        move || app.ask("agents:alerts", Vec::new(), move |v| state.put(v))
+    });
+    let now = state.get();
+    let set = |key: &'static str| {
+        let (a, state) = (cx.app(), state.clone());
+        move |v: Value| {
+            a.ask("agents:set-alerts", vec![json!({ key: v })], {
+                let state = state.clone();
+                move |r| state.put(r)
+            })
+        }
+    };
+    let mode = now["mode"].as_str().unwrap_or("smart").to_string();
+    let (sound, quiet) = (now["sound"].as_bool().unwrap_or(false), now["quietInFront"].as_bool().unwrap_or(true));
+    let pick_mode = set("mode");
+    let (set_sound, set_quiet) = (set("sound"), set("quietInFront"));
+    [
+        row("When agents finish")
+            .detail(match &*mode {
+                "all" => "Every session, and each subagent on its own",
+                "main" => "Sessions only, subagents say nothing",
+                _ => "Every session; subagents counted together",
+            })
+            .view(cx, segmented("finish-mode", &[("smart", "Smart"), ("all", "All"), ("main", "Main only")], &mode, move |v: &str| pick_mode(json!(v)))),
+        row("Sound when an agent finishes").detail("The Windows notification sound").view(cx, switch(cx, "Sound when an agent finishes", sound, now.is_null(), move |v| set_sound(json!(v)))),
+        row("Quiet when its window is in front")
+            .detail("No banner when the terminal or app that runs the session is the one you are using")
+            .view(cx, switch(cx, "Quiet when its window is in front", quiet, now.is_null(), move |v| set_quiet(json!(v)))),
     ]
 }
 

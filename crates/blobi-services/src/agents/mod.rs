@@ -25,7 +25,9 @@ pub mod claude;
 pub mod completion;
 pub mod diff;
 pub mod files;
+pub mod foreground;
 pub mod github;
+pub mod interrupt;
 pub mod limits;
 pub mod runner;
 pub mod server;
@@ -238,6 +240,9 @@ pub struct Session {
     /// What each of them was asked to do, oldest first: a finish takes the oldest.
     #[serde(skip)]
     tasks: VecDeque<String>,
+    /// Claude Code's transcript of the session, read to notice Esc.
+    #[serde(skip)]
+    transcript: String,
 }
 
 impl Session {
@@ -255,6 +260,7 @@ impl Session {
             git: None,
             subagents: 0,
             tasks: VecDeque::new(),
+            transcript: String::new(),
         }
     }
     /// Working, or waiting on an answer: a finish from here is news.
@@ -396,12 +402,109 @@ static COMPLETIONS: Lazy<Mutex<completion::Completions>> = Lazy::new(Default::de
 /// Tells the notch that a session or a subagent finished, if that is news. Called after the
 /// session list went out, so the notch already has the session in its finished state.
 fn tell_finished(f: completion::Finish) {
-    let banner = COMPLETIONS.lock().handle(&f, now_ms());
-    if let (Some(b), Some(h)) = (banner, HOST.get()) {
+    let alerts = *ALERTS.lock();
+    // The window that shows the session is in front: the user can see it finish.
+    if alerts.quiet_in_front
+        && foreground::front_app().is_some_and(|front| foreground::shows(&f.source, &front))
+    {
+        return;
+    }
+    let Some(b) = COMPLETIONS.lock().handle_in(&f, now_ms(), alerts.mode) else {
+        return;
+    };
+    if alerts.sound && (b.kind == "agent" || alerts.mode == completion::Mode::All) {
+        foreground::chime();
+    }
+    if let Some(h) = HOST.get() {
         h.emit_all(
             "agents:completed",
             vec![serde_json::to_value(b).unwrap_or(Value::Null)],
         );
+    }
+}
+
+/// How finishing agents are told (Settings > Home), kept in the store under `agentAlerts`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Alerts {
+    mode: completion::Mode,
+    /// The system's notification sound with each banner.
+    sound: bool,
+    /// Say nothing when the session's own window is in front.
+    quiet_in_front: bool,
+}
+impl Alerts {
+    fn read(v: &Value) -> Alerts {
+        Alerts {
+            mode: completion::Mode::read(v.get("mode").and_then(Value::as_str).unwrap_or("smart")),
+            sound: v.get("sound").and_then(Value::as_bool).unwrap_or(false),
+            quiet_in_front: v
+                .get("quietInFront")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
+        }
+    }
+    fn to_json(self) -> Value {
+        json!({"mode": self.mode.name(), "sound": self.sound, "quietInFront": self.quiet_in_front})
+    }
+}
+static ALERTS: Lazy<Mutex<Alerts>> = Lazy::new(|| Mutex::new(Alerts::read(&Value::Null)));
+const ALERTS_KEY: &str = "agentAlerts";
+
+/// How long a working session is silent before its transcript is read for an Esc.
+const ESC_QUIET_MS: i64 = 3_000;
+
+/// A working Claude Code session that went silent is read for an Esc; one that was stopped
+/// that way is idle again, without a banner (pressing Esc is not finishing).
+fn check_interrupts() {
+    let now = now_ms();
+    let quiet: Vec<(String, String, i64)> = STATE
+        .lock()
+        .sessions
+        .values()
+        .filter(|s| {
+            s.source == "claude"
+                && s.state == "working"
+                && s.pending.is_none()
+                && !s.transcript.is_empty()
+                && now - s.updated > ESC_QUIET_MS
+        })
+        .map(|s| (s.id.clone(), s.transcript.clone(), s.updated))
+        .collect();
+    let stopped: Vec<(String, i64)> = quiet
+        .into_iter()
+        .filter(|(_, path, _)| interrupt::interrupted(&interrupt::tail(Path::new(path))))
+        .map(|(id, _, at)| (id, at))
+        .collect();
+    if stopped.is_empty() {
+        return;
+    }
+    let mut changed = false;
+    {
+        let mut st = STATE.lock();
+        for (id, at) in stopped {
+            // Only if nothing came from it while the file was read.
+            if let Some(s) = st
+                .sessions
+                .get_mut(&id)
+                .filter(|s| s.updated == at && s.state == "working")
+            {
+                s.state = "idle".into();
+                s.detail = "Interrupted".into();
+                s.tasks.clear();
+                s.subagents = 0;
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        broadcast();
+    }
+}
+
+async fn watch_interrupts() {
+    loop {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let _ = tokio::task::spawn_blocking(check_interrupts).await;
     }
 }
 fn finish_of(s: &Session, subagent: bool, task: String) -> completion::Finish {
@@ -796,6 +899,13 @@ pub fn apply_agent_event(event: &Value, responder: AgentResponder) {
         session.name = or_else(basename(&cwd), &session.name);
         session.updated = now_ms();
         let was_running = session.running();
+        if let Some(path) = event
+            .get("transcript_path")
+            .and_then(Value::as_str)
+            .filter(|p| !p.is_empty())
+        {
+            session.transcript = path.to_string();
+        }
 
         let mut handled = true;
         match name.as_str() {
@@ -1150,6 +1260,7 @@ pub(crate) fn sync_file_agents() -> bool {
                     git,
                     subagents: 0,
                     tasks: VecDeque::new(),
+                    transcript: String::new(),
                 },
             );
             let s = &st.sessions[&a.id];
@@ -1626,7 +1737,9 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     }
     // Connect the apps that are switched on, and take our hooks out of the ones switched off.
     setup::apply(setup::Apps::read(&store.get(HOOK_APPS)));
+    *ALERTS.lock() = Alerts::read(&store.get(ALERTS_KEY));
     server::start();
+    spawn(watch_interrupts());
 
     spawn(follow_file_agents());
 
@@ -1648,6 +1761,25 @@ pub fn register(r: &mut Router, host: SharedHost, store: Arc<Store>) {
     r.handle_sync("agents:disconnect", |_, _| {
         setup::disconnect();
         Ok(json!(setup::connected()))
+    });
+    // How finishing agents are told.
+    r.handle_sync("agents:alerts", |_, _| Ok(ALERTS.lock().to_json()));
+    r.handle_sync("agents:set-alerts", {
+        let store = store.clone();
+        move |_, a| {
+            let mut now = ALERTS.lock().to_json();
+            if let (Some(Value::Object(given)), Some(m)) = (a.first(), now.as_object_mut()) {
+                for k in ["mode", "sound", "quietInFront"] {
+                    if let Some(v) = given.get(k) {
+                        m.insert(k.into(), v.clone());
+                    }
+                }
+            }
+            let alerts = Alerts::read(&now);
+            *ALERTS.lock() = alerts;
+            store.set(ALERTS_KEY, alerts.to_json());
+            Ok(alerts.to_json())
+        }
     });
     // The switches in Settings: which apps Blobi writes its hooks into.
     let hooks_of = |store: &Store| json!({"apps": setup::Apps::read(&store.get(HOOK_APPS)).to_json(), "error": setup::last_error()});
@@ -1785,6 +1917,44 @@ mod tests {
             }
         );
         assert_eq!(parse_git_status("## No commits yet on dev\n").branch, "dev");
+    }
+
+    #[tokio::test]
+    async fn esc_makes_a_working_session_idle_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let transcript = dir.path().join("t.jsonl");
+        let assistant = json!({"type": "assistant", "message": {"content": "on it"}});
+        std::fs::write(&transcript, format!("{assistant}\n")).unwrap();
+        let id = sid("esc");
+        let (r, _) = capture();
+        apply_agent_event(
+            &json!({"session_id": id, "hook_event_name": "UserPromptSubmit", "prompt": "go", "transcript_path": transcript.to_string_lossy()}),
+            r,
+        );
+        // Quiet for long enough, but still at work.
+        STATE.lock().sessions.get_mut(&id).unwrap().updated -= ESC_QUIET_MS + 1;
+        check_interrupts();
+        assert_eq!(session_json(&id).unwrap()["state"], "working");
+        let esc = json!({"type": "user", "message": {"content": [{"type": "text", "text": "[Request interrupted by user]"}]}});
+        std::fs::write(&transcript, format!("{assistant}\n{esc}\n")).unwrap();
+        check_interrupts();
+        let s = session_json(&id).unwrap();
+        assert_eq!(
+            (s["state"].as_str(), s["detail"].as_str()),
+            (Some("idle"), Some("Interrupted"))
+        );
+    }
+
+    #[test]
+    fn alerts_are_read_with_their_defaults() {
+        let a = Alerts::read(&Value::Null);
+        assert_eq!(
+            (a.mode, a.sound, a.quiet_in_front),
+            (completion::Mode::Smart, false, true)
+        );
+        let b = Alerts::read(&json!({"mode": "main", "sound": true, "quietInFront": false}));
+        assert_eq!(Alerts::read(&b.to_json()), b);
+        assert_eq!(b.mode, completion::Mode::MainOnly);
     }
 
     #[tokio::test]
