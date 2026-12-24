@@ -26,12 +26,23 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINF
 /// The minisign public key releases are signed with, base64 as `tauri signer generate` prints it.
 /// There is none yet: this is the placeholder from tauri.conf.json, and it switches installing off.
 const PUBLIC_KEY: &str = "REPLACE_WITH_TAURI_UPDATER_PUBLIC_KEY";
+/// Written by the release workflow beside the installer. The repository was NotchForYou before.
 const ENDPOINT: &str =
-    "https://github.com/KiranTejz20005/NotchForYou/releases/latest/download/latest.json";
+    "https://github.com/KiranTejz20005/Blobi/releases/latest/download/latest.json";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-const FIRST_CHECK: Duration = Duration::from_secs(60);
-const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// How often the schedule is looked at again: after the PC slept, or the setting changed, a due
+/// check is not missed by more than this.
+const LOOK_AGAIN: Duration = Duration::from_secs(10 * 60);
+/// Where the setting and the time of the last answered check are kept.
+const FREQUENCY: &str = "updateCheck";
+const LAST_CHECKED: &str = "updateLastChecked";
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
 /// How long the PC must go untouched before a downloaded update installs.
 const AWAY: Duration = Duration::from_secs(60);
 
@@ -53,6 +64,12 @@ pub struct Updater {
     state: Mutex<State>,
     checking: AtomicBool,
     ready: Mutex<Option<Installer>>,
+    /// The newer version's notes from `latest.json`, for "What's new".
+    notes: Mutex<Option<String>>,
+    /// When the latest check failed, and how many failed in a row.
+    failed: Mutex<Option<(i64, usize)>>,
+    /// Wakes the schedule when the setting changes.
+    changed: tokio::sync::Notify,
 }
 
 impl State {
@@ -79,6 +96,7 @@ struct Release {
     version: Version,
     url: String,
     signature: String,
+    notes: Option<String>,
 }
 
 fn parse_release(body: &str) -> Result<Release, String> {
@@ -99,6 +117,11 @@ fn parse_release(body: &str) -> Result<Release, String> {
         version,
         url,
         signature,
+        notes: v["notes"]
+            .as_str()
+            .map(str::trim)
+            .filter(|n| !n.is_empty())
+            .map(|n| n.chars().take(4000).collect()),
     })
 }
 
@@ -171,13 +194,30 @@ impl Updater {
             state: Mutex::new(State::Plain(status)),
             checking: AtomicBool::new(false),
             ready: Mutex::new(None),
+            notes: Mutex::new(None),
+            failed: Mutex::new(None),
+            changed: tokio::sync::Notify::new(),
         })
     }
 
+    /// The state, with how often Blobi looks, when it last got an answer, and the notes of a
+    /// newer version.
+    fn json(&self, core: &Core) -> Value {
+        let mut v = self.state.lock().json();
+        v["every"] = json!(frequency(core));
+        v["lastChecked"] = core.store.get(LAST_CHECKED);
+        if matches!(
+            &*self.state.lock(),
+            State::Available { .. } | State::Downloading { .. } | State::Ready { .. }
+        ) {
+            v["notes"] = json!(*self.notes.lock());
+        }
+        v
+    }
+
     fn publish(&self, core: &Core, next: State) {
-        let value = next.json();
         *self.state.lock() = next;
-        core.out.emit(None, "update:state", vec![value]);
+        core.out.emit(None, "update:state", vec![self.json(core)]);
     }
 
     /// Runs the installer. `restart` starts the new version afterwards.
@@ -217,9 +257,21 @@ async fn check(core: Arc<Core>, updater: Arc<Updater>) {
     {
         return;
     }
-    if let Err(e) = look(&core, &updater).await {
-        eprintln!("[updater] {e}");
-        updater.publish(&core, State::Plain("error"));
+    match look(&core, &updater).await {
+        Ok(()) => {
+            *updater.failed.lock() = None;
+            core.store.set(LAST_CHECKED, json!(now_ms()));
+            // Said again, now with the time of this check.
+            let state = updater.state.lock().clone();
+            updater.publish(&core, state);
+        }
+        Err(e) => {
+            eprintln!("[updater] {e}");
+            let mut f = updater.failed.lock();
+            *f = Some((now_ms(), f.map_or(0, |f| f.1) + 1));
+            drop(f);
+            updater.publish(&core, State::Plain("error"));
+        }
     }
     updater.checking.store(false, Ordering::SeqCst);
 }
@@ -245,6 +297,7 @@ async fn look(core: &Arc<Core>, updater: &Arc<Updater>) -> Result<(), String> {
         return Ok(());
     }
     let next = release.version.to_string();
+    *updater.notes.lock() = release.notes.clone();
     let Some(key) = public_key(PUBLIC_KEY) else {
         updater.publish(core, State::Available { next });
         return Ok(());
@@ -365,8 +418,20 @@ async fn install_when_away(core: Arc<Core>, updater: Arc<Updater>) {
 }
 
 pub fn register(r: &mut Router, core: &Arc<Core>, updater: &Arc<Updater>) {
-    let u = updater.clone();
-    r.handle_sync("update:get", move |_c, _a| Ok(u.state.lock().json()));
+    let (c, u) = (core.clone(), updater.clone());
+    r.handle_sync("update:get", move |_c, _a| Ok(u.json(&c)));
+    // "Check automatically" in Settings: hourly, daily, weekly or never.
+    let (c, u) = (core.clone(), updater.clone());
+    r.handle_sync("update:set-frequency", move |_c, a| {
+        let every = a
+            .first()
+            .and_then(Value::as_str)
+            .filter(|v| matches!(*v, "hourly" | "daily" | "weekly" | "never"))
+            .unwrap_or("daily");
+        c.store.set(FREQUENCY, json!(every));
+        u.changed.notify_one();
+        Ok(u.json(&c))
+    });
     let (c, u) = (core.clone(), updater.clone());
     r.handle_sync("update:check", move |_c, _a| {
         // Not awaited: progress arrives as update:state.
@@ -375,17 +440,42 @@ pub fn register(r: &mut Router, core: &Arc<Core>, updater: &Arc<Updater>) {
     });
 }
 
-/// Not at launch, with everything else starting: a minute in, then every six hours.
+/// The setting, "daily" when there is none.
+fn frequency(core: &Core) -> String {
+    core.store
+        .get(FREQUENCY)
+        .as_str()
+        .unwrap_or("daily")
+        .to_string()
+}
+
+/// Looks for updates as often as chosen in Settings, counted from the last answered check, so a
+/// restart does not look again at once; a failed check is tried again sooner. Never at launch,
+/// with everything else starting.
 pub fn start(rt: &tokio::runtime::Handle, core: &Arc<Core>, updater: &Arc<Updater>) {
     if disabled(core) {
         return;
     }
     let (core, updater) = (core.clone(), updater.clone());
+    let started = now_ms();
     rt.spawn(async move {
-        tokio::time::sleep(FIRST_CHECK).await;
         loop {
-            check(core.clone(), updater.clone()).await;
-            tokio::time::sleep(EVERY).await;
+            let last = core.store.get(LAST_CHECKED).as_i64();
+            let failed = *updater.failed.lock();
+            let due = crate::update_schedule::due(&frequency(&core), last, failed, started);
+            let now = now_ms();
+            if due.is_some_and(|d| d <= now) {
+                check(core.clone(), updater.clone()).await;
+                continue;
+            }
+            // Looked at again now and then: a sleeping PC does not count the time it slept.
+            let wait = due.map_or(LOOK_AGAIN, |d| {
+                Duration::from_millis((d - now) as u64).min(LOOK_AGAIN)
+            });
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = updater.changed.notified() => {}
+            }
         }
     });
 }

@@ -7,12 +7,29 @@ use serde::Deserialize;
 
 /// The updater's state, as the app reports it.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct Update {
     status: String,
     version: String,
     next: Option<String>,
     percent: Option<f64>,
+    /// How often Blobi looks: hourly, daily, weekly or never.
+    every: Option<String>,
+    /// When a check last got an answer, in ms.
+    last_checked: Option<f64>,
+    /// The newer version's notes.
+    notes: Option<String>,
+}
+
+/// "3h ago".
+fn ago(then: f64, now: f64) -> String {
+    let m = ((now - then) / 60_000.0).floor().max(0.0) as i64;
+    match m {
+        0 => "just now".into(),
+        m if m < 60 => format!("{m}m ago"),
+        m if m < 48 * 60 => format!("{}h ago", m / 60),
+        m => format!("{}d ago", m / (24 * 60)),
+    }
 }
 impl Update {
     fn detail(&self) -> Option<String> {
@@ -41,10 +58,41 @@ fn update_row(cx: &Cx) -> Node {
     let app = cx.app();
     let check = (!matches!(&*u.status, "store" | "ready")).then(|| pill("Check for updates", Tone::Plain, busy, move || app.invoke("update:check", vec![])));
     let mut r = row(format!("Blobi v{}", u.version)).tile(img(logo(cx), "rounded-[8px] object-cover").css("width:26px;height:26px"), "bg-transparent");
-    if let Some(d) = u.detail() {
-        r = r.detail(d);
+    let now = crate::data::now_ms(&cx.app()) as f64;
+    let checked = u.last_checked.filter(|_| !matches!(&*u.status, "dev" | "store" | "checking")).map(|t| format!("Last checked {}", ago(t, now)));
+    match (u.detail(), checked) {
+        (Some(d), Some(c)) => r = r.detail(format!("{d} · {c}")),
+        (Some(d), None) | (None, Some(d)) => r = r.detail(d),
+        (None, None) => {}
     }
-    r.view(cx, check)
+    if let Some(notes) = u.notes.as_deref().filter(|n| !n.is_empty()) {
+        r = r.below(
+            div("max-h-[160px] overflow-y-auto whitespace-pre-wrap rounded-[10px] bg-white/[0.04] p-3 text-[12px] leading-snug text-white/75")
+                .child(span("mb-1 block text-[11px] font-semibold text-white/55").child("What's new"))
+                .child(notes.to_string()),
+        );
+    }
+    let auto = (!matches!(&*u.status, "dev" | "store")).then(|| {
+        let app = cx.app();
+        row("Check automatically").view(
+            cx,
+            segments(
+                Segments { id: "update-every", options: &[("hourly", "Hourly"), ("daily", "Daily"), ("weekly", "Weekly"), ("never", "Never")], value: u.every.as_deref().unwrap_or("daily"), off: &[], why: "" },
+                move |v: &str| app.invoke("update:set-frequency", vec![serde_json::json!(v)]),
+            ),
+        )
+    });
+    group().child(r.view(cx, check)).child(auto)
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::*;
+
+    #[test]
+    fn last_checked_reads_short() {
+        assert_eq!([ago(0.0, 30_000.0), ago(0.0, 300_000.0), ago(0.0, 3.0 * 3_600_000.0), ago(0.0, 72.0 * 3_600_000.0)], ["just now", "5m ago", "3h ago", "3d ago"]);
+    }
 }
 
 pub fn general(cx: &Cx, c: &Ctx) -> Node {

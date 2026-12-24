@@ -5,7 +5,8 @@ What is not finished, not tested, or different from the Electron app. For whoeve
 ## Before a release
 
 1. **The real installer has only been run silently.** `build.ps1` makes `target/dist/Blobi-Setup-2.0.0.exe` (19.6 MB). What was tried: a silent install beside an Electron Blobi that was not running, which left that one in place; a silent update over a running native Blobi, which it quit first; silent install, update and uninstall of the test build (`-Test`), and the step that removes the Electron version, against a stand-in for its uninstaller. Still to try, on a PC or account that can spare its Blobi: removing a real Electron Blobi (one installed for everyone needs an administrator), taking the hooks out of Claude Code and Cursor on uninstall, the installer's pages, and deleting the user's data on uninstall.
-2. **Updates cannot install.** There is no signing key: `PUBLIC_KEY` in `blobi-shell/src/updater.rs` is a placeholder. Until then Blobi only says that a newer version exists. Make a minisign key, put its public half there, and sign releases.
+2. **Updates cannot install.** There is no signing key: `PUBLIC_KEY` in `blobi-shell/src/updater.rs` is a placeholder. Until then Blobi only says that a newer version exists. Make a minisign key, put its public half there, and sign releases: the release workflow writes `latest.json` with an empty `signature`, which then has to hold the installer's signature.
+   - Blobi looks at `releases/latest/download/latest.json` of this repository, as often as "Check automatically" in Settings says (daily by default). While the repository is private, GitHub does not serve that file to the app, so the check fails until the releases are public.
 3. **The exe is not signed**, so Windows SmartScreen may warn about it.
 4. **Try these by hand.** None of them could be tested here:
    - dragging files out of the shelf, and in from Explorer (dropping was only tested by script)
