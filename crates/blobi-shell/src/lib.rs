@@ -32,6 +32,7 @@ mod notch;
 mod services;
 mod textscale;
 mod tray;
+mod update_schedule;
 mod updater;
 mod util;
 mod window;
