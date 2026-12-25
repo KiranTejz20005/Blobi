@@ -5,6 +5,7 @@ pub mod file_strip;
 pub mod home_editor;
 pub mod lyrics_panel;
 pub mod quick_add;
+pub mod shot_strip;
 pub mod status_tile;
 pub mod tiles;
 pub mod widget_arranger;

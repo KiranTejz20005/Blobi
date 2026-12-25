@@ -2,7 +2,7 @@
 //! `AppsSection.tsx`).
 use super::controls::{card, chips, row, segmented, segments, switch, Chip, Segments};
 use super::{toggled, Ctx};
-use crate::data::settings::VIEWS;
+use crate::data::settings::{moved_page, ordered_pages, VIEWS};
 use blobi_ui::ui::*;
 
 pub fn tabs(cx: &Cx, c: &Ctx) -> Node {
@@ -14,14 +14,38 @@ pub fn tabs(cx: &Cx, c: &Ctx) -> Node {
         taken.push(&s.apps_side);
     }
     let sides = Segments { id: "dock", options: &[("left", "Left"), ("bottom", "Bottom"), ("right", "Right")], value: c.dock_now(), off: &taken, why: "Not available here" };
+    let pages = ordered_pages(s.page_order.as_deref());
+    let last = pages.len().saturating_sub(1);
+    // The arrows move a tab along the dock: the notch shows the new order at once, and back here.
+    let arrow = |id: &'static str, label: &str, by: i32, off: bool| {
+        let chosen = c.chosen.clone();
+        button("grid h-[24px] w-[24px] shrink-0 place-items-center rounded-full text-white/55 transition-colors hover:bg-white/[0.1] hover:text-white disabled:opacity-25 disabled:hover:bg-transparent")
+            .label(format!("Move {label} {}", if by < 0 { "earlier" } else { "later" }))
+            .title(if by < 0 { "Earlier in the dock" } else { "Later in the dock" })
+            .disabled(off)
+            .on_click(move |_| chosen.change(|s| s.page_order = Some(moved_page(s.page_order.as_deref(), id, by))))
+            .child(icon_stroke(if by < 0 { "ArrowUp" } else { "ArrowDown" }, 12.0, 2.4))
+    };
     group()
         .child(card(
-            None,
-            VIEWS
+            Some("The arrows set the order of the tabs in the dock."),
+            pages
                 .iter()
-                .map(|(id, label)| {
+                .enumerate()
+                .map(|(i, (id, label))| {
                     let on = !s.hidden_views.iter().any(|v| v == id);
-                    row(*label).view(cx, switch(cx, &format!("{label} tab"), on, false, c.switch(|s, _| s.hidden_views = toggled(&s.hidden_views, id))))
+                    let r = row(*label);
+                    let r = if i == 0 { r.id("tabs-order") } else { r };
+                    r.view(
+                        cx,
+                        div("flex items-center gap-1").child(arrow(id, label, -1, i == 0)).child(arrow(id, label, 1, i == last)).child(div("w-1")).child(switch(
+                            cx,
+                            &format!("{label} tab"),
+                            on,
+                            false,
+                            c.switch(|s, _| s.hidden_views = toggled(&s.hidden_views, id)),
+                        )),
+                    )
                 })
                 .collect::<Vec<_>>(),
         ))

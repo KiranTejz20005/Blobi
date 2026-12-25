@@ -179,6 +179,7 @@ fn show(cx: &Cx, c: &Ctx, part: Part) -> Node {
         Part::Usage => screen_time::screen_time(cx),
         Part::Glance => home::glance(cx, c),
         Part::Closed => home::closed(cx, c),
+        Part::Files => home::files(cx, c),
         Part::Widgets => widgets::widgets(cx, c),
         Part::Companion => companion::companion(cx, c),
         Part::Phone => phone::phone(cx),

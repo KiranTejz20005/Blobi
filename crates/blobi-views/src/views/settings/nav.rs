@@ -12,6 +12,7 @@ pub enum Part {
     Companion,
     Phone,
     Closed,
+    Files,
     Apps,
     Tabs,
     Look,
@@ -55,10 +56,10 @@ pub static SECTIONS: [Section; 8] = [
     Section {
         id: "notch",
         label: "Home",
-        blurb: "What shows on Home and on the closed notch.",
+        blurb: "What shows on Home, on the closed notch and on Files.",
         tint: "bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] text-white shadow-[0_2px_8px_rgba(10,132,255,0.35)]",
         sign: Sign::Dock(Glyph::Home),
-        parts: &[(Part::Glance, "Cards", false), (Part::Closed, "Closed notch", false)],
+        parts: &[(Part::Glance, "Cards", false), (Part::Closed, "Closed notch", false), (Part::Files, "Files & screenshots", true)],
     },
     Section {
         id: "widgets",

@@ -132,6 +132,46 @@ pub fn write_text(text: &str) -> Result<(), String> {
     }
 }
 
+/// Puts files on the clipboard as Explorer copies them (`CF_HDROP`): pasted into a chat, a mail or a
+/// folder, they arrive as the files themselves.
+pub fn write_files(paths: &[String]) -> Result<(), String> {
+    const CF_HDROP: u32 = 15;
+    // DROPFILES: where the names start, a point, whether that is client area, and wide names.
+    let mut block: Vec<u8> = Vec::new();
+    block.extend_from_slice(&20u32.to_le_bytes());
+    block.extend_from_slice(&[0u8; 12]);
+    block.extend_from_slice(&1u32.to_le_bytes());
+    for p in paths {
+        for u in p.encode_utf16().chain(std::iter::once(0)) {
+            block.extend_from_slice(&u.to_le_bytes());
+        }
+    }
+    block.extend_from_slice(&[0, 0]);
+    unsafe {
+        if paths.is_empty() || !open_clipboard() {
+            return Err("Clipboard error".into());
+        }
+        let result = (|| {
+            let _ = EmptyClipboard();
+            let g = GlobalAlloc(GMEM_MOVEABLE, block.len()).map_err(|e| e.to_string())?;
+            let p = GlobalLock(g) as *mut u8;
+            if p.is_null() {
+                let _ = GlobalFree(Some(g));
+                return Err("Clipboard error".to_string());
+            }
+            std::ptr::copy_nonoverlapping(block.as_ptr(), p, block.len());
+            let _ = GlobalUnlock(g);
+            if SetClipboardData(CF_HDROP, Some(HANDLE(g.0))).is_err() {
+                let _ = GlobalFree(Some(g));
+                return Err("Clipboard error".to_string());
+            }
+            Ok(())
+        })();
+        let _ = CloseClipboard();
+        result
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
     pub id: String,

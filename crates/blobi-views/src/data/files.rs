@@ -91,7 +91,11 @@ impl FileList {
     }
     /// Empties it, the last file first, a beat apart, so that it is swept away rather than blinking out.
     pub fn clear(&self) {
-        for (i, f) in self.items.get().into_iter().rev().enumerate() {
+        self.clear_except(&[]);
+    }
+    /// The same, keeping `kept` (the pinned ones).
+    pub fn clear_except(&self, kept: &[String]) {
+        for (i, f) in self.items.get().into_iter().rev().filter(|f| !kept.contains(&f.path)).enumerate() {
             let me = self.clone();
             self.app.after(i as f64 * 0.045, move || me.remove(&f.path));
         }

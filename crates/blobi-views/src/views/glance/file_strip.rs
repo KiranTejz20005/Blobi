@@ -1,6 +1,7 @@
 //! The shelf (`widgets/FileStrip.tsx`): a slim tray to drop files on. The notch widens with each
 //! one up to a limit, then the row scrolls sideways. A file dragged back out leaves it.
 use crate::data::files::{drag_files, file_list, open_file, reveal_file, File};
+use crate::data::stored;
 use crate::kit::picture;
 use crate::views::notch::chassis::CHROME_X;
 use crate::views::panels::pick_up::pick_up;
@@ -46,10 +47,12 @@ type Gather = (f32, f32, usize);
 struct Chip<'a> {
     item: &'a File,
     gather: Option<Gather>,
+    /// Kept at the front, through Clear and the clean-up.
+    pinned: bool,
     place: &'a Handle,
     main: &'a Handle,
 }
-fn chip(cx: &Cx, c: Chip, on_remove: impl Fn() + Clone + 'static) -> Node {
+fn chip(cx: &Cx, c: Chip, on_pin: impl Fn() + 'static, on_remove: impl Fn() + Clone + 'static) -> Node {
     let (app, path) = (cx.app(), c.item.path.clone());
     let look = match (&c.item.thumb, &c.item.icon) {
         (Some(u), _) => img(picture(cx, u), "h-[52px] w-[52px] rounded-[12px] object-cover shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_8px_18px_-8px_rgba(0,0,0,0.8)]"),
@@ -95,6 +98,17 @@ fn chip(cx: &Cx, c: Chip, on_remove: impl Fn() + Clone + 'static) -> Node {
                         }
                     })
                     .child(icon_stroke("X", 9.0, 2.8)),
+            )
+            .child(
+                button("absolute -left-1.5 -top-1.5 grid h-[17px] w-[17px] place-items-center rounded-full shadow-[0_0_0_1px_rgba(255,255,255,0.12)] transition-opacity")
+                    .class(if c.pinned { "bg-white text-black opacity-100" } else { "bg-[#2a2a2e] text-white/80 opacity-0 hover:bg-[#3a3a3f] hover:text-white group-hover:opacity-100" })
+                    .label(format!("{} {}", if c.pinned { "Unpin" } else { "Pin" }, c.item.name))
+                    .title(if c.pinned { "Unpin" } else { "Pin: kept at the front, and through Clear" })
+                    .on_click(move |ev| {
+                        ev.stop();
+                        on_pin();
+                    })
+                    .child(icon_stroke("Pin", 9.0, 2.6)),
             ),
         )
         .child(span("w-full overflow-hidden whitespace-nowrap text-center text-[11px] font-medium leading-tight text-white/70").child(middle(&c.item.name, 12)));
@@ -115,12 +129,60 @@ fn chip(cx: &Cx, c: Chip, on_remove: impl Fn() + Clone + 'static) -> Node {
 
 /// `dragging` while files are held anywhere over the notch; `on_drop` when they land here. `main` is
 /// the notch: what is let go over it has not left.
-pub fn file_strip(cx: &Cx, accent: &str, dragging: bool, main: &Handle, on_count: impl Fn(usize) + 'static, on_drop: impl Fn() + 'static) -> Node {
+/// The pinned ones first, in the order they were pinned, then the rest as they came.
+fn pinned_first(items: Vec<File>, pins: &[String]) -> Vec<File> {
+    let (mut front, rest): (Vec<File>, Vec<File>) = items.into_iter().partition(|f| pins.contains(&f.path));
+    front.sort_by_key(|f| pins.iter().position(|p| *p == f.path));
+    front.extend(rest);
+    front
+}
+
+/// Those that are not pinned and have been on the shelf longer than `days`: due to leave it.
+fn expired(items: &[File], pins: &[String], added: &HashMap<String, u64>, days: u32, now: u64) -> Vec<String> {
+    if days == 0 {
+        return Vec::new();
+    }
+    let age = u64::from(days) * 86_400_000;
+    items.iter().filter(|f| !pins.contains(&f.path) && added.get(&f.path).is_some_and(|at| now.saturating_sub(*at) > age)).map(|f| f.path.clone()).collect()
+}
+
+/// `cleanup_days`: files that are not pinned leave after so many days (0 never); the files themselves stay.
+pub fn file_strip(cx: &Cx, accent: &str, dragging: bool, main: &Handle, cleanup_days: u32, on_count: impl Fn(usize) + 'static, on_drop: impl Fn() + 'static) -> Node {
     let cx = &cx.scope("FileStrip");
     let app = cx.app();
     let shelf = file_list(cx, "shelf");
-    let items = shelf.items();
+    let pins = stored(cx, "pins", Vec::<String>::new);
+    // When each file came onto the shelf, for the clean-up.
+    let added = stored(cx, "shelfAdded", HashMap::<String, u64>::new);
+    let pinned_now = pins.get();
+    let items = pinned_first(shelf.items(), &pinned_now);
     let count = items.len();
+    let ready = shelf.loaded() && pins.loaded() && added.loaded();
+    cx.effect((items.iter().map(|f| f.path.clone()).collect::<Vec<_>>(), cleanup_days, ready), {
+        let (shelf, pins, added, items) = (shelf.clone(), pins.clone(), added.clone(), items.clone());
+        move || {
+            if !ready {
+                return;
+            }
+            let now = chrono::Utc::now().timestamp_millis().max(0) as u64;
+            let mut stamps = added.get();
+            let before = stamps.clone();
+            stamps.retain(|p, _| items.iter().any(|f| f.path == *p));
+            for f in &items {
+                stamps.entry(f.path.clone()).or_insert(now);
+            }
+            if stamps != before {
+                added.set(stamps.clone());
+            }
+            // A pinned file that left the shelf is no longer pinned.
+            if pins.value_with(|p| p.iter().any(|p| !items.iter().any(|f| f.path == *p))) {
+                pins.update(|p| p.retain(|p| items.iter().any(|f| f.path == *p)));
+            }
+            for path in expired(&items, &pins.get(), &stamps, cleanup_days, now) {
+                shelf.remove(&path);
+            }
+        }
+    });
     let over = cx.state(|| false);
     let (row, grip) = (cx.handle(), cx.handle());
     let gathered = cx.state(|| None::<Rc<HashMap<String, Gather>>>);
@@ -139,8 +201,21 @@ pub fn file_strip(cx: &Cx, accent: &str, dragging: bool, main: &Handle, on_count
     let now = gathered.get();
     let chips = items.iter().zip(&places).map(|(f, (_, place))| {
         let (shelf, path) = (shelf.clone(), f.path.clone());
-        let c = Chip { item: f, gather: now.as_ref().and_then(|g| g.get(&f.path).copied()), place, main };
-        chip(&cx.scope(format!("chip {}", f.path)), c, move || shelf.remove(&path)).key(f.path.clone())
+        let pinned = pinned_now.contains(&f.path);
+        let pin = {
+            let (pins, path) = (pins.clone(), f.path.clone());
+            move || {
+                pins.update(|list| {
+                    if list.contains(&path) {
+                        list.retain(|p| *p != path);
+                    } else {
+                        list.push(path.clone());
+                    }
+                })
+            }
+        };
+        let c = Chip { item: f, gather: now.as_ref().and_then(|g| g.get(&f.path).copied()), pinned, place, main };
+        chip(&cx.scope(format!("chip {}", f.path)), c, pin, move || shelf.remove(&path)).key(f.path.clone())
     });
     let hint = (count == 0).then(|| {
         div("pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1")
@@ -220,7 +295,8 @@ pub fn file_strip(cx: &Cx, accent: &str, dragging: bool, main: &Handle, on_count
             .label(format!("Drag all {count} files"))
             .child(icon_stroke("Files", 13.0, 2.3))
             .child(span("absolute -right-1 -top-1 grid h-[16px] min-w-[16px] place-items-center rounded-full bg-white px-[3px] text-[11px] font-bold tabular-nums text-black").child(count.to_string()));
-        let clear = shelf.clone();
+        let (clear, keep) = (shelf.clone(), pinned_now.clone());
+        let unpinned = items.iter().any(|f| !pinned_now.contains(&f.path));
         div("ml-2 flex shrink-0 flex-col items-center gap-1.5")
             .key("controls")
             .layout()
@@ -229,10 +305,11 @@ pub fn file_strip(cx: &Cx, accent: &str, dragging: bool, main: &Handle, on_count
             .exit(pose().opacity(0).scale(0.6))
             .transition(spring(400.0, 32.0))
             .child(
-                button("grid h-[28px] w-[28px] place-items-center rounded-full bg-white/[0.06] text-white/50 transition-[color,background] duration-150 hover:bg-white/[0.12] hover:text-white group-hover/shelf:text-white/70")
+                button("grid h-[28px] w-[28px] place-items-center rounded-full bg-white/[0.06] text-white/50 transition-[color,background] duration-150 hover:bg-white/[0.12] hover:text-white group-hover/shelf:text-white/70 disabled:opacity-35")
                     .label("Clear the shelf")
-                    .title("Clear all")
-                    .on_click(move |_| clear.clear())
+                    .title(if keep.is_empty() { "Clear all" } else { "Clear all but the pinned ones" })
+                    .disabled(!unpinned)
+                    .on_click(move |_| clear.clear_except(&keep))
                     .child(icon_stroke("Trash2", 12.0, 2.2)),
             )
             .child(pick_up(&cx.scope("all"), handle, drag_all))
@@ -255,6 +332,19 @@ mod tests {
     }
 
     #[test]
+    fn pinned_files_come_first_and_stay_through_the_clean_up() {
+        let file = |p: &str| File { path: p.into(), ..Default::default() };
+        let items = vec![file("a"), file("b"), file("c")];
+        let pins = vec!["c".to_string(), "b".to_string()];
+        assert_eq!(pinned_first(items.clone(), &pins).iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["c", "b", "a"]);
+        let day = 86_400_000;
+        let added: HashMap<String, u64> = [("a", 0), ("b", 0), ("c", 9 * day)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        // Seven days on: a and b are old, but b is pinned; c is new. Never cleans up nothing.
+        assert_eq!(expired(&items, &pins, &added, 7, 10 * day), ["a"]);
+        assert!(expired(&items, &[], &added, 0, 10 * day).is_empty());
+    }
+
+    #[test]
     fn long_names_keep_both_ends() {
         assert_eq!(middle("notes.txt", 12), "notes.txt");
         assert_eq!(middle("8l4KKMut_40c9e.png", 13), "8l4KK…c9e.png");
@@ -267,7 +357,7 @@ mod tests {
         let heard = count.clone();
         let mut d = Desk::new((346.0, 92.0), json!({ "store:get": ["C:\\a.txt", "C:\\b.txt"], "files:describe": [file("a.txt"), file("b.txt")] }), move |cx| {
             let (main, count) = (cx.handle(), count.clone());
-            div("h-full").handle(&main).child(file_strip(cx, "#ffffff", false, &main, move |n| count.set(n), || {}))
+            div("h-full").handle(&main).child(file_strip(cx, "#ffffff", false, &main, 0, move |n| count.set(n), || {}))
         });
         d.wait(1.0);
         (d, heard)
@@ -289,7 +379,8 @@ mod tests {
         assert_eq!((d.calls("files:drag"), count.get()), (vec![json!([["C:\\a.txt"]])], 2));
         d.answer("files:drag", json!({ "at": { "x": 900, "y": 50 }, "blocked": false }));
         drag(&mut d, "a.txt");
-        assert_eq!((d.calls("store:set"), count.get()), (vec![json!(["shelf", ["C:\\b.txt"]])], 1));
+        let shelf: Vec<Value> = d.calls("store:set").into_iter().filter(|c| c[0] == "shelf").collect();
+        assert_eq!((shelf, count.get()), (vec![json!(["shelf", ["C:\\b.txt"]])], 1));
         assert!(d.calls("files:open").is_empty());
     }
 
@@ -313,7 +404,10 @@ mod tests {
         d.page.drop(pt(30.0, 40.0), vec![PathBuf::from("C:\\c.txt")], String::new());
         d.wait(1.0);
         assert_eq!(count.get(), 3);
-        assert_eq!(d.calls("store:set"), [json!(["shelf", ["C:\\a.txt", "C:\\b.txt", "C:\\c.txt"]])]);
+        // When each came is kept too, for the clean-up.
+        let saved: Vec<Value> = d.calls("store:set");
+        assert_eq!(saved.iter().filter(|c| c[0] == "shelf").collect::<Vec<_>>(), [&json!(["shelf", ["C:\\a.txt", "C:\\b.txt", "C:\\c.txt"]])]);
+        assert!(saved.last().is_some_and(|c| c[0] == "shelfAdded" && c[1].get("C:\\c.txt").is_some()));
         // Click opens, the cross takes it off.
         d.press("c.txt");
         d.press("Remove a.txt");

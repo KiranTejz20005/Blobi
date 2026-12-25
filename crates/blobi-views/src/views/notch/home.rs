@@ -14,7 +14,7 @@ use crate::data::files::{drop_on_shelf, File};
 use crate::data::flow::flow;
 use crate::data::media::{dominant_color, now_playing};
 use crate::data::planner::{focus_log, reminders, stopwatch, tasks, timer, Reminder};
-use crate::data::settings::{settings, Settings, MAX_CARDS, VIEWS};
+use crate::data::settings::{ordered_pages, settings, Settings, MAX_CARDS};
 use crate::data::system::{ai_limits, battery, clipboard, photo, privacy, refresh_ai_limits, screen_time, visible_limits};
 use crate::data::{on_event, read, watched};
 use crate::kit::dock_icons::{dock_icon, Glyph};
@@ -25,6 +25,7 @@ use crate::views::glance::apps_row::apps_row;
 use crate::views::glance::desk_view::{desk_view, DESK_HEIGHT, DESK_WIDTH};
 use crate::views::glance::file_strip::{file_strip, shelf_width, SHELF_HEIGHT};
 use crate::views::glance::home_editor::{card_row, home_dock, Cards, HomeStage};
+use crate::views::glance::shot_strip::{shot_strip, SHOTS_GAP, SHOTS_HEIGHT, SHOTS_WIDTH};
 use crate::views::glance::status_tile::{status_tile, StatusPage};
 use crate::views::glance::tiles::{media_tile, task_tile, time_tile};
 use crate::views::glance::widgets_view::{smart_stack, widgets_size, widgets_view, STACK_WIDTH};
@@ -240,12 +241,18 @@ pub fn page(cx: &Cx) -> Node {
         move |file| {
             // Open and in use: do not pull the notch out from under the user.
             let Some(file) = file.filter(|_| wanted && !open) else { return };
-            let (stage, capture) = (stage.clone(), capture.clone());
-            app.ask("files:describe", vec![json!([file])], move |v| {
-                if let Some(item) = read::<Vec<File>>(&v).and_then(|l| l.into_iter().next()) {
-                    capture.put(Some(item));
-                    stage.peek(View::Capture, 4.5);
+            let (stage, capture, to) = (stage.clone(), capture.clone(), app.clone());
+            // With a notch on several displays, only the one the pointer is on shows it.
+            app.ask("notch:is-active", vec![json!(format!("screenshot:{file}"))], move |here| {
+                if here == serde_json::Value::Bool(false) {
+                    return;
                 }
+                to.ask("files:describe", vec![json!([file])], move |v| {
+                    if let Some(item) = read::<Vec<File>>(&v).and_then(|l| l.into_iter().next()) {
+                        capture.put(Some(item));
+                        stage.peek(View::Capture, 4.5);
+                    }
+                });
             });
         }
     });
@@ -366,7 +373,7 @@ pub fn page(cx: &Cx) -> Node {
     });
 
     // ---- tabs taken off the dock: on a hidden one, move to the first still shown
-    let views: Vec<(View, &str)> = VIEWS.iter().filter(|v| !s.hidden_views.iter().any(|h| h == v.0)).filter_map(|v| Some((View::place(v.0)?, v.1))).collect();
+    let views: Vec<(View, &str)> = ordered_pages(s.page_order.as_deref()).into_iter().filter(|v| !s.hidden_views.iter().any(|h| h == v.0)).filter_map(|v| Some((View::place(v.0)?, v.1))).collect();
     let fallback = (View::place(view.id()).is_some() && !views.iter().any(|v| v.0 == view)).then(|| views.first().map_or(View::Home, |v| v.0));
     cx.effect(fallback.map(View::id), {
         let to = stage.view.clone();
@@ -413,6 +420,7 @@ pub fn page(cx: &Cx) -> Node {
     let expanded = match view {
         View::Home => (row_wide.max(if editing { 460.0 } else { 320.0 }), GLANCE_HEIGHT + if editing { 64.0 } else { 0.0 }),
         View::Widgets => widgets_size(&widget_ids, sizes),
+        View::Files if s.show_screenshots => (shelf_width(shelf_count.get()).max(SHOTS_WIDTH), CHROME_Y + SHELF_HEIGHT + SHOTS_GAP + SHOTS_HEIGHT),
         View::Files => (shelf_width(shelf_count.get()), CHROME_Y + SHELF_HEIGHT),
         View::Desk => (DESK_WIDTH, DESK_HEIGHT),
         View::Chat => (AGENT_CHAT_WIDTH, CHROME_Y + AGENT_CHAT_HEIGHT),
@@ -531,7 +539,9 @@ pub fn page(cx: &Cx) -> Node {
             }
             View::Files => {
                 let (count, landed) = (shelf_count.clone(), dragging.clone());
-                file_strip(cx, accent, dragging.get(), &shell.whole, move |n| count.set(n), move || landed.set(false))
+                let shelf = div("w-full").css(format!("height:{SHELF_HEIGHT}px")).child(file_strip(cx, accent, dragging.get(), &shell.whole, s.shelf_cleanup_days, move |n| count.set(n), move || landed.set(false)));
+                let shots = s.show_screenshots.then(|| shot_strip(cx, accent, s.screenshot_history_limit, &shell.whole));
+                div("flex h-full w-full flex-col").css(format!("gap:{SHOTS_GAP}px")).child(shelf).child(shots)
             }
             View::Desk => desk_view(cx, &tasks, accent, |cx, open, toggle| friend(cx, "focus", open, toggle)),
             View::Capture => capture.get().map_or_else(nothing, |item| {

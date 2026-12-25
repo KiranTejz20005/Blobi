@@ -54,6 +54,12 @@ pub struct Settings {
     /// What the closed notch shows on its right: "time", "ai" or "screen".
     pub collapsed_right: String,
     pub catch_screenshots: bool,
+    /// The Screenshots row under the shelf on the Files page.
+    pub show_screenshots: bool,
+    /// How many captures that row keeps, pinned ones aside; 0 keeps every one.
+    pub screenshot_history_limit: u32,
+    /// Files that are not pinned leave the shelf after this many days; 0 never. The files stay.
+    pub shelf_cleanup_days: u32,
     /// The apps bar: "most", "favorites" or "off".
     pub desk_apps: String,
     pub favorite_apps: Vec<String>,
@@ -101,6 +107,9 @@ pub struct Settings {
     /// Home cards, left to right, by key: the built-in ones and widgets alike.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_order: Option<Vec<String>>,
+    /// The notch's pages, in the order of the dock, by id (`VIEWS`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_order: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub widget_order: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -138,6 +147,9 @@ impl Default for Settings {
             hidden_views: vec![],
             collapsed_right: s("time"),
             catch_screenshots: true,
+            show_screenshots: true,
+            screenshot_history_limit: crate::data::screenshots::HISTORY_LIMIT,
+            shelf_cleanup_days: 0,
             desk_apps: s("most"),
             favorite_apps: vec![],
             apps_on: vec![s("files")],
@@ -169,6 +181,7 @@ impl Default for Settings {
             track_screen_time: None,
             notch_hidden: None,
             card_order: None,
+            page_order: None,
             widget_order: None,
             widget_sizes: None,
             ics_url: None,
@@ -179,6 +192,34 @@ impl Default for Settings {
             extra: Map::new(),
         }
     }
+}
+
+/// The pages in the order chosen: those not named keep their place after the named ones, so a page
+/// added later still shows.
+pub fn ordered_pages(order: Option<&[String]>) -> Vec<(&'static str, &'static str)> {
+    let mut pages: Vec<(&str, &str)> = Vec::new();
+    for id in order.unwrap_or_default() {
+        if let Some(v) = VIEWS.iter().find(|v| v.0 == id) {
+            if !pages.contains(v) {
+                pages.push(*v);
+            }
+        }
+    }
+    let rest: Vec<(&str, &str)> = VIEWS.iter().filter(|v| !pages.contains(v)).copied().collect();
+    pages.extend(rest);
+    pages
+}
+
+/// The order after moving page `id` one place earlier (`by` -1) or later (1).
+pub fn moved_page(order: Option<&[String]>, id: &str, by: i32) -> Vec<String> {
+    let mut ids: Vec<String> = ordered_pages(order).into_iter().map(|v| v.0.to_string()).collect();
+    if let Some(i) = ids.iter().position(|v| v == id) {
+        let j = i as i32 + by;
+        if (0..ids.len() as i32).contains(&j) {
+            ids.swap(i, j as usize);
+        }
+    }
+    ids
 }
 
 impl Settings {
@@ -313,6 +354,20 @@ mod tests {
         assert_eq!(out["fromTheFuture"]["a"], 1);
         assert_eq!(out["homeWidgets"], json!([]));
         assert!(out.get("icsUrl").is_none());
+    }
+
+    #[test]
+    fn pages_keep_their_chosen_order_and_new_ones_still_show() {
+        let ids = |v: Vec<(&'static str, &'static str)>| v.into_iter().map(|p| p.0).collect::<Vec<_>>();
+        assert_eq!(ids(ordered_pages(None)), ["glance", "widgets", "desk", "files"]);
+        let order: Vec<String> = ["files", "nope", "glance", "files"].map(String::from).to_vec();
+        assert_eq!(ids(ordered_pages(Some(&order))), ["files", "glance", "widgets", "desk"]);
+        assert_eq!(moved_page(None, "files", -1), ["glance", "widgets", "files", "desk"]);
+        assert_eq!(moved_page(None, "glance", -1), ["glance", "widgets", "desk", "files"]);
+        assert_eq!(moved_page(None, "files", 1), ["glance", "widgets", "desk", "files"]);
+        // Older settings have none of the new choices: they read as the defaults.
+        let s = Settings::read(&json!({ "theme": "nord" }));
+        assert_eq!((s.show_screenshots, s.screenshot_history_limit, s.shelf_cleanup_days, s.page_order.is_none()), (true, 30, 0, true));
     }
 
     #[test]

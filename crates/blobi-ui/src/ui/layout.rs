@@ -109,7 +109,11 @@ impl Para {
 
     fn measure(&mut self, gfx: &Gfx, known: Size<Option<f32>>, space: Size<AvailableSpace>) -> Size<f32> {
         let Some(natural) = self.natural(gfx) else { return Size::ZERO };
+        // Text that may not wrap has one width, as in a browser: squeezed, its line would run out of
+        // its box (a dock label's pill, say). Only `truncate` gives way, to show its ellipsis.
+        let fixed = matches!(self.base.wrap, Wrap::NoWrap | Wrap::Pre) && !self.ellipsis;
         let width = known.width.unwrap_or_else(|| match space.width {
+            AvailableSpace::Definite(_) if fixed => natural.width,
             // Never narrower than its longest word: that sticks out.
             AvailableSpace::Definite(w) if w < natural.width => natural.width.min(w.max(natural.min_width())),
             AvailableSpace::Definite(_) => natural.width,

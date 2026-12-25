@@ -76,5 +76,15 @@ Kept from Electron unless it says otherwise. [feature-matrix.md](feature-matrix.
 - The Electron app, the website, the Android remote and the Tauri shell are in `archive/`. The Tauri shell does not build from there.
 - **Workflows.** `.github/workflows/ci.yml` builds and tests on Windows for every push and pull request. `release.yml` builds the installer for a `v*` tag and puts it on a draft release, which is published by hand. The old Electron workflow is in `archive/.github`, where GitHub does not run it.
 - Faults B13 and B20 to B22 of the [audit](audit-backend.md) are only in the Tauri shell and were left alone.
-- `tokio-stream` is a dependency nothing uses.
 - `npm ci` reports 17 known vulnerabilities in the Electron app's packages. The native app uses none of them.
+
+## To try by hand (Files, screenshots, dock)
+
+Checked by unit tests and on Windows CI, not yet on a screen:
+
+- Hover each dock circle (Home, Agent chat, Edit Home, Keep open, Close Blobi) with the dock at the bottom, left and right: the name sits inside its pill.
+- Win+PrtScn and Win+Shift+S on a PC that has never taken a screenshot: the capture card opens within about 15 seconds of the Screenshots folder appearing, and only on the display under the pointer.
+- Move the Screenshots folder (its Properties > Location) and take another: it is still caught.
+- Files page: a screen recording from Snipping Tool shows with "Recording"; Ctrl and Shift clicks, Select all, Copy (paste into a chat or a folder), Save to Shelf, Pin, Remove from list, Move to Recycle Bin.
+- Shelf: pin a file, Clear keeps it; set "Clear the shelf after" to 1 day and check an older file leaves while the pinned one stays.
+- Settings > Look > Tabs: the arrows reorder the dock at once.
