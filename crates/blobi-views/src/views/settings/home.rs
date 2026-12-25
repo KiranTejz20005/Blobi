@@ -130,6 +130,33 @@ fn alerts(cx: &Cx) -> [Node; 3] {
     ]
 }
 
+/// The Files page: the shelf's clean-up, and the Screenshots row under it (after CatNotch).
+pub fn files(cx: &Cx, c: &Ctx) -> Node {
+    let cx = &cx.scope("FilesSection");
+    let s = &c.s;
+    let days = [("0", "Never"), ("1", "1 day"), ("7", "7 days"), ("30", "30 days")];
+    let mut rows = vec![
+        row("Clear the shelf after")
+            .id("shelf-cleanup")
+            .detail("Pinned files stay; the files themselves are never deleted")
+            .view(cx, segmented("shelf-cleanup", &days, &s.shelf_cleanup_days.to_string(), c.pick(|s, v| s.shelf_cleanup_days = v.parse().unwrap_or(0)))),
+        row("Screenshots on Files")
+            .id("files-screenshots")
+            .detail("Your newest screenshots and screen recordings, under the shelf")
+            .view(cx, switch(cx, "Screenshots on Files", s.show_screenshots, false, c.switch(|s, v| s.show_screenshots = v))),
+    ];
+    if s.show_screenshots {
+        let keep = [("15", "15"), ("30", "30"), ("60", "60"), ("0", "All")];
+        rows.push(
+            row("Keep")
+                .id("screenshot-history")
+                .detail("Pinned ones are kept as well")
+                .view(cx, segmented("screenshot-history", &keep, &s.screenshot_history_limit.to_string(), c.pick(|s, v| s.screenshot_history_limit = v.parse().unwrap_or(30)))),
+        );
+    }
+    card(None, rows)
+}
+
 pub fn closed(cx: &Cx, c: &Ctx) -> Node {
     let cx = &cx.scope("ClosedSection");
     let s = &c.s;

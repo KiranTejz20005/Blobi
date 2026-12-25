@@ -1083,6 +1083,23 @@ mod tests {
     }
 
     #[test]
+    fn a_label_hung_from_a_small_button_holds_its_words() {
+        // The dock's names: a pill under a 24 px circle, half of which is all the room it is given.
+        let p = page(300.0, 120.0, |_| {
+            div("p-10").child(
+                button("relative")
+                    .css("width:24px;height:24px")
+                    .child(span("pill absolute left-1/2 top-[calc(100%+10px)] -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-[3.5px] text-[11px] font-semibold tracking-[0.01em]").child("Edit Home")),
+            )
+        });
+        let pill = boxes(&p, "pill")[0];
+        let (_, line) = p.lines().into_iter().find(|l| l.0 == "Edit Home").expect("the label is shown");
+        // One line, inside the pill with its padding on both sides.
+        assert!(line.h < 20.0, "{line:?}");
+        assert!(line.x >= pill[0] + 9.0 && line.right() <= pill[0] + pill[2] - 9.0, "{line:?} in {pill:?}");
+    }
+
+    #[test]
     fn clicks_find_their_element_and_stop_when_told() {
         let log = Rc::new(RefCell::new(Vec::new()));
         let l = log.clone();

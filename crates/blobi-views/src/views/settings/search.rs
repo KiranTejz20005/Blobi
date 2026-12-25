@@ -16,7 +16,7 @@ const fn e(id: &'static str, title: &'static str, section: &'static str, keyword
     Entry { id: if id.is_empty() { None } else { Some(id) }, title, section, keywords }
 }
 
-static INDEX: [Entry; 49] = [
+static INDEX: [Entry; 53] = [
     e("card-companion", "Companion card", "notch", "home glance avatar bot pet"),
     e("card-music", "Now playing card", "notch", "home glance music media song spotify player"),
     e("card-tasks", "Tasks card", "notch", "home glance todo list"),
@@ -29,6 +29,9 @@ static INDEX: [Entry; 49] = [
     e("catch-screenshots", "Open on screenshot", "notch", "capture catch shutter"),
     e("clipboard-history", "Clipboard history", "notch", "copy paste flyout retention privacy local"),
     e("clipboard-retention", "Clipboard history size", "notch", "clipboard count entries"),
+    e("shelf-cleanup", "Clear the shelf after", "notch", "files shelf auto cleanup days old remove pinned"),
+    e("files-screenshots", "Screenshots on Files", "notch", "files page captures recordings snipping tool history"),
+    e("screenshot-history", "Screenshots kept", "notch", "history limit count captures recordings pinned"),
     e("", "Widget sizes", "widgets", "small medium large resize S M L bar"),
     e("", "Widget order", "widgets", "arrange drag reorder"),
     e("opt-weather", "Weather city and units", "widgets", "temperature celsius fahrenheit location air quality sun sunrise sunset"),
@@ -51,6 +54,7 @@ static INDEX: [Entry; 49] = [
     e("text-size", "Text size", "layout", "scale font zoom large dpi"),
     e("music-glow", "Music glow", "layout", "ambient light video"),
     e("tabs-size", "Tabs size", "layout", "dock buttons large bigger icons"),
+    e("tabs-order", "Tabs order", "layout", "dock pages reorder arrange move first"),
     e("tabs-position", "Tabs position", "layout", "dock left bottom right"),
     e("apps-show", "Apps bar", "layout", "most used favourites favorites tray launcher"),
     e("apps-position", "Apps bar position", "layout", "side left bottom right"),

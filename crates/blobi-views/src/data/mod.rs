@@ -10,6 +10,7 @@ pub mod files;
 pub mod flow;
 pub mod media;
 pub mod planner;
+pub mod screenshots;
 pub mod settings;
 pub mod system;
 
