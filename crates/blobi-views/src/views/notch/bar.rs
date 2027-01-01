@@ -3,6 +3,7 @@ use super::limits::rate_limits;
 use super::live::{build_name, countdown, elapsed, initials, megabytes, split, Activity, Kind, Live, Moment, Peek};
 use super::satellite::tint_of;
 use crate::data::agents::{Doing, Session};
+use crate::data::feeds::Upcoming;
 use crate::data::media::{simple_title, NowPlaying};
 use crate::data::planner::Timer;
 use crate::data::system::{format_screen_time, Battery, Privacy, ProviderLimits};
@@ -57,6 +58,8 @@ pub struct Bar<'a> {
     pub moment: Option<&'a Moment>,
     pub agents: &'a [Session],
     pub activity: &'a Activity,
+    /// The calendar's next event, from an hour before it. It gives way to whatever is running.
+    pub event: Option<&'a Upcoming>,
     /// Chosen with the wheel when several things run at once.
     pub peek: Option<Peek>,
 }
@@ -219,6 +222,16 @@ fn focus(cx: &Cx, b: &Bar) -> Node {
         .child(presence(Leave::Sync).skip_first().child(word))
 }
 
+/// The next event: its name, cut short before its time is.
+fn next_event(cx: &Cx, e: &Upcoming) -> Node {
+    let cx = &cx.scope("next event");
+    slot(cx, "flex min-w-0 flex-1 items-center gap-1.5")
+        .key("event")
+        .child(icon_stroke("Calendar", 12.0, 2.3).class("block shrink-0 text-[#FF453A]"))
+        .child(animated_phrase(cx, &e.title, "t-bar-primary", ""))
+        .child(animated_phrase(&cx.scope("when"), &e.when, "t-bar-secondary shrink-0 whitespace-nowrap", ""))
+}
+
 /// One line for what the wheel has brought up.
 fn peeked(cx: &Cx, b: &Bar, peek: Peek) -> Option<Node> {
     const LINE: &str = "truncate text-[12px] font-semibold text-white/85";
@@ -228,6 +241,7 @@ fn peeked(cx: &Cx, b: &Bar, peek: Peek) -> Option<Node> {
     let node = match peek {
         Peek::Music => playing(cx, b.playing.filter(|m| m.is_playing)?),
         Peek::Focus => b.timer.active().then(|| focus(cx, b))?,
+        Peek::Event => next_event(cx, b.event?),
         Peek::Agents => {
             let mut running = b.agents.iter().filter(|a| a.running());
             let label = running.next().map_or("0 agents".into(), |a| format!("{} · {}", a.source.name(), if a.state == Doing::Waiting { "needs you" } else { "working" }));
@@ -260,18 +274,20 @@ fn status(cx: &Cx, b: &Bar) -> Node {
             .child((musical && music.is_some() && urgent).then(|| edge(cx)));
     }
     let focusing = b.timer.active() && music.is_none();
-    let idle = !focusing && music.is_none();
+    let event = b.event.filter(|_| !focusing && music.is_none());
+    let idle = !focusing && music.is_none() && event.is_none();
     // The time belongs on the right, with the date on the left; when something else has the right,
     // the time takes the left.
     let time_on_left = idle && b.right != "time";
     div(ROW)
         .child(
             div("flex min-w-0 items-center gap-2")
-                .class_if(music.is_some(), "flex-1")
+                .class_if(music.is_some() || event.is_some(), "flex-1")
                 .child(presence(Leave::Pop).child(idle.then(|| {
                     let d = slot(cx, "min-w-0").key(if time_on_left { "time" } else { "date" });
                     d.child(if time_on_left { clock(cx) } else { date(cx) })
                 })))
+                .child(presence(Leave::Pop).child(event.map(|e| next_event(cx, e))))
                 .child(presence(Leave::Pop).child(focusing.then(|| focus(cx, b))))
                 .child(presence(Leave::Pop).child(music.map(|m| playing(cx, m)))),
         )

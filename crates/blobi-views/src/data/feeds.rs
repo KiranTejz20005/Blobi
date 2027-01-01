@@ -164,6 +164,21 @@ pub fn upcoming(reminders: &[Reminder], events: &[CalEvent], now: i64) -> Vec<Up
     items
 }
 
+/// The closed notch names an event from this long before it starts, until this long after.
+const NEXT_BEFORE: f64 = 60.0 * 60_000.0;
+const NEXT_AFTER: f64 = 5.0 * 60_000.0;
+
+/// The event about to start, or that has only just started, for the closed notch: its title and
+/// when. Reminders are not among them, since they ring by themselves, and nor are all-day events.
+pub fn next_event(events: &[CalEvent], now: i64) -> Option<Upcoming> {
+    let t = now as f64;
+    let near = |e: &&CalEvent| !e.all_day && e.start - t <= NEXT_BEFORE && t - e.start < NEXT_AFTER && (e.start > t || e.end > t);
+    // One that is still to start goes before one already begun: that is the one to get ready for.
+    let e = events.iter().filter(near).min_by(|a, b| (a.start <= t).cmp(&(b.start <= t)).then(a.start.total_cmp(&b.start)))?;
+    let title = if e.title.trim().is_empty() { "Event".into() } else { e.title.trim().to_string() };
+    Some(Upcoming { id: format!("e:{}", e.id), at: e.start, title, when: until_label(e.start, t), from_calendar: true })
+}
+
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Checks {
@@ -307,6 +322,26 @@ pub fn sum_last(days: &[GitHubDay], n: usize) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_closed_notch_names_what_is_about_to_start() {
+        const MIN: f64 = 60_000.0;
+        let now = 1_800_000_000_000.0;
+        let at = |id: &str, from: f64, to: f64| CalEvent { id: id.into(), title: id.into(), start: now + from * MIN, end: now + to * MIN, ..Default::default() };
+        let next = |events: &[CalEvent]| next_event(events, now as i64).map(|u| (u.title, u.when));
+        let some = |title: &str, when: &str| Some((title.to_string(), when.to_string()));
+        assert_eq!(next(&[]), None);
+        assert_eq!(next(&[at("later", 61.0, 90.0)]), None);
+        assert_eq!(next(&[at("later", 60.0, 90.0), at("sync", 8.0, 30.0)]), some("sync", "in 8 min"));
+        assert_eq!(next(&[at("later", 60.0, 90.0)]), some("later", "in 1 h"));
+        // Begun: named for a moment more, unless another is coming.
+        assert_eq!(next(&[at("begun", -4.0, 30.0)]), some("begun", "now"));
+        assert_eq!(next(&[at("begun", -5.0, 30.0)]), None);
+        assert_eq!(next(&[at("begun", -4.0, 30.0), at("sync", 20.0, 30.0)]), some("sync", "in 20 min"));
+        assert_eq!(next(&[at("over", -3.0, -1.0)]), None);
+        assert_eq!(next(&[CalEvent { all_day: true, ..at("holiday", 10.0, 1450.0) }]), None);
+        assert_eq!(next(&[at(" ", 10.0, 20.0)]), some("Event", "in 10 min"));
+    }
 
     fn days(counts: &[u32], last_weekday: u32) -> Vec<GitHubDay> {
         let n = counts.len() as i64;

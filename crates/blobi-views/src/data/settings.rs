@@ -53,6 +53,8 @@ pub struct Settings {
     pub hidden_views: Vec<String>,
     /// What the closed notch shows on its right: "time", "ai" or "screen".
     pub collapsed_right: String,
+    /// The closed notch names the calendar's next event from an hour before it.
+    pub show_next_event: bool,
     pub catch_screenshots: bool,
     /// The Screenshots row under the shelf on the Files page.
     pub show_screenshots: bool,
@@ -146,6 +148,7 @@ impl Default for Settings {
             dock_side: s("bottom"),
             hidden_views: vec![],
             collapsed_right: s("time"),
+            show_next_event: true,
             catch_screenshots: true,
             show_screenshots: true,
             screenshot_history_limit: crate::data::screenshots::HISTORY_LIMIT,
