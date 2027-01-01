@@ -102,7 +102,7 @@ pub fn widgets(cx: &Cx, c: &Ctx) -> Node {
         let chosen = c.chosen.clone();
         let field = link_field(cx, "Calendar link", link, "https://calendar.google.com/…/basic.ics", true, move |v| chosen.change(|s| s.ics_url = v));
         card(
-            Some("Paste the private link to your calendar (Google: Settings, your calendar, Secret address in iCal format; Outlook and iCloud: publish the calendar and copy the ICS link). It stays on this PC and is fetched only while an Events, Calendar or Agenda widget is on. Anyone with the link can read the calendar, so keep it private."),
+            Some("Paste the private link to your calendar (Google: Settings, your calendar, Secret address in iCal format; Outlook and iCloud: publish the calendar and copy the ICS link). It stays on this PC and is fetched only while an Events, Calendar or Agenda widget is on, or Next event (in Home) is. Anyone with the link can read the calendar, so keep it private."),
             row("Calendar link").below(field).view(cx, nothing()),
         )
     });

@@ -1,5 +1,5 @@
 //! An agent needs an answer: the notch opens on this alone (`widgets/AgentAskView.tsx`).
-use crate::data::agents::Session;
+use crate::data::agents::{Question, Session};
 use crate::kit::*;
 use crate::views::companion::{claude_glyph, Burst, ASKING};
 use blobi_ui::ui::*;
@@ -9,18 +9,37 @@ use std::rc::Rc;
 pub type Answers = HashMap<String, String>;
 
 pub const AGENT_ASK_WIDTH: f32 = 448.0;
+/// More than anyone types into one line, and less than would choke the hook that carries it.
+const MAX_TYPED: usize = 2000;
 
-/// The notch's height for this request: a permission has its command and two buttons; a question
-/// has its text and as many rows of answers as the longest of its questions offers.
-pub fn agent_ask_height(session: &Session) -> f32 {
-    let Some(questions) = session.pending.as_ref().and_then(|p| p.questions.as_ref()) else { return 140.0 };
-    let rows = questions.iter().map(|q| if q.multi_select { 1 } else { q.options.len().min(4).div_ceil(2) }).max().unwrap_or(0);
-    96.0 + rows as f32 * 34.0
+/// What is sent for a question: the labels picked, in the order they are offered, then the words
+/// typed. Claude Code takes several as one line with ", " between them. None while there is nothing.
+pub fn joined(q: &Question, picked: &[String], typed: &str) -> Option<String> {
+    let labels = q.options.iter().map(|o| &*o.label).filter(|l| picked.iter().any(|p| p == l));
+    let all: Vec<&str> = labels.chain([typed.trim()]).filter(|w| !w.is_empty()).collect();
+    (!all.is_empty()).then(|| all.join(", "))
+}
+/// Picks `label`, or lets it go.
+pub fn toggled(picked: &mut Vec<String>, label: &str) {
+    match picked.iter().position(|p| p == label) {
+        Some(i) => drop(picked.remove(i)),
+        None => picked.push(label.into()),
+    }
 }
 
-/// A question lists the answers Claude offers as buttons (several questions go one at a time); a
-/// permission shows what it wants to run, with Allow and Deny. Either way, one press and it is
-/// sent, and the notch folds away. Later leaves it unanswered, with the circle still asking.
+/// The notch's height for this request: a permission has its command and two buttons; a question
+/// has its text, as many rows of answers as the longest of its questions offers, and the line to
+/// type another.
+pub fn agent_ask_height(session: &Session) -> f32 {
+    let Some(questions) = session.pending.as_ref().and_then(|p| p.questions.as_ref()) else { return 140.0 };
+    let rows = questions.iter().map(|q| q.options.len().min(4).div_ceil(2)).max().unwrap_or(0);
+    130.0 + rows as f32 * 34.0
+}
+
+/// A question lists the answers Claude offers as buttons (several questions go one at a time), over
+/// a line to type an answer of one's own; a permission shows what it wants to run, with Allow and
+/// Deny. One press and it is sent, and the notch folds away; only where several answers may be
+/// picked does it wait for Send. Later leaves it unanswered, with the circle still asking.
 /// `others` is how many other sessions are also waiting.
 pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&str, bool, Option<&Answers>) + 'static, on_later: impl Fn() + 'static) -> Node {
     let Some(request) = &session.pending else { return nothing() };
@@ -29,6 +48,10 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
     let step = cx.state(|| 0usize);
     let answers = cx.state(Answers::new);
     let sent = cx.state(|| false);
+    // For the question on show: what is picked, where several may be, and what is typed.
+    let picked = cx.state(Vec::<String>::new);
+    let typed = cx.state(String::new);
+    let field = cx.handle();
 
     let questions = request.questions.as_deref().unwrap_or_default();
     let question = questions.get(step.get().min(questions.len().saturating_sub(1)));
@@ -63,37 +86,85 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
             .child(span("text-[14px] font-semibold text-white").child("Sent to Claude"))
     } else if let Some(q) = question {
         let last = step.get() + 1 >= questions.len();
-        let choose = |label: &str| {
-            let (step, answers, send) = (step.clone(), answers.clone(), send.clone());
-            let (question, label) = (q.question.clone(), label.to_string());
-            move |_: &mut Ev| {
-                answers.quiet(|a| a.insert(question.clone(), label.clone()));
+        let answer: Rc<dyn Fn(String)> = {
+            let (step, answers, send, question) = (step.clone(), answers.clone(), send.clone(), q.question.clone());
+            let (picked, typed) = (picked.clone(), typed.clone());
+            Rc::new(move |with| {
+                answers.quiet(|a| a.insert(question.clone(), with));
                 if last {
-                    send(true, Some(&answers.get()))
-                } else {
-                    step.update(|s| *s += 1)
+                    return send(true, Some(&answers.get()));
                 }
-            }
+                picked.put(Vec::new());
+                typed.put(String::new());
+                step.update(|s| *s += 1)
+            })
         };
-        let choices = if q.multi_select || q.options.is_empty() {
-            p("mt-2 text-[12px] leading-snug text-white/55").child(if q.multi_select { "Pick several in the terminal." } else { "Answer in the terminal." })
-        } else {
-            div("mt-auto grid grid-cols-2 gap-1.5 pt-2").children(q.options.iter().take(4).enumerate().map(|(i, o)| {
-                let b = button("h-[28px] truncate rounded-[10px] bg-white/[0.1] px-3 text-left text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.18]")
+        let several = q.multi_select;
+        let choices = (!q.options.is_empty()).then(|| {
+            div("grid grid-cols-2 gap-1.5").children(q.options.iter().take(4).enumerate().map(|(i, o)| {
+                let on = several && picked.with(|p| p.contains(&o.label));
+                let (answer, picked, label) = (answer.clone(), picked.clone(), o.label.clone());
+                let b = button("h-[28px] truncate rounded-[10px] px-3 text-left text-[12.5px] font-semibold transition-colors")
+                    .class(if on { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.1] text-white hover:bg-white/[0.18]" })
                     .key(&o.label)
-                    .on_click(choose(&o.label))
+                    .on_click(move |_| if several { picked.update(|p| toggled(p, &label)) } else { answer(label.clone()) })
                     .initial(pose().opacity(0).y(8).scale(0.95))
                     .animate(pose().opacity(1).y(0).scale(1))
                     .while_tap(pose().scale(0.96))
                     .transition(body().delay(0.06 + i as f32 * 0.04))
                     .child(&o.label);
+                let b = if several { b.pressed(on) } else { b };
                 if o.description.is_empty() {
                     b
                 } else {
                     b.title(o.description.clone())
                 }
             }))
+        });
+        let ready = joined(q, &picked.get(), &typed.get());
+        let submit = {
+            let (q, picked, typed) = (q.clone(), picked.clone(), typed.clone());
+            move || {
+                if let Some(with) = joined(&q, &picked.get(), &typed.get()) {
+                    answer(with);
+                }
+            }
         };
+        let own = {
+            let (typed, submit, leave) = (typed.clone(), submit.clone(), field.clone());
+            // It does not take the keyboard by itself: the notch opened over whatever is being typed.
+            input(
+                typed.get(),
+                "h-[28px] min-w-0 flex-1 rounded-[10px] border border-white/[0.1] bg-white/[0.05] px-2.5 text-[12px] font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/35",
+            )
+            .handle(&field)
+            .label("Your own answer")
+            .placeholder(match (q.options.is_empty(), several) {
+                (true, _) => "Type your answer",
+                (_, true) => "Add your own answer",
+                _ => "Or type your own answer",
+            })
+            .max_length(MAX_TYPED)
+            .on_change(move |v| typed.set(v))
+            .on_key(move |ev| {
+                if ev.is("Enter") {
+                    ev.prevent();
+                    submit();
+                } else if ev.is("Escape") {
+                    // Leaves the line, not the notch around it.
+                    ev.stop();
+                    leave.blur();
+                }
+            })
+        };
+        let go = button("h-[28px] shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-colors")
+            .class(if ready.is_some() { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.08] text-white/30" })
+            .disabled(ready.is_none())
+            .while_tap(pose().scale(0.95))
+            .transition(body())
+            .on_click(move |_| submit())
+            .child(if last { "Send" } else { "Next" });
+        let choices = div("mt-auto flex flex-col gap-1.5 pt-2").child(choices).child(div("flex items-center gap-1.5").child(own).child(go));
         div("flex min-h-0 flex-1 flex-col")
             .key(format!("q{}", step.get()))
             .initial(pose().opacity(0).x(14))
@@ -128,6 +199,7 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
 mod tests {
     use super::*;
     use crate::data::desk::Desk;
+    use blobi_ui::ui::Mods;
     use serde_json::{json, Value};
     use std::cell::RefCell;
 
@@ -151,9 +223,65 @@ mod tests {
     fn the_height_follows_the_longest_question() {
         assert_eq!(agent_ask_height(&session(json!({ "id": "r", "tool": "Bash", "summary": "ls" }))), 140.0);
         let two = json!({ "id": "r", "questions": [question("a", &["1"], false), question("b", &["1", "2", "3"], false)] });
-        assert_eq!(agent_ask_height(&session(two)), 164.0);
+        assert_eq!(agent_ask_height(&session(two)), 198.0);
         let several = json!({ "id": "r", "questions": [question("a", &["1", "2", "3", "4"], true)] });
-        assert_eq!(agent_ask_height(&session(several)), 130.0);
+        assert_eq!(agent_ask_height(&session(several)), 198.0);
+        let open = json!({ "id": "r", "questions": [question("a", &[], false)] });
+        assert_eq!(agent_ask_height(&session(open)), 130.0);
+    }
+
+    #[test]
+    fn several_are_picked_and_sent_in_the_order_offered() {
+        let (mut d, decided) = desk(session(json!({ "id": "r", "questions": [question("Which ones?", &["Red", "Green", "Blue"], true)] })));
+        d.wait(1.0);
+        // Nothing picked, nothing to send.
+        d.press("Send");
+        assert!(decided.borrow().is_empty());
+        for label in ["Blue", "Green", "Red", "Green"] {
+            d.press(label);
+        }
+        assert!(decided.borrow().is_empty());
+        d.focus("Your own answer");
+        d.page.text("  and teal ");
+        d.wait(0.1);
+        d.press("Send");
+        d.wait(1.0);
+        assert_eq!(*decided.borrow(), [json!(["r", true, { "Which ones?": "Red, Blue, and teal" }])]);
+    }
+
+    #[test]
+    fn typed_words_answer_and_do_not_follow_to_the_next_question() {
+        let (mut d, decided) = desk(session(json!({ "id": "r", "questions": [question("Which one?", &["Left", "Right"], false), question("Why?", &[], false)] })));
+        d.wait(1.0);
+        d.focus("Your own answer");
+        d.page.text("Straight on");
+        d.page.key("Enter", false, Mods::default());
+        d.wait(1.0);
+        assert!(d.says("Why?") && !d.says("Straight on"));
+        d.focus("Your own answer");
+        d.page.key("Enter", false, Mods::default());
+        d.wait(0.2);
+        assert!(decided.borrow().is_empty());
+        d.page.text("It is shorter");
+        d.page.key("Enter", false, Mods::default());
+        d.wait(1.0);
+        assert_eq!(*decided.borrow(), [json!(["r", true, { "Which one?": "Straight on", "Why?": "It is shorter" }])]);
+    }
+
+    #[test]
+    fn the_keyboard_is_only_taken_by_a_click_and_escape_gives_it_back() {
+        let (mut d, decided) = desk(session(json!({ "id": "r", "questions": [question("Which one?", &["Left"], false)] })));
+        d.wait(1.0);
+        assert!(!d.page.typing());
+        d.focus("Your own answer");
+        assert!(d.page.typing());
+        d.page.text("Hm");
+        d.page.key("Escape", false, Mods::default());
+        d.wait(0.1);
+        assert!(!d.page.typing() && decided.borrow().is_empty());
+        // What was typed is still there to send.
+        d.press("Send");
+        assert_eq!(*decided.borrow(), [json!(["r", true, { "Which one?": "Hm" }])]);
     }
 
     #[test]

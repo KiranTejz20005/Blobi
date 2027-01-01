@@ -164,6 +164,13 @@ pub fn closed(cx: &Cx, c: &Ctx) -> Node {
         None,
         vec![
             row("Right side").id("closed-right").view(cx, segmented("right", &[("time", "Time"), ("ai", "AI usage"), ("screen", "Screen time")], &s.collapsed_right, c.pick(|s, v| s.collapsed_right = v.into()))),
+            {
+                let linked = s.ics_url.as_deref().is_some_and(|u| !u.is_empty());
+                row("Next event")
+                    .id("next-event")
+                    .detail(if linked { "Names your next calendar event from an hour before it" } else { "Add your calendar link first: Widgets, Events" })
+                    .view(cx, switch(cx, "Next event", linked && s.show_next_event, !linked, c.switch(|s, v| s.show_next_event = v)))
+            },
             row("Open on screenshot").id("catch-screenshots").view(cx, switch(cx, "Catch screenshots", s.catch_screenshots, false, c.switch(|s, v| s.catch_screenshots = v))),
             row("Clipboard history")
                 .id("clipboard-history")

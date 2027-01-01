@@ -84,7 +84,7 @@ Backend: all 148 channels the Electron pages could call, and all 26 events, are 
 | 50 | Screenshot catch card | partial | kept | Still closes 4.5 s after it came if the pointer is elsewhere |
 | 51 | Focus done card | working | ported |  |
 | 52 | Reminder ringing card, snooze | working | ported |  |
-| 53 | Agent permission / question card | working | ported |  |
+| 53 | Agent permission / question card | working | ported | Also takes several answers to a question, and typed ones |
 | 54 | Agent chat | partial | partly fixed | Follows the live session. Still closed only by its own back button or another tab |
 | 55 | Agent changes tab | partial | fixed | Changes are cleared when another session is picked |
 | 56 | Separate `agent-diff` view | unreachable | not ported | Could not be reached; changes show in the chat |

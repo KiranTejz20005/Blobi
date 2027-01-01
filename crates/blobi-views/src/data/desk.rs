@@ -81,6 +81,14 @@ impl Desk {
         }
         self.wait(0.1);
     }
+    /// Clicks the field called `name` where it is, as the pointer would: the keyboard goes to it.
+    pub fn focus(&mut self, name: &str) {
+        let at = self.page.find(name).unwrap_or_else(|| panic!("nothing called {name:?}")).center();
+        self.page.pointer(Some(at), Mods::default());
+        self.page.down(at, Button::Left, Mods::default());
+        self.page.up(at, Button::Left, Mods::default());
+        self.wait(0.1);
+    }
     pub fn says(&self, text: &str) -> bool {
         self.page.lines().iter().any(|l| l.0.contains(text))
     }

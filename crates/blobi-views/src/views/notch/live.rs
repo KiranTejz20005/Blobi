@@ -113,17 +113,24 @@ pub enum Peek {
     Recording,
     Build,
     Download,
+    /// The calendar's next event.
+    Event,
     Agents,
 }
 /// Which of them there are right now, always in the same order.
-pub fn peeks(playing: Option<&NowPlaying>, timer: &Timer, activity: &Activity, agents: &[Session]) -> Vec<Peek> {
+pub fn peeks(playing: Option<&NowPlaying>, timer: &Timer, activity: &Activity, event: bool, agents: &[Session]) -> Vec<Peek> {
+    peeks_of(playing.is_some_and(|m| m.is_playing), timer.active(), activity, event, active(agents))
+}
+fn peeks_of(music: bool, focus: bool, activity: &Activity, event: bool, agents: bool) -> Vec<Peek> {
     [
-        (playing.is_some_and(|m| m.is_playing), Peek::Music),
-        (timer.active(), Peek::Focus),
+        (music, Peek::Music),
+        (focus, Peek::Focus),
         (activity.recording.is_some(), Peek::Recording),
         (activity.build.is_some(), Peek::Build),
         (activity.download.is_some(), Peek::Download),
-        (active(agents), Peek::Agents),
+        // Before the agents, which have a circle of their own.
+        (event, Peek::Event),
+        (agents, Peek::Agents),
     ]
     .into_iter()
     .filter(|p| p.0)
@@ -196,6 +203,13 @@ mod tests {
         assert_eq!(split_of(true, true, false, &none), (None, Some(Live::Focus)));
         assert_eq!(split_of(false, true, false, &busy), (Some(Live::Recording), Some(Live::Build)));
         assert_eq!(split_of(false, false, true, &busy), (Some(Live::Recording), Some(Live::Focus)));
+    }
+
+    #[test]
+    fn the_wheel_finds_the_next_event_after_what_is_running() {
+        let busy = Activity { download: Some(Download { name: "a.zip".into(), bytes: 1.0 }), ..Default::default() };
+        assert_eq!(peeks_of(false, false, &busy, true, true), [Peek::Download, Peek::Event, Peek::Agents]);
+        assert_eq!(peeks_of(false, false, &Activity::default(), false, true), [Peek::Agents]);
     }
 
     #[test]

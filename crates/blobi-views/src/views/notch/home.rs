@@ -5,7 +5,7 @@ use super::bar::{self, bar, Bar};
 use super::cards::{row_width, with_ai, Card, Place};
 use super::chassis::{Look, Shell, BAR_CLOSED, CHROME_Y, PAD};
 use super::dock::{agent_chat, circle, Circle};
-use super::live::{peeks, split, Kind, Live, Moment};
+use super::live::{peeks, split, Kind, Live, Moment, Peek};
 use super::moments::moments;
 use super::pieces;
 use super::satellite::{satellite, Desk, Satellite};
@@ -16,7 +16,7 @@ use crate::data::media::{dominant_color, now_playing};
 use crate::data::planner::{focus_log, reminders, stopwatch, tasks, timer, Reminder};
 use crate::data::settings::{ordered_pages, settings, Settings, MAX_CARDS};
 use crate::data::system::{ai_limits, battery, clipboard, photo, privacy, refresh_ai_limits, screen_time, visible_limits};
-use crate::data::{on_event, read, watched};
+use crate::data::{feeds, on_event, read, watched};
 use crate::kit::dock_icons::{dock_icon, Glyph};
 use crate::kit::widgets::{available_widgets, dims_for, home_card_count, is_small, ordered_widgets, size_for, span as units, SizeKey, WidgetSizes, WIDGETS};
 use crate::kit::*;
@@ -284,7 +284,11 @@ pub fn page(cx: &Cx) -> Node {
     let agent_circle = active(&sessions) || just_finished.is_some();
     let (main, side) = split(media_now.as_ref(), &timer, &activity);
 
-    let choices = peeks(media_now.as_ref(), &timer, &activity, &sessions);
+    // ---- the calendar's next event, for the closed bar. Nothing is fetched without a link.
+    let calendar = feeds::events(cx, s.ics_url.as_deref().filter(|_| s.show_next_event)).data;
+    let event = calendar.filter(|c| !c.events.is_empty()).and_then(|c| feeds::next_event(&c.events, cx.now(Every::Minute).timestamp_millis()));
+
+    let choices = peeks(media_now.as_ref(), &timer, &activity, event.is_some(), &sessions);
     let turn = cx.state(|| 0usize);
     cx.effect(choices.iter().map(|p| *p as u8).collect::<Vec<_>>(), {
         let turn = turn.clone();
@@ -337,10 +341,13 @@ pub fn page(cx: &Cx) -> Node {
     });
 
     // ---- an agent needs an answer
-    let asking = sessions.iter().find(|a| a.pending.is_some()).cloned();
     // Answering clears the request at once, but the notch is on its view for a beat more: the view
     // keeps the last request until it has gone.
     let last_asking = cx.state(|| None::<Session>);
+    // The newest request comes first in the list, but not in place of one on show: an answer may be
+    // half typed in it.
+    let on_show = last_asking.get().filter(|_| open && view == View::Ask).and_then(|l| Some(l.pending?.id));
+    let asking = sessions.iter().find(|a| a.pending.as_ref().is_some_and(|p| Some(&p.id) == on_show.as_ref())).or_else(|| sessions.iter().find(|a| a.pending.is_some())).cloned();
     if asking.is_some() {
         last_asking.quiet(|l| *l = asking.clone());
     }
@@ -680,6 +687,8 @@ pub fn page(cx: &Cx) -> Node {
         let wide = match () {
             _ if moment.is_some() => bar::MOMENT_WIDTH,
             _ if main.is_some() => bar::BUSY_WIDTH,
+            // The event is on the bar: brought up with the wheel, or with nothing playing over it.
+            _ if event.is_some() && peek.map_or(!playing, |p| p == Peek::Event) => bar::BUSY_WIDTH,
             _ if playing => bar::PLAYING_WIDTH,
             _ => bar::IDLE_WIDTH,
         };
@@ -707,6 +716,7 @@ pub fn page(cx: &Cx) -> Node {
                 moment: moment.as_ref(),
                 agents: &sessions,
                 activity: &activity,
+                event: event.as_ref(),
                 peek,
             },
         )
@@ -808,6 +818,37 @@ mod tests {
         assert_eq!(of("center", "right", "right"), (Side::Right, Side::Bottom));
         assert_eq!(of("right", "right", "auto"), (Side::Bottom, Side::Left));
         assert_eq!(of("left", "bottom", "left"), (Side::Bottom, Side::Right));
+    }
+
+    fn notch(answers: serde_json::Value) -> crate::data::desk::Desk {
+        let mut d = crate::data::desk::Desk::new((1920.0, 640.0), answers, page);
+        d.wait(1.5);
+        d
+    }
+
+    #[test]
+    fn the_closed_bar_names_the_next_event_unless_switched_off() {
+        let at = chrono::Utc::now().timestamp_millis() as f64 + 8.5 * 60_000.0;
+        let events = json!({ "events": [{ "id": "e", "title": "Design sync", "start": at, "end": at + 1_800_000.0 }] });
+        let with = |on: bool| notch(json!({ "store:get": { "icsUrl": "https://example.com/a.ics", "showNextEvent": on }, "events:get": events }));
+        let d = with(true);
+        assert!(d.says("Design sync") && d.says("in 9 min"));
+        let d = with(false);
+        assert!(!d.says("Design sync") && d.calls("events:get").is_empty());
+    }
+
+    #[test]
+    fn a_newer_request_waits_for_the_one_on_show() {
+        let asks = |id: &str, words: &str| json!({ "id": id, "name": id, "state": "waiting", "pending": { "id": format!("r-{id}"), "tool": "AskUserQuestion", "questions": [{ "question": words, "options": [] }] } });
+        let (old, new) = (asks("old", "Which port?"), asks("new", "Which name?"));
+        let mut d = notch(json!({ "store:get": { "showAgents": true }, "agents:get": { "sessions": [old], "connected": true } }));
+        assert!(d.says("Which port?"));
+        d.emit("agents:update", json!([[new, old]]));
+        d.wait(1.0);
+        assert!(d.says("Which port?") && !d.says("Which name?"));
+        d.emit("agents:update", json!([[new]]));
+        d.wait(0.5);
+        assert!(d.says("Which name?"));
     }
 
     #[test]

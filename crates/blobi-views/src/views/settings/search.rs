@@ -16,7 +16,7 @@ const fn e(id: &'static str, title: &'static str, section: &'static str, keyword
     Entry { id: if id.is_empty() { None } else { Some(id) }, title, section, keywords }
 }
 
-static INDEX: [Entry; 53] = [
+static INDEX: [Entry; 54] = [
     e("card-companion", "Companion card", "notch", "home glance avatar bot pet"),
     e("card-music", "Now playing card", "notch", "home glance music media song spotify player"),
     e("card-tasks", "Tasks card", "notch", "home glance todo list"),
@@ -26,6 +26,7 @@ static INDEX: [Entry; 53] = [
     e("smart-stack", "Smart Stack", "notch", "small widgets scroll flip"),
     e("ai-usage", "AI usage", "notch", "claude codex cursor limits quota"),
     e("closed-right", "Closed notch: right side", "notch", "time clock screen time collapsed bar"),
+    e("next-event", "Next event", "notch", "calendar meeting agenda upcoming closed bar countdown"),
     e("catch-screenshots", "Open on screenshot", "notch", "capture catch shutter"),
     e("clipboard-history", "Clipboard history", "notch", "copy paste flyout retention privacy local"),
     e("clipboard-retention", "Clipboard history size", "notch", "clipboard count entries"),

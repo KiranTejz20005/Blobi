@@ -107,6 +107,16 @@ fn a_switch_saves_and_leaves_the_rest_as_it_was() {
 }
 
 #[test]
+fn the_next_event_needs_a_calendar() {
+    let mut w = window("notch", json!({}), json!({}));
+    w.click("Next event");
+    assert_eq!(w.saved("showNextEvent"), Value::Null);
+    let mut w = window("notch", json!({ "icsUrl": "https://example.com/a.ics" }), json!({}));
+    w.click("Next event");
+    assert_eq!(w.saved("showNextEvent"), false);
+}
+
+#[test]
 fn start_on_boot_shows_what_windows_does() {
     let mut w = window("general", json!({ "startOnBoot": true }), json!({ "settings:start-on-boot": false }));
     w.click("Start with Windows");

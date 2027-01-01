@@ -1,5 +1,5 @@
 //! A chat with a coding agent, and the changes it made (`widgets/AgentChatView.tsx`).
-use super::agent_ask::Answers;
+use super::agent_ask::{joined, toggled, Answers};
 use super::diff_card::{apple_spring, diff_card};
 use super::markdown::markdown;
 use crate::data::agents::{Doing, FileDiff, Message, Pending, Role, Session, Source};
@@ -424,8 +424,11 @@ fn feed(cx: &Cx, chat: &Chat, session: &Session, on_decide: &Decide) -> Node {
 fn question_card(chat: &Chat, session: &Session, q: Asked, on_decide: &Decide) -> Node {
     // Only the request that asks this very question is answered by its buttons. An old question
     // must not say yes to whatever is being asked now.
-    let request = session.pending.as_ref().filter(|p| p.questions.iter().flatten().any(|a| a.question == q.question)).map(|p| p.id.clone());
-    let options = (!q.options.is_empty()).then(|| {
+    let asked = |p: &&Pending| p.questions.iter().flatten().any(|a| a.question == q.question);
+    let request = session.pending.as_ref().filter(asked).map(|p| p.id.clone());
+    // Several answers are picked and sent under the chat; one press here would send only one.
+    let several = session.pending.iter().flat_map(|p| p.questions.iter().flatten()).any(|a| a.multi_select && a.question == q.question);
+    let options = (!q.options.is_empty() && !several).then(|| {
         div("mt-2.5 flex flex-wrap gap-1.5").children(q.options.iter().take(6).map(|(label, about)| {
             let (request, question, answer) = (request.clone(), q.question.clone(), label.clone());
             let (decide, app, id) = (on_decide.clone(), chat.app.clone(), session.id.clone());
@@ -449,7 +452,7 @@ fn question_card(chat: &Chat, session: &Session, q: Asked, on_decide: &Decide) -
                 } else {
                     &q.header
                 })))
-                .child(span("rounded-full bg-[#FF9500]/20 px-2 py-0.5 text-[9.5px] font-bold text-[#FF9500]").child("Tap to answer")),
+                .child(span("rounded-full bg-[#FF9500]/20 px-2 py-0.5 text-[9.5px] font-bold text-[#FF9500]").child(if several { "Answer below" } else { "Tap to answer" })),
         )
         .child(p("mt-1.5 text-[12.5px] font-medium text-white leading-snug").child(&q.question))
         .child(options)
@@ -487,6 +490,8 @@ fn edited(chat: &Chat, d: &FileDiff, n: usize) -> Node {
 fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
     let step = cx.state(|| 0usize);
     let answers = cx.state(Answers::new);
+    // Where a question takes several answers, those picked so far.
+    let picked = cx.state(Vec::<String>::new);
     let questions = pending.questions.as_deref().unwrap_or_default();
     let question = questions.get(step.get().min(questions.len().saturating_sub(1)));
     let decide = {
@@ -501,22 +506,50 @@ fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
     let below = match question {
         Some(q) => {
             let last = step.get() + 1 >= questions.len();
-            div("mt-2.5 flex flex-wrap gap-1.5").children(q.options.iter().take(6).map(|o| {
-                let (step, answers, decide) = (step.clone(), answers.clone(), decide.clone());
-                let (question, label) = (q.question.clone(), o.label.clone());
-                button("rounded-[9px] bg-white/[0.12] hover:bg-white/[0.22] px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors cursor-pointer")
-                    .key(&o.label)
+            let answer: Rc<dyn Fn(String)> = {
+                let (step, answers, picked, decide, question) = (step.clone(), answers.clone(), picked.clone(), decide.clone(), q.question.clone());
+                Rc::new(move |with| {
+                    answers.quiet(|a| a.insert(question.clone(), with));
+                    if last {
+                        return decide(true, Some(&answers.get()));
+                    }
+                    picked.put(Vec::new());
+                    step.update(|s| *s += 1)
+                })
+            };
+            let several = q.multi_select;
+            let send = several.then(|| {
+                let (ready, answer) = (joined(q, &picked.get(), ""), answer.clone());
+                button("rounded-[9px] px-3 py-1.5 text-[11.5px] font-semibold transition-colors")
+                    .class(if ready.is_some() { "bg-[#FF9500] text-black hover:bg-[#FFA31F] cursor-pointer" } else { "bg-white/[0.06] text-white/30" })
+                    .key("send the picked")
+                    .label(if last { "Send picked" } else { "Next question" })
+                    .disabled(ready.is_none())
                     .while_tap(pose().scale(0.95))
                     .on_click(move |_| {
-                        answers.quiet(|a| a.insert(question.clone(), label.clone()));
-                        if last {
-                            decide(true, Some(&answers.get()))
-                        } else {
-                            step.update(|s| *s += 1)
+                        if let Some(with) = &ready {
+                            answer(with.clone())
                         }
                     })
-                    .child(&o.label)
-            }))
+                    .child(if last { "Send" } else { "Next" })
+            });
+            div("mt-2.5 flex flex-wrap gap-1.5")
+                .children(q.options.iter().take(6).map(|o| {
+                    let on = several && picked.with(|p| p.contains(&o.label));
+                    let (answer, picked, label) = (answer.clone(), picked.clone(), o.label.clone());
+                    let b = button("rounded-[9px] px-3 py-1.5 text-[11.5px] font-semibold transition-colors cursor-pointer")
+                        .class(if on { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.12] hover:bg-white/[0.22] text-white" })
+                        .key(&o.label)
+                        .while_tap(pose().scale(0.95))
+                        .on_click(move |_| if several { picked.update(|p| toggled(p, &label)) } else { answer(label.clone()) })
+                        .child(&o.label);
+                    if several {
+                        b.pressed(on)
+                    } else {
+                        b
+                    }
+                }))
+                .child(send)
         }
         None => {
             let choice = |allow: bool, name: &str, glyph: Node, class: &'static str| {
@@ -649,6 +682,20 @@ mod tests {
         d.wait(1.0);
         d.press("Blue");
         assert_eq!(*decided.borrow(), [json!(["r2", true, { "Which colour?": "Blue" }])]);
+        assert!(d.calls("agents:send").is_empty());
+    }
+
+    #[test]
+    fn several_answers_are_picked_before_they_are_sent() {
+        let mut questions = colours();
+        questions[0]["multiSelect"] = json!(true);
+        let (mut d, decided) = desk(json!({ "id": "r3", "tool": "AskUserQuestion", "summary": "", "questions": questions }));
+        d.wait(1.0);
+        d.press("Blue");
+        d.press("Red");
+        assert!(decided.borrow().is_empty() && d.says("Answer below"));
+        d.press("Send picked");
+        assert_eq!(*decided.borrow(), [json!(["r3", true, { "Which colour?": "Red, Blue" }])]);
         assert!(d.calls("agents:send").is_empty());
     }
 
