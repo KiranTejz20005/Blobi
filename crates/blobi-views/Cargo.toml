@@ -6,7 +6,7 @@ license.workspace = true
 description = "Every surface Blobi shows, over the blobi-ui toolkit and a message bridge"
 
 [dependencies]
-blobi-ui = { version = "2.0.0", path = "../blobi-ui" }
+blobi-ui = { version = "2.1.0", path = "../blobi-ui" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

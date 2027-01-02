@@ -10,10 +10,10 @@ name = "Blobi"
 path = "src/main.rs"
 
 [dependencies]
-blobi-core = { version = "2.0.0", path = "../blobi-core" }
-blobi-shell = { version = "2.0.0", path = "../blobi-shell" }
-blobi-ui = { version = "2.0.0", path = "../blobi-ui" }
-blobi-views = { version = "2.0.0", path = "../blobi-views" }
+blobi-core = { version = "2.1.0", path = "../blobi-core" }
+blobi-shell = { version = "2.1.0", path = "../blobi-shell" }
+blobi-ui = { version = "2.1.0", path = "../blobi-ui" }
+blobi-views = { version = "2.1.0", path = "../blobi-views" }
 serde_json = "1.0.154"
 windows-core = "0.62"
 

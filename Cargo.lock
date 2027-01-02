@@ -189,7 +189,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "blobi-app"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "blobi-core",
  "blobi-shell",
@@ -203,7 +203,7 @@ dependencies = [
 
 [[package]]
 name = "blobi-core"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "dirs",
  "parking_lot",
@@ -215,11 +215,11 @@ dependencies = [
 
 [[package]]
 name = "blobi-hook"
-version = "2.0.0"
+version = "2.1.0"
 
 [[package]]
 name = "blobi-net"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "axum",
  "base64",
@@ -246,7 +246,7 @@ dependencies = [
 
 [[package]]
 name = "blobi-services"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -277,7 +277,7 @@ dependencies = [
 
 [[package]]
 name = "blobi-shell"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "base64",
  "blobi-core",
@@ -299,7 +299,7 @@ dependencies = [
 
 [[package]]
 name = "blobi-ui"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "base64",
  "chrono",
@@ -312,7 +312,7 @@ dependencies = [
 
 [[package]]
 name = "blobi-views"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "blobi-ui",
  "chrono",
@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "blobi-win"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "base64",
  "blobi-core",
