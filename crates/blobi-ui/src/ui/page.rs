@@ -675,12 +675,12 @@ impl Page {
         let id = self.held.filter(|id| self.tree.live(*id)).or(self.tree.over.first().copied());
         id.map_or(Cursor::Default, |id| self.tree.i(id).cur.text.cursor)
     }
-    /// The hint of whatever the pointer is on.
+    /// The hint of whatever the pointer is on. None where it would only repeat words that can be read
+    /// there in full: a widget's title has one for when it is cut short.
     pub fn tip(&self) -> Option<Tip> {
-        self.tree.over.iter().find_map(|&id| {
-            let text = self.tree.i(id).node.extra.as_ref()?.title.as_ref().filter(|t| !t.is_empty())?;
-            Some(Tip { text: text.to_string(), around: self.tree.visible(id) })
-        })
+        let (id, text) = self.tree.over.iter().find_map(|&id| Some((id, self.tree.i(id).node.extra.as_ref()?.title.as_ref().filter(|t| !t.is_empty())?)))?;
+        let readable = self.words_in(id).trim() == text.trim() && !self.tree.i(id).paras.iter().any(|p| p.cut());
+        (!readable).then(|| Tip { text: text.to_string(), around: self.tree.visible(id) })
     }
 
     // ---- files
@@ -1097,6 +1097,33 @@ mod tests {
         // One line, inside the pill with its padding on both sides.
         assert!(line.h < 20.0, "{line:?}");
         assert!(line.x >= pill[0] + 9.0 && line.right() <= pill[0] + pill[2] - 9.0, "{line:?} in {pill:?}");
+    }
+
+    #[test]
+    fn a_tight_title_keeps_the_tails_of_its_letters() {
+        // Rows of pixels with ink in them, for the same words in a tight line and in a roomy one.
+        let inked = |css: &'static str| {
+            let p = page(200.0, 60.0, move |_| div("relative h-full").child(span("absolute truncate text-white").css(format!("left:8px;width:160px;font-size:20px;{css}")).child("Cupertino gpy")));
+            picture(&p, 200, 60).data.chunks(200 * 4).filter(|row| row.chunks(4).any(|c| c[3] > 40)).count()
+        };
+        assert_eq!(inked("top:16px;line-height:20px"), inked("top:6px;line-height:40px"));
+        // Sideways it is still cut, and one folded to nothing shows nothing.
+        let p = page(200.0, 60.0, |_| span("absolute truncate text-white").css("left:8px;top:16px;width:40px;font-size:20px;line-height:20px").child("gpy gpy gpy gpy"));
+        assert!(picture(&p, 200, 60).data.chunks(4).enumerate().all(|(i, c)| i % 200 < 49 || c[3] == 0));
+        assert_eq!(inked("top:16px;line-height:20px;height:0px"), 0);
+    }
+
+    #[test]
+    fn a_hint_does_not_repeat_what_can_be_read() {
+        let hint = |width: &'static str, words: &'static str, title: &'static str| {
+            let mut p = page(200.0, 60.0, move |_| span("block truncate text-[13px]").css(format!("width:{width}")).title(title).child(words));
+            p.pointer(Some(pt(5.0, 5.0)), Mods::default());
+            p.step(0.1);
+            p.tip().map(|t| t.text)
+        };
+        assert_eq!(hint("160px", "Weather", "Weather"), None);
+        assert_eq!(hint("20px", "Weather", "Weather").as_deref(), Some("Weather"), "cut short");
+        assert_eq!(hint("160px", "S", "Small").as_deref(), Some("Small"));
     }
 
     #[test]

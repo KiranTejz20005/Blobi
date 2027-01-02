@@ -218,6 +218,15 @@ fn id_or(v: Option<&Value>, i: usize) -> String {
 fn cut(s: &str, max: usize) -> String {
     s.chars().take(max).collect()
 }
+/// A path that is too long loses its start: the file is at its end.
+fn cut_path(s: &str, max: usize) -> String {
+    let n = s.chars().count();
+    if n <= max {
+        return s.into();
+    }
+    let end: String = s.chars().skip(n - (max - 1)).collect();
+    format!("…{end}")
+}
 
 pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> {
     let mut msgs: Vec<ChatMessage> = vec![];
@@ -272,6 +281,26 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
             }
         } else if ty == Some("assistant") {
             let mut text = String::new();
+            // What it says before a tool stays before it. Only the first of them has the plain id.
+            let mut said = 0;
+            let row_id = id_or(row.get("uuid"), i);
+            let mut say = |push: &mut dyn FnMut(String, &str, String, i64), text: &mut String| {
+                if !text.is_empty() {
+                    let nth = if said == 0 {
+                        String::new()
+                    } else {
+                        said.to_string()
+                    };
+                    said += 1;
+                    let whole = std::mem::take(text).trim().to_string();
+                    push(
+                        format!("claude-{clean}-{row_id}-a{nth}"),
+                        "assistant",
+                        whole,
+                        time,
+                    );
+                }
+            };
             match content {
                 Some(Value::String(s)) => text = s.clone(),
                 Some(Value::Array(a)) => {
@@ -286,6 +315,7 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                             }
                             text.push_str(ctext.unwrap().trim());
                         } else if cty == Some("tool_use") {
+                            say(&mut push, &mut text);
                             let tool = c
                                 .get("name")
                                 .and_then(Value::as_str)
@@ -309,15 +339,31 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                                     );
                                 }
                             } else {
-                                let pick = ["command", "file_path", "path"].iter().find_map(|k| {
-                                    input.and_then(|i| i.get(*k)).filter(|v| match v {
-                                        Value::String(s) => !s.is_empty(),
-                                        Value::Null | Value::Bool(false) => false,
-                                        _ => true,
-                                    })
+                                let pick = [
+                                    "command",
+                                    "file_path",
+                                    "pattern",
+                                    "path",
+                                    "url",
+                                    "query",
+                                    "description",
+                                ]
+                                .iter()
+                                .find_map(|k| {
+                                    input
+                                        .and_then(|i| i.get(*k))
+                                        .filter(|v| match v {
+                                            Value::String(s) => !s.is_empty(),
+                                            Value::Null | Value::Bool(false) => false,
+                                            _ => true,
+                                        })
+                                        .map(|v| (*k, v))
                                 });
                                 let shown = match pick {
-                                    Some(Value::String(s)) => cut(s, 80),
+                                    Some(("file_path" | "path", Value::String(s))) => {
+                                        cut_path(s, 80)
+                                    }
+                                    Some((_, Value::String(s))) => cut(s, 80),
                                     _ => tool.to_string(),
                                 };
                                 push(
@@ -332,14 +378,7 @@ pub(crate) fn parse_transcript(clean: &str, lines: &[&str]) -> Vec<ChatMessage> 
                 }
                 _ => {}
             }
-            if !text.is_empty() {
-                push(
-                    format!("claude-{clean}-{}-a", id_or(row.get("uuid"), i)),
-                    "assistant",
-                    text.trim().to_string(),
-                    time,
-                );
-            }
+            say(&mut push, &mut text);
         }
     }
     let n = msgs.len();
@@ -368,12 +407,37 @@ mod tests {
             ("user", "hi", "claude-s-u1-u")
         );
         assert_eq!(m[0].timestamp, 1735689600000);
-        assert_eq!(m[1].text, "Bash: ls");
-        assert_eq!(m[2].text, "Question: Which?");
+        // In the order they were said and done.
         assert_eq!(
-            (m[3].role.as_str(), m[3].text.as_str()),
-            ("assistant", "hello")
+            (m[1].role.as_str(), m[1].text.as_str(), m[1].id.as_str()),
+            ("assistant", "hello", "claude-s-a1-a")
         );
+        assert_eq!(m[2].text, "Bash: ls");
+        assert_eq!(m[3].text, "Question: Which?");
+    }
+
+    #[test]
+    fn a_tool_line_says_what_the_tool_was_used_on() {
+        let deep = format!("C:\\{}\\tile.rs", "folder\\".repeat(20));
+        let line = json!({"type":"assistant","uuid":"a","message":{"content":[
+            {"type":"tool_use","id":"1","name":"Grep","input":{"pattern":"on_enter","path":"src"}},
+            {"type":"text","text":"Found it."},
+            {"type":"tool_use","id":"2","name":"Edit","input":{"file_path":deep}},
+            {"type":"text","text":"Fixed."},
+            {"type":"tool_use","id":"3","name":"WebFetch","input":{"url":"https://example.com"}}]}})
+        .to_string();
+        let m = parse_transcript("s", &[&line]);
+        assert_eq!(m[0].text, "Grep: on_enter");
+        assert_eq!(
+            (m[1].text.as_str(), m[1].id.as_str()),
+            ("Found it.", "claude-s-a-a")
+        );
+        assert!(m[2].text.starts_with("Edit: …") && m[2].text.ends_with("tile.rs"));
+        assert_eq!(
+            (m[3].text.as_str(), m[3].id.as_str()),
+            ("Fixed.", "claude-s-a-a1")
+        );
+        assert_eq!(m[4].text, "WebFetch: https://example.com");
     }
 
     #[test]

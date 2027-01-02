@@ -596,12 +596,27 @@ impl<'a> Painter<'a> {
         if i.paras.is_empty() {
             return;
         }
-        // Its own edge cuts its own text too: lines that did not fit, tails of letters under a tight line.
-        match edge(self.tree, id, at) {
+        // Its own edge cuts its own text too: the lines that did not fit.
+        match edge(self.tree, id, at).map(|e| self.with_tails(c, id, e)) {
             Some((shape, r)) if !r.is_empty() => c.clip(&snapped(&shape, c.scale()), |c| self.letters(c, id, at)),
             Some(_) => {}
             None => self.letters(c, id, at),
         }
+    }
+    /// Text cut with an ellipsis is cut sideways only. Where its line is tighter than its letters (a
+    /// title with `leading-none`), a browser also shears the tails off g, p and y: here they get room.
+    fn with_tails(&self, c: &Canvas, id: Id, (shape, r): (Shape, Rect)) -> (Shape, Rect) {
+        let i = self.tree.i(id);
+        let css = &i.cur;
+        let Some(laid) = i.paras.first().and_then(|p| p.shown()).filter(|_| css.ellipsis) else { return (shape, r) };
+        let (up, down) = c.gfx().letters(&css.text);
+        let over = ((up + down - laid.height) / 2.0).ceil();
+        // One folding away, lower than its own line, shows no more than it has room for.
+        if over <= 0.0 || r.h < laid.height - 0.5 {
+            return (shape, r);
+        }
+        let r = rect(r.x, r.y - over, r.w, r.h + 2.0 * over);
+        (Shape::Rect(r), r)
     }
     fn letters(&self, c: &mut Canvas, id: Id, at: Point) {
         let i = self.tree.i(id);

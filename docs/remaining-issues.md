@@ -47,6 +47,10 @@ The notch in the Glass style has no reference picture, because what is behind it
 - "Open file" on a script or program opens Notepad when VS Code is missing. Electron ran it.
 - The time field is always 24-hour.
 - The badge for an alert goes away once it is dealt with.
+- Coding agents have a design of their own. Each tool is a small creature (`companion/blobling.rs`) that is met in the pill beside the notch, its card, its chat, the dock and the notch when it asks for something. The pill shows one for every running session (three, then a number) and speaks only when it has something to say. A request reads as a question ("Can I run this?"). The pictures of these views in `parity/ref` show Electron's design, so they no longer match.
+- One-line text that ends in an ellipsis keeps the tails of its letters where its line is tight.
+- A hint that would only repeat what can be read in full is not shown.
+- A card without a frame (the only one on Home, or in the stack) has no border either.
 
 **Side effects**
 

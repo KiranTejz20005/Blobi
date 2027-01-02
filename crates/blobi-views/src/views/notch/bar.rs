@@ -1,7 +1,6 @@
 //! What the notch says when it is closed (`CollapsedStatus.tsx`).
 use super::limits::rate_limits;
 use super::live::{build_name, countdown, elapsed, initials, megabytes, split, Activity, Kind, Live, Moment, Peek};
-use super::satellite::tint_of;
 use crate::data::agents::{Doing, Session};
 use crate::data::feeds::Upcoming;
 use crate::data::media::{simple_title, NowPlaying};
@@ -10,6 +9,7 @@ use crate::data::system::{format_screen_time, Battery, Privacy, ProviderLimits};
 use crate::kit::js::round as whole;
 use crate::kit::time::time12;
 use crate::kit::*;
+use crate::views::companion::{blobling, tint_of, Blobling, Mood};
 use blobi_ui::ui::*;
 use serde_json::json;
 use std::f32::consts::TAU;
@@ -594,11 +594,7 @@ fn agent_done(cx: &Cx, m: &Moment) -> Node {
         let glow = span("absolute -inset-1.5 rounded-full").css(format!("background:radial-gradient(circle, {tint}66 0%, {tint}00 70%)"));
         let glow = if calm { glow.css("opacity:.5") } else { glow.initial(pose().opacity(0).scale(0.6)).animate(pose().opacity([0.0, 1.0, 0.45]).scale([0.6, 1.15, 1.0])).transition(tween(1.2).ease(EASE_OUT)) };
         let waves = (!calm).then(|| [wave(tint, 1.6, 0.3, 2.0).key("w0"), wave(tint, 1.2, 0.52, 2.3).key("w1")]);
-        div("relative grid shrink-0 place-items-center")
-            .size(SIZE, SIZE)
-            .child(glow)
-            .children(waves.into_iter().flatten())
-            .child(ring(Ring { size: 28.0, stroke: Some(2.6), share: 1.0, color: tint.into() }, check_mark(tint, 13.0, 3.0, 0.32)))
+        div("relative grid shrink-0 place-items-center").size(SIZE, SIZE).child(glow).children(waves.into_iter().flatten()).child(blobling(cx, Blobling { source: a.source, mood: Mood::Happy, size: 30.0, alive: true }))
     };
 
     // "3 subagents finished": the count rolls when another one joins.

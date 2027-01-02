@@ -35,7 +35,7 @@ pub fn diff_card(cx: &Cx, diffs: &[FileDiff], initial: usize, on_back: impl Fn()
         }
     };
 
-    let header = div("flex items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.08] bg-[#141418]/90 backdrop-blur-2xl shrink-0")
+    let header = div("flex items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.08] shrink-0")
         .child(
             div("flex items-center gap-2 min-w-0")
                 .child(
@@ -127,5 +127,5 @@ pub fn diff_card(cx: &Cx, diffs: &[FileDiff], initial: usize, on_back: impl Fn()
         .transition(apple_spring())
         .child(header)
         .child(tabs)
-        .child(div("flex-1 overflow-y-auto overflow-x-auto font-mono text-[11.5px] leading-relaxed p-2.5 select-text bg-[#0c0c0e] divide-y divide-white/[0.04]").child(content))
+        .child(div("flex-1 overflow-y-auto overflow-x-auto font-mono text-[11.5px] leading-relaxed p-2.5 select-text divide-y divide-white/[0.04]").child(content))
 }
