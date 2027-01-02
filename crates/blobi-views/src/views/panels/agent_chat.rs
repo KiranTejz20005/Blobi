@@ -2,10 +2,10 @@
 use super::agent_ask::{joined, toggled, Answers};
 use super::diff_card::{apple_spring, diff_card};
 use super::markdown::markdown;
-use crate::data::agents::{Doing, FileDiff, Message, Pending, Role, Session, Source};
+use crate::data::agents::{FileDiff, Message, Pending, Role, Session, Source};
 use crate::data::{now_ms, read};
 use crate::kit::time::{local, say, Fmt};
-use crate::views::companion::{claude_glyph, Burst};
+use crate::views::companion::{arrives, blobling, bubble, busy, request, tint_of, Blobling, Mood, ASKING, ASKING_DIM};
 use blobi_ui::ui::*;
 use serde_json::{json, Value};
 use std::rc::Rc;
@@ -22,12 +22,7 @@ pub enum Tab {
 
 /// The agent's colour and name.
 fn source(s: Source) -> (&'static str, &'static str) {
-    match s {
-        Source::Claude => ("#FF9500", "Claude Code"),
-        Source::Antigravity => ("#0A84FF", "Antigravity"),
-        Source::Codex => ("#30D5A0", "Codex"),
-        Source::Cursor => ("#BF5AF2", "Cursor"),
-    }
+    (tint_of(s), if s == Source::Claude { "Claude Code" } else { s.name() })
 }
 
 /// What the original passed down as callbacks.
@@ -172,7 +167,8 @@ pub fn agent_chat(
         let chat = chat.clone();
         cx.scope("poll").interval(id, 1.5, move || chat.fetch());
     }
-    cx.effect((chat.messages.with(Vec::len), chat.tab.get()), {
+    let working = session.as_ref().is_some_and(|s| Mood::of(s) == Mood::Working);
+    cx.effect((chat.messages.with(Vec::len), chat.tab.get(), working), {
         let chat = chat.clone();
         move || {
             if chat.tab.get() == Tab::Chat {
@@ -181,9 +177,9 @@ pub fn agent_chat(
         }
     });
 
-    let Some(session) = session else { return no_session(on_back) };
+    let Some(session) = session else { return no_session(on_back, cx) };
     let (on_decide, on_open_file): (Decide, OpenFile) = (Rc::new(on_decide), Rc::new(on_open_file));
-    let (tab, (_, name)) = (chat.tab.get(), source(session.source));
+    let (tab, (tint, name)) = (chat.tab.get(), source(session.source));
 
     let page = if tab == Tab::Chat {
         div("flex-1 flex flex-col min-h-0 overflow-hidden")
@@ -193,136 +189,107 @@ pub fn agent_chat(
             .exit(pose().opacity(0).x(-8))
             .transition(apple_spring())
             .child(feed(cx, &chat, &session, &on_decide))
-            .child(presence(Leave::Sync).child(session.pending.as_ref().filter(|_| !chat.answering.get()).map(|p| banner(&cx.scope(format!("pending {}", p.id)), &chat, p, &on_decide))))
-            .child(composer(&chat, name))
+            .child(presence(Leave::Sync).child(session.pending.as_ref().filter(|_| !chat.answering.get()).map(|p| banner(&cx.scope(format!("pending {}", p.id)), &chat, session.source, p, &on_decide))))
+            .child(composer(&chat, name, tint))
     } else {
         div("flex-1 flex flex-col min-h-0 overflow-hidden").key("tab-diff").initial(pose().opacity(0).x(8)).animate(pose().opacity(1).x(0)).exit(pose().opacity(0).x(8)).transition(apple_spring()).child(changes(
             &cx.scope(format!("changes {}", session.id)),
             &chat,
-            name,
+            &session,
             on_open_file,
         ))
     };
 
-    div("flex h-full w-full flex-col select-none overflow-hidden text-white bg-[#0e0e11]/98 backdrop-blur-3xl")
+    div("relative flex h-full w-full flex-col select-none text-white")
+        // Its light falls into the room, past the edges of this part.
+        .child(div("pointer-events-none absolute").css(format!("left:-120px;top:-150px;width:460px;height:380px;background:radial-gradient(50% 50% at 50% 50%, {tint}38, {tint}14 45%, {tint}00)")))
         .stop_clicks()
         .child(top_bar(cx, &chat, &session, on_back))
-        .child((a.sessions.len() > 1).then(|| strip(a.sessions, &session.id, Rc::new(on_select_session))))
+        .child((a.sessions.len() > 1).then(|| strip(cx, a.sessions, &session.id, Rc::new(on_select_session))))
         .child(presence(Leave::Wait).skip_first().child(page))
 }
 
-fn no_session(on_back: impl Fn() + 'static) -> Node {
-    div("flex h-full w-full flex-col select-none overflow-hidden text-white p-5")
-        .stop_clicks()
-        .child(
-            div("flex shrink-0 items-center justify-between border-b border-white/[0.08] pb-3")
-                .child(
-                    button("group flex items-center gap-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] px-3 py-1.5 text-[12px] font-medium text-white/80 hover:text-white transition-colors cursor-pointer")
-                        .on_click(move |_| on_back())
-                        .while_tap(pose().scale(0.94))
-                        .child(icon("ArrowLeft", 14.0).class("text-white/60 group-hover:text-white transition-colors"))
-                        .child(span("").child("Back")),
-                )
-                .child(span("text-[12px] font-medium text-white/40").child("Agent Sessions")),
-        )
-        .child(
-            div("flex flex-1 flex-col items-center justify-center gap-3 text-center px-4")
-                .child(div("grid h-12 w-12 place-items-center rounded-2xl bg-white/[0.06] border border-white/[0.08] text-white/50").child(icon("MessageSquare", 24.0)))
-                .child(
-                    div("")
-                        .child(h3("text-[14px] font-semibold text-white/90").child("No Active Agent Sessions"))
-                        .child(p("mt-1.5 max-w-[340px] text-[12px] leading-relaxed text-white/50").child("Start a session in Claude Code, Antigravity, Cursor, or Codex to interact and review diffs from the notch.")),
-                ),
-        )
+fn no_session(on_back: impl Fn() + 'static, cx: &Cx) -> Node {
+    let calm = cx.calm();
+    // All four of them, asleep until somebody has work for them.
+    let crew = [Source::Codex, Source::Claude, Source::Cursor, Source::Antigravity]
+        .into_iter()
+        .enumerate()
+        .map(|(i, source)| arrives(span("block"), calm, i as f32 * 0.07).child(blobling(&cx.scope(format!("crew {i}")), Blobling { source, mood: Mood::Asleep, size: 58.0, alive: true })));
+    div("flex h-full w-full flex-col select-none overflow-hidden text-white").stop_clicks().child(div("flex shrink-0 items-center px-4 py-3").child(back_button(on_back))).child(
+        div("flex flex-1 flex-col items-center justify-center gap-5 text-center px-4 pb-8").child(div("flex items-end gap-4").children(crew)).child(
+            div("")
+                .child(h3("text-[15px] font-semibold text-white").child("Everyone is asleep"))
+                .child(p("mt-1.5 max-w-[340px] text-[12px] leading-relaxed text-white/55").child("Start a session in Claude Code, Codex, Cursor or Antigravity, and its blobling wakes up here.")),
+        ),
+    )
 }
 
-/// Back and who it is, Chat or Changes, and the branch.
+fn back_button(on_back: impl Fn() + 'static) -> Node {
+    button("grid h-[28px] w-[28px] shrink-0 cursor-pointer place-items-center rounded-full bg-white/[0.08] text-white/80 transition-colors hover:bg-white/[0.16] hover:text-white")
+        .label("Back")
+        .on_click(move |_| on_back())
+        .while_tap(pose().scale(0.92))
+        .child(icon_stroke("ArrowLeft", 14.0, 2.4))
+}
+
+/// Who it is and what it is about, and Chat or Changes.
 fn top_bar(cx: &Cx, chat: &Chat, session: &Session, on_back: impl Fn() + 'static) -> Node {
     let (tint, name) = source(session.source);
-    let waiting = session.state == Doing::Waiting || session.pending.is_some();
-    let working = session.state == Doing::Working;
-    let (dot, doing) = match (waiting, working) {
-        (true, _) => ("bg-[#FF9500] animate-pulse", "Needs you"),
-        (_, true) => ("bg-[#34C759] animate-pulse", "Working"),
-        _ => ("bg-white/40", "Done"),
+    let mood = Mood::of(session);
+    let (colour, doing) = match mood {
+        Mood::Asking => (ASKING, "Needs you"),
+        Mood::Working => (tint, "Working"),
+        Mood::Happy => (tint, "Done"),
+        _ => ("rgba(255,255,255,0.5)", "Resting"),
     };
-    let who = div("flex items-center gap-2 min-w-0 overflow-hidden")
-        .child(span("grid h-5 w-5 shrink-0 place-items-center rounded-full text-black shadow-xs ring-1 ring-white/20").css(format!("background:{tint}")).child(claude_glyph(
-            cx,
-            12.0,
-            if waiting { Burst::Asking } else { Burst::Working },
-            Some("#000000"),
-        )))
-        .child(
-            div("flex flex-col min-w-0 overflow-hidden")
-                .child(span("truncate text-[12px] font-semibold leading-tight text-white max-w-[170px]").child(if session.title.is_empty() { &session.name } else { &session.title }))
-                .child(
-                    span("flex items-center gap-1 text-[10px] text-white/50 leading-none mt-0.5 truncate")
-                        .child(span("font-semibold").css(format!("color:{tint}")).child(name))
-                        .child(span("").child("•"))
-                        .child(span("flex items-center gap-1").child(span(format!("h-1.5 w-1.5 rounded-full {dot}"))).child(span("").child(doing))),
-                ),
-        );
+    let title = if session.title.is_empty() { &session.name } else { &session.title };
+    let branch = session.git.as_ref().filter(|g| !g.branch.is_empty()).map(|g| {
+        group().child(span("shrink-0 text-white/30").child("·")).child(span("flex min-w-0 items-center gap-1 text-white/50").child(icon("GitBranch", 10.0).class("shrink-0")).child(span("truncate").child(&g.branch)))
+    });
+    let who = div("flex min-w-0 flex-1 items-center gap-3").child(blobling(&cx.scope("who"), Blobling { source: session.source, mood, size: 34.0, alive: true })).child(
+        div("min-w-0 flex-1").child(span("block truncate text-[13px] font-semibold text-white").css("line-height:18px").title(title.clone()).child(title)).child(
+            span("flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px]")
+                .css("line-height:15px")
+                .child(span("shrink-0 text-white/50").child(name))
+                .child(span("shrink-0 text-white/30").child("·"))
+                .child(span("shrink-0 font-semibold").css(format!("color:{colour}")).child(doing))
+                .child(branch),
+        ),
+    );
 
     let now = chat.tab.get();
-    let tab = |tab: Tab, inside: Node| {
-        let set = chat.tab.clone();
-        button(format!(
-            "relative flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer {}",
-            if now == tab { "text-white" } else { "text-white/50 hover:text-white/80" }
-        ))
-        .on_click(move |_| set.set(tab))
-        .child((now == tab).then(|| div("absolute inset-0 rounded-full bg-white/20 shadow-xs border border-white/10").shared("agentTabPill").transition(apple_spring())))
-        .child(inside)
+    let tab = |tab: Tab, name: &str, count: usize| {
+        let (set, on) = (chat.tab.clone(), now == tab);
+        button(format!("relative flex cursor-pointer items-center rounded-full px-3 text-[11.5px] font-semibold transition-colors {}", if on { "text-black" } else { "text-white/60 hover:text-white" }))
+            .css("height:24px")
+            .label(name.to_string())
+            .on_click(move |_| set.set(tab))
+            .child(on.then(|| div("absolute inset-0 rounded-full").css(format!("background:{tint}")).shared("agentTabPill").transition(apple_spring())))
+            .child(span("relative z-10 flex items-center gap-1.5").child(span("").child(name)).child((count > 0).then(|| span("tabular-nums opacity-60").child(count.to_string()))))
     };
-    let (said, changed) = (chat.messages.with(Vec::len), chat.diffs.with(Vec::len));
-    let tabs = div("flex items-center rounded-full bg-white/[0.08] p-0.5 border border-white/[0.1] shadow-inner")
-        .child(tab(
-            Tab::Chat,
-            span("relative z-10 flex items-center gap-1")
-                .child(icon("MessageSquare", 11.0))
-                .child(span("").child("Chat"))
-                .child((said > 0).then(|| span("rounded-full bg-white/15 px-1.5 py-0.2 text-[9px] font-bold text-white/80").child(said.to_string()))),
-        ))
-        .child(tab(
-            Tab::Diff,
-            span("relative z-10 flex items-center gap-1")
-                .child(icon("FileCode", 11.0).class_if(changed > 0, "text-emerald-400"))
-                .child(span("").child("Changes"))
-                .child((changed > 0).then(|| span("rounded-full bg-emerald-500/20 border border-emerald-500/30 px-1.5 py-0.2 text-[9px] font-bold text-emerald-400").child(changed.to_string()))),
-        ));
+    let tabs = div("flex shrink-0 items-center rounded-full bg-white/[0.08] p-0.5").child(tab(Tab::Chat, "Chat", 0)).child(tab(Tab::Diff, "Changes", chat.diffs.with(Vec::len)));
 
-    div("flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-2.5 bg-black/50 backdrop-blur-2xl relative z-20")
-        .child(
-            div("flex items-center gap-2.5 min-w-0 flex-1")
-                .child(
-                    button("flex items-center gap-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] px-2.5 py-1 text-[11px] font-medium text-white/90 transition-all cursor-pointer shrink-0 shadow-xs")
-                        .on_click(move |_| on_back())
-                        .while_hover(pose().scale(1.04))
-                        .while_tap(pose().scale(0.92))
-                        .child(icon("ArrowLeft", 13.0).class("text-white/70"))
-                        .child(span("").child("Back")),
-                )
-                .child(div("h-3.5 w-px bg-white/12 shrink-0"))
-                .child(who),
-        )
-        .child(div("flex items-center justify-center shrink-0 mx-2 z-10").child(tabs))
-        .child(div("flex items-center justify-end gap-1.5 flex-1 min-w-[60px] shrink-0").child(session.git.as_ref().filter(|g| !g.branch.is_empty()).map(|g| {
-            span("flex items-center gap-1 rounded-full bg-white/[0.06] border border-white/[0.08] px-2.5 py-1 text-[10px] text-white/65 shadow-xs")
-                .child(icon("GitBranch", 10.0).class("text-[#0A84FF]"))
-                .child(span("truncate max-w-[90px]").child(&g.branch))
-        })))
+    div("relative z-20 flex shrink-0 items-center gap-3 px-4 py-3").child(back_button(on_back)).child(who).child(tabs)
 }
 
-/// The other sessions, when there are any.
-fn strip(sessions: Vec<Session>, now: &str, select: Rc<dyn Fn(&Session)>) -> Node {
-    div("flex items-center gap-1.5 px-4 py-1.5 border-b border-white/[0.06] bg-black/30 overflow-x-auto [scrollbar-width:none]")
-        .child(span("text-[10px] font-semibold uppercase tracking-wider text-white/35 mr-1 shrink-0").child("Sessions:"))
-        .children(sessions.into_iter().map(|s| {
-            let look = if s.id == now { "bg-white text-black font-semibold shadow-xs" } else { "bg-white/[0.06] text-white/60 hover:bg-white/[0.12] hover:text-white" };
-            let select = select.clone();
-            button(format!("rounded-full px-2.5 py-0.5 text-[10.5px] font-medium transition-all cursor-pointer shrink-0 {look}")).key(&s.id).child(&s.name).on_click(move |_| select(&s))
-        }))
+/// The other sessions, when there are any, each with its blobling.
+fn strip(cx: &Cx, sessions: Vec<Session>, now: &str, select: Rc<dyn Fn(&Session)>) -> Node {
+    div("flex shrink-0 items-center gap-1.5 px-4 pb-2 overflow-x-auto [scrollbar-width:none]").children(sessions.into_iter().map(|s| {
+        let on = s.id == now;
+        let face = Blobling { source: s.source, mood: Mood::of(&s), size: 18.0, alive: !on && s.pending.is_some() };
+        let select = select.clone();
+        button(format!(
+            "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 text-[11.5px] font-medium transition-colors {}",
+            if on { "bg-white/[0.14] text-white" } else { "bg-white/[0.05] text-white/55 hover:bg-white/[0.1] hover:text-white" }
+        ))
+        .key(&s.id)
+        .label(s.name.clone())
+        .while_tap(pose().scale(0.95))
+        .child(blobling(&cx.scope(format!("strip {}", s.id)), face))
+        .child(span("").child(&s.name))
+        .on_click(move |_| select(&s))
+    }))
 }
 
 /// A question the agent asked, as its tool line in the chat carries it.
@@ -362,7 +329,7 @@ fn kind_of(messages: &[Message], i: usize, diffs: &[FileDiff]) -> Line {
     if starts(&["bash: cd ", "bash: ls ", "bash: pwd"]) {
         return Line::Minor;
     }
-    if !starts(&["edited ", "edit ", "write ", "created "]) {
+    if !starts(&["edited ", "edit ", "write ", "created ", "edit: ", "multiedit: ", "write: "]) {
         return Line::Plain;
     }
     let Some(n) = diffs.iter().position(|d| text.contains(&d.file_name.to_lowercase())) else { return Line::Plain };
@@ -375,50 +342,128 @@ fn kind_of(messages: &[Message], i: usize, diffs: &[FileDiff]) -> Line {
     }
 }
 
+/// What a tool line says: a glyph, what was done, and with what.
+fn step(text: &str) -> (&'static str, &'static str, &str) {
+    let (tool, rest) = text.split_once(": ").unwrap_or(("", text));
+    // Nothing is known of it but its name.
+    if tool == rest {
+        return ("Zap", "Used", rest);
+    }
+    match tool {
+        "Bash" | "PowerShell" | "Shell" => ("Terminal", "Ran", rest),
+        "Read" => ("FileText", "Read", rest),
+        "Grep" | "Glob" | "Search" => ("Search", "Looked for", rest),
+        "WebFetch" | "WebSearch" => ("Globe", "Looked up", rest),
+        "Edit" | "MultiEdit" | "Write" => ("Pencil", "Changed", rest),
+        "Task" | "Agent" => ("Sparkles", "Sent a helper", rest),
+        "Question" => ("MessageSquare", "Asked", rest),
+        _ => ("Zap", "", text),
+    }
+}
+
+/// The end of a path, where its file is.
+fn short(path: &str) -> String {
+    let parts: Vec<&str> = path.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
+    parts[parts.len().saturating_sub(3)..].join("/")
+}
+
+/// The room on the left that the blobling speaks from, and that its steps run down.
+const GUTTER: f32 = 30.0;
+fn gutter() -> Node {
+    div("relative flex shrink-0 justify-center").css(format!("width:{GUTTER}px"))
+}
+
 fn feed(cx: &Cx, chat: &Chat, session: &Session, on_decide: &Decide) -> Node {
     let list = div("flex-1 overflow-y-auto px-4 py-3 space-y-2.5 scroll-smooth overscroll-contain select-text [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.15)_transparent]").handle(&chat.feed);
-    let messages = chat.messages.get();
-    if messages.is_empty() && chat.loading.get() {
-        return list.child(
-            div("flex h-full items-center justify-center gap-2 text-white/40 text-[12px]")
-                .child(div("").animate(pose().rotate([0, 360])).transition(tween(1.0).ease(LINEAR).forever()).child(icon("RefreshCw", 14.0)))
-                .child(span("").child("Connecting to agent session...")),
-        );
-    }
+    let (messages, calm) = (chat.messages.get(), cx.calm());
+    let (tint, name) = source(session.source);
+    let mood = Mood::of(session);
     if messages.is_empty() {
-        return list.child(div("flex h-full flex-col items-center justify-center gap-2 text-white/40").child(icon_stroke("MessageSquare", 24.0, 1.5)).child(p("text-[12px]").child("No messages in this session yet.")));
+        let (mood, words) = if chat.loading.get() { (Mood::Working, "Looking for where we were".to_string()) } else { (Mood::Awake, format!("Say hi to {name}")) };
+        return list.child(
+            div("flex h-full flex-col items-center justify-center gap-3")
+                .child(arrives(span("block"), calm, 0.0).child(blobling(&cx.scope("nobody"), Blobling { source: session.source, mood, size: 76.0, alive: true })))
+                .child(p("text-[13px] font-medium text-white/60").child(words)),
+        );
     }
     let diffs = chat.diffs.get();
     let enter = |n: Node, scale: f32| n.initial(pose().opacity(0).y(6).scale(scale)).animate(pose().opacity(1).y(0).scale(1)).transition(apple_spring());
-    let time = |m: &Message, side: &str| (m.timestamp > 0.0).then(|| span(format!("mt-0.5 text-[9px] text-white/35 {side} font-mono")).child(say(&local(m.timestamp as i64), Fmt::Time2)));
-    list.children(messages.iter().enumerate().map(|(i, m)| {
+    let time = |m: &Message| (m.timestamp > 0.0).then(|| span("mt-1 block text-[10px] tabular-nums text-white/35").child(say(&local(m.timestamp as i64), Fmt::Time2)));
+    let tool = |i: usize| messages.get(i).is_some_and(|m| m.role == Role::Tool && asked(&m.text).is_none());
+    let rows = messages.iter().enumerate().map(|(i, m)| {
         let key = if m.id.is_empty() { i.to_string() } else { m.id.clone() };
+        // Its face is beside the first thing it says or does after you.
+        let speaks = i == 0 || messages[i - 1].role == Role::User;
+        let face = || blobling(&cx.scope(format!("face {key}")), Blobling { source: session.source, mood: Mood::Awake, size: 26.0, alive: false });
+        // With no chat to read yet, what it is doing stands in for one; the live line says it already.
+        if m.id == "init-1" && mood == Mood::Working {
+            return nothing().key(key);
+        }
         let node = match m.role {
             Role::User => enter(div("flex flex-col items-end"), 0.98)
-                .child(div("max-w-[85%] rounded-[18px] rounded-br-[4px] bg-gradient-to-tr from-[#007AFF] to-[#0A84FF] px-3.5 py-2 text-[12.5px] font-normal leading-relaxed text-white shadow-sm").child(&m.text))
-                .child(time(m, "mr-1")),
-            Role::Assistant => enter(div("flex flex-col items-start"), 0.98)
-                .child(
-                    div("max-w-[88%] rounded-[18px] rounded-bl-[4px] border border-white/[0.08] bg-white/[0.06] backdrop-blur-md px-3.5 py-2.5 text-[12.5px] leading-relaxed text-white/90 shadow-sm break-words")
-                        .child(markdown(&cx.scope(format!("message {key}")), &m.text, "")),
-                )
-                .child(time(m, "ml-1")),
+                .child(div("break-words rounded-[18px] rounded-br-[4px] px-3.5 py-2 text-[12.5px] font-medium leading-relaxed text-black").css(format!("max-width:80%;background:{tint}")).child(&m.text))
+                .child(time(m)),
+            Role::Assistant => enter(div("flex items-start gap-2.5"), 0.99)
+                .child(gutter().child(speaks.then(face)))
+                .child(div("min-w-0 flex-1 break-words pt-1 text-[12.5px] leading-relaxed text-white/90").child(markdown(&cx.scope(format!("message {key}")), &m.text, "")).child(time(m))),
             Role::Tool => match asked(&m.text) {
-                Some(q) => enter(question_card(chat, session, q, on_decide), 0.99),
-                None => match kind_of(&messages, i, &diffs) {
-                    Line::Minor => div("flex items-center gap-1.5 text-[10px] text-white/35 font-mono px-1").child(icon("Terminal", 10.0).class("text-white/25")).child(span("truncate").child(&m.text)),
-                    Line::Again => nothing(),
-                    Line::Edit(n) => enter(edited(chat, &diffs[n], n), 0.99),
-                    Line::Plain => enter(div("flex flex-col items-start w-full max-w-[92%]"), 0.99).child(
-                        div("flex items-center gap-2 w-full rounded-[12px] border border-white/[0.08] bg-black/40 px-3 py-1.5 text-[11px] font-mono text-white/70")
-                            .child(icon("Terminal", 11.0).class("shrink-0 text-white/40"))
-                            .child(span("truncate flex-1").child(&m.text)),
-                    ),
-                },
+                Some(q) => enter(div("flex items-start gap-2.5"), 0.99)
+                    .child(gutter().child(blobling(&cx.scope(format!("face {key}")), Blobling { source: session.source, mood: Mood::Asking, size: 26.0, alive: false })))
+                    .child(question_card(chat, session, q, on_decide)),
+                None => {
+                    let kind = kind_of(&messages, i, &diffs);
+                    if kind == Line::Again {
+                        return nothing().key(key);
+                    }
+                    let minor = kind == Line::Minor;
+                    let (glyph, verb, rest) = step(&m.text);
+                    let what = match kind {
+                        Line::Edit(n) => edited(chat, &diffs[n], n),
+                        _ => div("flex min-w-0 flex-1 items-baseline gap-1.5 text-[11.5px]")
+                            .css("line-height:22px")
+                            .child((!verb.is_empty()).then(|| span(if minor { "shrink-0 text-white/35" } else { "shrink-0 font-medium text-white/70" }).child(verb)))
+                            .child(
+                                span(if minor { "truncate font-mono text-[11px] text-white/35" } else { "truncate font-mono text-[11px] text-white/55" })
+                                    .title(rest.to_string())
+                                    .child(if matches!(verb, "Read" | "Changed") { short(rest) } else { rest.to_string() }),
+                            ),
+                    };
+                    // A bead for every step, on a thread that runs on for as long as the steps do.
+                    let bead = if minor {
+                        span("relative block h-[6px] w-[6px] rounded-full bg-white/25").css("margin-top:8px")
+                    } else {
+                        span("relative grid h-[22px] w-[22px] place-items-center rounded-full")
+                            .css(format!("background:{tint}26;color:{tint}"))
+                            .child(icon(if matches!(kind, Line::Edit(_)) { "Pencil" } else { glyph }, 11.0))
+                    };
+                    let tall = if matches!(kind, Line::Edit(_)) { 5.0 } else { 0.0 };
+                    let thread = (i > 0 && tool(i - 1)).then(|| span("absolute bg-white/[0.12]").css(format!("width:1.5px;top:-12px;height:{}px;left:{}px", if minor { 20.0 } else { 12.0 + tall }, GUTTER / 2.0 - 0.75)));
+                    let below = tool(i + 1).then(|| span("absolute bg-white/[0.12]").css(format!("width:1.5px;top:{}px;bottom:0;left:{}px", if minor { 14.0 } else { 22.0 + tall }, GUTTER / 2.0 - 0.75)));
+                    enter(div("flex items-stretch gap-2.5"), 0.99).child(gutter().child(thread).child(below).child(div("").css(format!("padding-top:{tall}px")).child(bead))).child(what)
+                }
             },
         };
         node.key(key)
-    }))
+    });
+    // While it works, it sits at the end of the chat and says what it is busy with.
+    let live = (mood == Mood::Working).then(|| {
+        let words = if session.detail.is_empty() { "Thinking" } else { &session.detail };
+        arrives(div("flex items-center gap-2.5 pt-1"), calm, 0.0).key("live").child(gutter().child(blobling(&cx.scope("live"), Blobling { source: session.source, mood, size: 30.0, alive: true }))).child(
+            bubble("inline-flex min-w-0 max-w-[88%] items-center gap-2 rounded-[13px] px-3 py-1.5", "#212126", 8.0)
+                .child(span("min-w-0 truncate text-[12px] text-white/90").css("line-height:17px").child(words))
+                .child(busy(tint, calm)),
+        )
+    });
+    let list = list.children(rows);
+    list.child(live)
+}
+
+/// An answer that can be pressed; white where it is one of several picked.
+fn answer(label: &str, on: bool) -> Node {
+    button("cursor-pointer rounded-full px-3 py-1.5 text-left text-[11.5px] font-semibold transition-colors")
+        .class(if on { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.12] text-white hover:bg-white/[0.24]" })
+        .key(label)
+        .while_tap(pose().scale(0.95))
 }
 
 fn question_card(chat: &Chat, session: &Session, q: Asked, on_decide: &Decide) -> Node {
@@ -430,64 +475,44 @@ fn question_card(chat: &Chat, session: &Session, q: Asked, on_decide: &Decide) -
     let several = session.pending.iter().flat_map(|p| p.questions.iter().flatten()).any(|a| a.multi_select && a.question == q.question);
     let options = (!q.options.is_empty() && !several).then(|| {
         div("mt-2.5 flex flex-wrap gap-1.5").children(q.options.iter().take(6).map(|(label, about)| {
-            let (request, question, answer) = (request.clone(), q.question.clone(), label.clone());
+            let (request, question, chosen) = (request.clone(), q.question.clone(), label.clone());
             let (decide, app, id) = (on_decide.clone(), chat.app.clone(), session.id.clone());
-            button("rounded-[9px] bg-white/[0.14] hover:bg-white/[0.24] active:bg-white/[0.3] px-2.5 py-1 text-[11px] font-medium text-white transition-all cursor-pointer shadow-xs text-left")
-                .key(label)
-                .while_hover(pose().scale(1.03))
-                .while_tap(pose().scale(0.94))
+            answer(label, false)
                 .on_click(move |_| match &request {
-                    Some(r) => decide(r, true, Some(&Answers::from([(question.clone(), answer.clone())]))),
-                    None => app.invoke("agents:send", vec![json!(id), json!(answer)]),
+                    Some(r) => decide(r, true, Some(&Answers::from([(question.clone(), chosen.clone())]))),
+                    None => app.invoke("agents:send", vec![json!(id), json!(chosen)]),
                 })
-                .child(span("font-semibold").child(label))
-                .child((!about.is_empty()).then(|| span("ml-1 text-white/50 text-[10px]").child("· ").child(about)))
+                .child(span("").child(label))
+                .child((!about.is_empty()).then(|| span("ml-1.5 font-normal text-white/55").child(about)))
         }))
     });
-    div("flex flex-col items-start w-full max-w-[94%] rounded-[16px] border border-[#FF9500]/35 bg-gradient-to-b from-[#FF9500]/15 to-[#FF9500]/05 p-3 shadow-md backdrop-blur-md")
-        .child(
-            div("flex items-center justify-between w-full")
-                .child(div("flex items-center gap-1.5 text-[11px] font-semibold text-[#FF9500]").child(icon("AlertCircle", 14.0).class("shrink-0")).child(span("").child(if q.header.is_empty() {
-                    "Question from Agent"
-                } else {
-                    &q.header
-                })))
-                .child(span("rounded-full bg-[#FF9500]/20 px-2 py-0.5 text-[9.5px] font-bold text-[#FF9500]").child(if several { "Answer below" } else { "Tap to answer" })),
-        )
-        .child(p("mt-1.5 text-[12.5px] font-medium text-white leading-snug").child(&q.question))
+    bubble("min-w-0 max-w-[88%] rounded-[16px] px-3.5 py-3", ASKING_DIM, 9.0)
+        .child((!q.header.is_empty()).then(|| span("block text-[11px] font-semibold text-white/55").child(&q.header)))
+        .child(p("text-[13px] font-semibold leading-snug").css(format!("color:{ASKING}")).child(&q.question))
+        .child(several.then(|| span("mt-1 block text-[11px] font-medium text-white/55").child("Answer below")))
         .child(options)
 }
 
 /// A file it changed, with the way to its changes.
 fn edited(chat: &Chat, d: &FileDiff, n: usize) -> Node {
     let (tab, picked) = (chat.tab.clone(), chat.picked.clone());
-    div("flex items-center justify-between gap-3 w-full rounded-[14px] bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.1] px-3.5 py-2 transition-all shadow-xs")
-        .child(
-            div("flex items-center gap-2.5 min-w-0").child(div("grid h-7 w-7 place-items-center rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 shrink-0").child(icon("FileCode", 14.0))).child(
-                div("flex flex-col min-w-0").child(span("text-[12.5px] font-semibold text-white truncate").child(&d.file_name)).child(
-                    span("text-[10px] text-white/50 font-mono")
-                        .child(span("text-emerald-400 font-semibold").child("+").child(d.added.to_string()))
-                        .child(" ")
-                        .child(span("text-rose-400 font-semibold").child("−").child(d.removed.to_string()))
-                        .child(" lines"),
-                ),
-            ),
-        )
-        .child(
-            button("flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/25 px-2.5 py-1 text-[11px] font-semibold text-white transition-all shadow-xs cursor-pointer")
-                .while_hover(pose().scale(1.04))
-                .while_tap(pose().scale(0.94))
-                .on_click(move |_| {
-                    picked.set(n);
-                    tab.set(Tab::Diff);
-                })
-                .child(span("").child("Review Diff"))
-                .child(icon("ChevronRight", 12.0)),
-        )
+    div("flex min-w-0 flex-1").child(
+        button("group flex min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-full bg-white/[0.07] pr-1.5 text-[12px] transition-colors hover:bg-white/[0.12]")
+            .css("height:32px;padding-left:14px")
+            .label(format!("Review {}", d.file_name))
+            .while_tap(pose().scale(0.97))
+            .on_click(move |_| {
+                picked.set(n);
+                tab.set(Tab::Diff);
+            })
+            .child(span("truncate font-semibold text-white").child(&d.file_name))
+            .child(span("flex shrink-0 gap-1.5 text-[11px] font-semibold tabular-nums").child(span("text-emerald-400").child(format!("+{}", d.added))).child(span("text-rose-400").child(format!("−{}", d.removed))))
+            .child(span("ml-1 flex h-[22px] shrink-0 items-center rounded-full bg-white/10 px-2.5 text-[11px] font-semibold text-white").child("Review")),
+    )
 }
 
 /// What the agent is waiting for, above the text field. `cx` belongs to this one request.
-fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
+fn banner(cx: &Cx, chat: &Chat, from: Source, pending: &Pending, on_decide: &Decide) -> Node {
     let step = cx.state(|| 0usize);
     let answers = cx.state(Answers::new);
     // Where a question takes several answers, those picked so far.
@@ -506,7 +531,7 @@ fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
     let below = match question {
         Some(q) => {
             let last = step.get() + 1 >= questions.len();
-            let answer: Rc<dyn Fn(String)> = {
+            let reply: Rc<dyn Fn(String)> = {
                 let (step, answers, picked, decide, question) = (step.clone(), answers.clone(), picked.clone(), decide.clone(), q.question.clone());
                 Rc::new(move |with| {
                     answers.quiet(|a| a.insert(question.clone(), with));
@@ -519,16 +544,17 @@ fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
             };
             let several = q.multi_select;
             let send = several.then(|| {
-                let (ready, answer) = (joined(q, &picked.get(), ""), answer.clone());
-                button("rounded-[9px] px-3 py-1.5 text-[11.5px] font-semibold transition-colors")
-                    .class(if ready.is_some() { "bg-[#FF9500] text-black hover:bg-[#FFA31F] cursor-pointer" } else { "bg-white/[0.06] text-white/30" })
+                let (ready, reply) = (joined(q, &picked.get(), ""), reply.clone());
+                button("rounded-full px-3.5 py-1.5 text-[11.5px] font-semibold transition-colors")
+                    .class(if ready.is_some() { "cursor-pointer text-black" } else { "bg-white/[0.06] text-white/30" })
+                    .css(if ready.is_some() { format!("background:{ASKING}") } else { String::new() })
                     .key("send the picked")
                     .label(if last { "Send picked" } else { "Next question" })
                     .disabled(ready.is_none())
                     .while_tap(pose().scale(0.95))
                     .on_click(move |_| {
                         if let Some(with) = &ready {
-                            answer(with.clone())
+                            reply(with.clone())
                         }
                     })
                     .child(if last { "Send" } else { "Next" })
@@ -536,13 +562,8 @@ fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
             div("mt-2.5 flex flex-wrap gap-1.5")
                 .children(q.options.iter().take(6).map(|o| {
                     let on = several && picked.with(|p| p.contains(&o.label));
-                    let (answer, picked, label) = (answer.clone(), picked.clone(), o.label.clone());
-                    let b = button("rounded-[9px] px-3 py-1.5 text-[11.5px] font-semibold transition-colors cursor-pointer")
-                        .class(if on { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.12] hover:bg-white/[0.22] text-white" })
-                        .key(&o.label)
-                        .while_tap(pose().scale(0.95))
-                        .on_click(move |_| if several { picked.update(|p| toggled(p, &label)) } else { answer(label.clone()) })
-                        .child(&o.label);
+                    let (reply, picked, label) = (reply.clone(), picked.clone(), o.label.clone());
+                    let b = answer(&o.label, on).on_click(move |_| if several { picked.update(|p| toggled(p, &label)) } else { reply(label.clone()) }).child(&o.label);
                     if several {
                         b.pressed(on)
                     } else {
@@ -552,89 +573,83 @@ fn banner(cx: &Cx, chat: &Chat, pending: &Pending, on_decide: &Decide) -> Node {
                 .child(send)
         }
         None => {
-            let choice = |allow: bool, name: &str, glyph: Node, class: &'static str| {
+            let choice = |allow: bool, name: &str| {
                 let decide = decide.clone();
-                button(class).on_click(move |_| decide(allow, None)).while_tap(pose().scale(0.94)).child(glyph).child(span("").child(name))
+                button("h-[28px] shrink-0 cursor-pointer rounded-full px-4 text-[12px] font-semibold transition-colors")
+                    .class(if allow { "text-black" } else { "bg-white/[0.12] text-white hover:bg-white/[0.22]" })
+                    .css(if allow { format!("background:{ASKING}") } else { String::new() })
+                    .on_click(move |_| decide(allow, None))
+                    .while_tap(pose().scale(0.95))
+                    .child(name)
             };
-            div("mt-2 flex items-center justify-between gap-2").child(p("truncate font-mono text-[11px] text-white/60 flex-1 bg-black/30 px-2 py-1 rounded-[6px]").child(&pending.summary)).child(
-                div("flex items-center gap-1.5 shrink-0")
-                    .child(choice(
-                        true,
-                        "Allow",
-                        icon_stroke("Check", 12.0, 3.0),
-                        "flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold text-black transition-colors hover:bg-white/90 cursor-pointer",
-                    ))
-                    .child(choice(
-                        false,
-                        "Deny",
-                        icon_stroke("X", 12.0, 2.5),
-                        "flex items-center gap-1 rounded-full bg-white/[0.1] hover:bg-white/[0.18] px-3 py-1 text-[11.5px] font-semibold text-white transition-colors cursor-pointer",
-                    )),
-            )
+            div("mt-2 flex items-center gap-1.5")
+                .child(p("min-w-0 flex-1 truncate rounded-[9px] bg-black/30 px-2.5 font-mono text-[11px] text-white/80").css("line-height:28px").title(pending.summary.clone()).child(&pending.summary))
+                .child(choice(true, "Allow"))
+                .child(choice(false, "Deny"))
         }
     };
-    div("shrink-0 border-t border-white/[0.1] bg-[#141418]/95 p-3 backdrop-blur-xl")
+    div("flex shrink-0 items-start gap-3.5 px-4 pt-1 pb-2.5")
         .key("pending")
         .initial(pose().opacity(0).y(12))
         .animate(pose().opacity(1).y(0))
         .exit(pose().opacity(0).y(12))
         .transition(spring(360.0, 26.0))
+        .child(div("shrink-0 pt-1").child(blobling(cx, Blobling { source: from, mood: Mood::Asking, size: 44.0, alive: true })))
         .child(
-            div("flex items-center justify-between gap-2")
-                .child(
-                    div("flex items-center gap-1.5 min-w-0")
-                        .child(icon("AlertCircle", 14.0).class("shrink-0 text-[#FF9500]"))
-                        .child(span("truncate text-[12px] font-semibold text-white").child(question.map_or(format!("Wants to execute: {}", pending.tool), |q| q.question.clone()))),
-                )
-                .child(span("shrink-0 rounded-full bg-[#FF9500]/20 px-2 py-0.5 text-[10px] font-bold text-[#FF9500]").child("Action Required")),
+            bubble("min-w-0 flex-1 rounded-[16px] px-3.5 py-3", ASKING_DIM, 16.0)
+                .child(span("block text-[13px] font-semibold leading-snug").css(format!("color:{ASKING}")).child(question.map_or_else(|| request(&pending.tool), |q| q.question.clone())))
+                .child(below),
         )
-        .child(below)
 }
 
-fn composer(chat: &Chat, name: &str) -> Node {
+fn composer(chat: &Chat, name: &str, tint: &str) -> Node {
     let ready = chat.typed.with(|t| !t.trim().is_empty()) && !chat.sending.get();
     let (typed, enter, press) = (chat.typed.clone(), chat.clone(), chat.clone());
-    form("shrink-0 flex items-center gap-2 border-t border-white/[0.08] bg-black/50 px-3.5 py-2.5 backdrop-blur-md")
-        .child(div("flex flex-1 items-center rounded-full border border-white/[0.12] bg-white/[0.06] px-3 py-1.5 focus-within:border-[#0A84FF] focus-within:ring-2 focus-within:ring-[#0A84FF]/25 transition-all").child(
-            input(chat.typed.get(), "w-full bg-transparent text-[12px] text-white placeholder-white/40 focus:outline-none").placeholder(format!("Message {name}...")).on_change(move |v| typed.set(v)).on_key(move |ev| {
-                if ev.is("Enter") && !ev.mods.shift {
-                    ev.prevent();
-                    enter.send();
-                }
-            }),
-        ))
-        .child(
-            button(format!(
-                "grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full transition-all {}",
-                if ready { "bg-[#0A84FF] text-white shadow-sm hover:bg-[#0077ED] cursor-pointer" } else { "bg-white/[0.08] text-white/30 cursor-not-allowed" }
-            ))
-            .label("Send message")
-            .disabled(!ready)
-            .while_tap(pose().scale(0.92))
-            .on_click(move |_| press.send())
-            .child(icon_stroke("ArrowUp", 15.0, 2.6)),
-        )
+    form("shrink-0 px-4 pt-1").css("padding-bottom:12px").child(
+        div("flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] pr-1 focus-within:border-white/40 transition-colors")
+            .css("height:38px;padding-left:16px")
+            .child(
+                input(chat.typed.get(), "min-w-0 flex-1 bg-transparent text-[12.5px] text-white placeholder-white/40 focus:outline-none").placeholder(format!("Message {name}")).on_change(move |v| typed.set(v)).on_key(
+                    move |ev| {
+                        if ev.is("Enter") && !ev.mods.shift {
+                            ev.prevent();
+                            enter.send();
+                        }
+                    },
+                ),
+            )
+            .child(
+                button("grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full transition-colors")
+                    .class(if ready { "cursor-pointer text-black" } else { "cursor-not-allowed bg-white/[0.08] text-white/30" })
+                    .css(if ready { format!("background:{tint}") } else { String::new() })
+                    .label("Send message")
+                    .disabled(!ready)
+                    .while_tap(pose().scale(0.92))
+                    .on_click(move |_| press.send())
+                    .child(icon_stroke("ArrowUp", 15.0, 2.6)),
+            ),
+    )
 }
 
-fn changes(cx: &Cx, chat: &Chat, name: &str, on_open_file: OpenFile) -> Node {
+fn changes(cx: &Cx, chat: &Chat, session: &Session, on_open_file: OpenFile) -> Node {
     let tab = chat.tab.clone();
     let back = move || tab.set(Tab::Chat);
     let diffs = chat.diffs.get();
     if !diffs.is_empty() {
         return div("flex-1 flex flex-col min-h-0 overflow-hidden").child(diff_card(cx, &diffs, chat.picked.get(), back, Some(on_open_file)));
     }
-    div("flex flex-1 flex-col items-center justify-center gap-3 text-center px-4 py-8")
-        .child(div("grid h-12 w-12 place-items-center rounded-2xl bg-white/[0.05] border border-white/[0.08] text-white/40").child(icon_stroke("FileCode", 24.0, 1.6)))
+    div("flex flex-1 flex-col items-center justify-center gap-4 text-center px-4 pb-8")
+        .child(blobling(cx, Blobling { source: session.source, mood: Mood::Awake, size: 72.0, alive: true }))
         .child(
             div("")
-                .child(h4("text-[14px] font-semibold text-white/90").child("No Code Changes Yet"))
-                .child(p("mt-1 text-[12px] text-white/50 max-w-[300px]").child("Files modified by ").child(name).child(" will automatically show up here with syntax-highlighted diffs.")),
+                .child(h4("text-[15px] font-semibold text-white").child("No changes yet"))
+                .child(p("mt-1 max-w-[340px] text-[12px] text-white/55").child("Every file ").child(source(session.source).1).child(" touches shows up here, line by line.")),
         )
         .child(
-            button("mt-2 flex items-center gap-1.5 rounded-full bg-white/[0.1] hover:bg-white/[0.18] px-3.5 py-1.5 text-[11.5px] font-semibold text-white transition-colors cursor-pointer")
+            button("cursor-pointer rounded-full bg-white/[0.1] px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-white/[0.18]")
+                .while_tap(pose().scale(0.95))
                 .on_click(move |_| back())
-                .child(icon("MessageSquare", 12.0))
-                .child(span("").child("Return to Chat")),
+                .child("Back to the chat"),
         )
 }
 
@@ -697,6 +712,44 @@ mod tests {
         d.press("Send picked");
         assert_eq!(*decided.borrow(), [json!(["r3", true, { "Which colour?": "Red, Blue" }])]);
         assert!(d.calls("agents:send").is_empty());
+    }
+
+    #[test]
+    fn a_tool_line_reads_as_what_was_done() {
+        assert_eq!(step("Bash: npm test -- --name: x"), ("Terminal", "Ran", "npm test -- --name: x"));
+        assert_eq!(step("Grep: Grep"), ("Zap", "Used", "Grep"));
+        assert_eq!(short(r"C:\work\blobi\src\kit\tile.rs"), "src/kit/tile.rs");
+        assert_eq!(short("tile.rs"), "tile.rs");
+        assert_eq!(step("Edited theme.ts"), ("Zap", "", "Edited theme.ts"));
+        assert_eq!(step("mcp__github: list"), ("Zap", "", "mcp__github: list"));
+    }
+
+    #[test]
+    fn a_file_claude_changed_can_be_reviewed() {
+        let said = |text: &str| Message { role: Role::Tool, text: text.into(), ..Default::default() };
+        let diffs = [FileDiff { file_name: "tile.rs".into(), ..Default::default() }];
+        for text in ["Edit: C:/work/src/tile.rs", "Write: tile.rs", "Edited tile.rs"] {
+            assert_eq!(kind_of(&[said(text)], 0, &diffs), Line::Edit(0), "{text}");
+        }
+        assert_eq!(kind_of(&[said("Read: tile.rs")], 0, &diffs), Line::Plain);
+    }
+
+    #[test]
+    fn what_it_is_doing_is_said_once_when_there_is_no_chat_yet() {
+        let s: Session = serde_json::from_value(json!({ "id": "one", "name": "one", "title": "Tidy up", "state": "working", "detail": "Reading main.rs" })).unwrap();
+        let mut d = Desk::new((620.0, 460.0), json!({ "agents:transcript": [], "agents:get-diffs": [] }), move |cx| {
+            agent_chat(cx, AgentChat { session: Some(s.clone()), sessions: vec![s.clone()], initial_tab: Tab::Chat }, |_| {}, || {}, |_, _, _| {}, |_, _| {})
+        });
+        d.wait(1.0);
+        assert!(d.says("Tidy up"));
+        assert_eq!(d.page.lines().iter().filter(|l| l.0 == "Reading main.rs").count(), 1);
+    }
+
+    #[test]
+    fn with_nobody_there_it_says_so() {
+        let mut d = Desk::new((620.0, 460.0), json!({}), |cx| agent_chat(cx, AgentChat { session: None, sessions: Vec::new(), initial_tab: Tab::Chat }, |_| {}, || {}, |_, _, _| {}, |_, _| {}));
+        d.wait(1.0);
+        assert!(d.says("Everyone is asleep"));
     }
 
     #[test]

@@ -86,9 +86,10 @@ impl Tile {
         };
         let (over, out) = (hovered.clone(), hovered);
         let mut n = div(format!(
-            "squircle shrink-0 {} rounded-card p-3.5 text-left border border-[var(--card-border,rgba(255,255,255,0.08))] {} {} {}",
+            "squircle shrink-0 {} rounded-card p-3.5 text-left border {} {} {}",
             if self.clip { "overflow-hidden" } else { "overflow-visible" },
-            if alone { "relative" } else { "frost" },
+            // No frame of its own, but its room: what is in it stays where it was.
+            if alone { "relative border-transparent" } else { "frost border-[var(--card-border,rgba(255,255,255,0.08))]" },
             if self.click.is_some() { "cursor-pointer" } else { "" },
             self.class,
         ))
@@ -131,4 +132,32 @@ pub fn bar(cx: &Cx, children: impl IntoNodes) -> Node {
 /// The caption every card uses: sentence case and semibold, as a widget's title is.
 pub fn tile_label(class: &str, children: impl IntoNodes) -> Node {
     span(format!("t-caption block !font-semibold !leading-none {class}")).child(children)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use blobi_ui::gfx::{Device, Driver, Gfx, Offscreen};
+    use serde_json::Value;
+
+    struct Nobody;
+    impl Bridge for Nobody {
+        fn invoke(&self, _: &str, _: Vec<Value>, _: u64) {}
+        fn send(&self, _: &str, _: Value) {}
+    }
+
+    #[test]
+    fn a_card_alone_has_no_frame() {
+        let ink = |alone: bool| {
+            let gfx = Gfx::new().unwrap();
+            let mut p = Page::new(gfx.clone(), Rc::new(Nobody), Rc::new(SystemClock), move |cx| tile(100.0).view(&cx.give(Alone(alone)), nothing()));
+            p.resize(120.0, 150.0);
+            p.step(0.0);
+            p.step(3.0);
+            let drawn = Offscreen::render(&Device::new(&gfx, Driver::Software).unwrap(), &gfx, 120, 150, 1.0, |c| p.paint(c)).unwrap();
+            drawn.data.chunks(4).filter(|c| c[3] > 0).count()
+        };
+        assert!(ink(false) > 1000);
+        assert_eq!(ink(true), 0);
+    }
 }

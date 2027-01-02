@@ -74,6 +74,10 @@ impl Para {
             _ => self.natural.clone(),
         }
     }
+    /// Whether an ellipsis may stand for some of it.
+    pub fn cut(&self) -> bool {
+        (self.ellipsis || self.clamp.is_some()) && self.natural.as_ref().is_some_and(|n| n.width > self.rect.w + 0.5)
+    }
     /// Boxes of a stretch of its text, within the paragraph.
     pub fn spans(&mut self, gfx: &Gfx, width: f32, from: u32, to: u32) -> Vec<Rect> {
         self.at(gfx, width).map_or(Vec::new(), |p| p.letter_boxes(from, to))

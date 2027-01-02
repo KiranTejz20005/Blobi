@@ -9,7 +9,7 @@ use super::live::{peeks, split, Kind, Live, Moment, Peek};
 use super::moments::moments;
 use super::pieces;
 use super::satellite::{satellite, Desk, Satellite};
-use crate::data::agents::{active, agents, finished, Agents, Session};
+use crate::data::agents::{active, agents, finished, Agents, Doing, Session};
 use crate::data::files::{drop_on_shelf, File};
 use crate::data::flow::flow;
 use crate::data::media::{dominant_color, now_playing};
@@ -434,7 +434,7 @@ pub fn page(cx: &Cx) -> Node {
         View::Capture => (CAPTURE_WIDTH, CHROME_Y + CAPTURE_HEIGHT),
         View::Done => (DONE_WIDTH, CHROME_Y + DONE_HEIGHT),
         View::Reminder => (REMINDER_WIDTH, CHROME_Y + REMINDER_HEIGHT),
-        View::Ask => (AGENT_ASK_WIDTH, CHROME_Y + ask_shown.as_ref().map_or(140.0, agent_ask_height)),
+        View::Ask => (AGENT_ASK_WIDTH, CHROME_Y + ask_shown.as_ref().map_or(152.0, agent_ask_height)),
     };
 
     let content = open.then(|| {
@@ -601,10 +601,11 @@ pub fn page(cx: &Cx) -> Node {
             let (to, v) = (stage.view.clone(), *v);
             circle(cx, dock_side, Circle { label: name, active: Some(v == view), disc_id: "rail-active" }, dock_icon(icon(v), 14.0, false), move || to.set(v)).key(v.id())
         });
-        let waiting = sessions.iter().any(|a| a.state == crate::data::agents::Doing::Waiting);
-        let chat = (!sessions.is_empty()).then(|| {
-            let (stage, first) = (stage.clone(), sessions[0].clone());
-            agent_chat(cx, dock_side, view == View::Chat, waiting, move || {
+        // One that waits on you is shown before one that works, and that before the rest.
+        let lead = sessions.iter().find(|a| a.state == Doing::Waiting).or_else(|| sessions.iter().find(|a| a.running())).or(sessions.first());
+        let chat = lead.map(|lead| {
+            let (stage, first) = (stage.clone(), lead.clone());
+            agent_chat(cx, dock_side, view == View::Chat, lead, move || {
                 if view == View::Chat {
                     stage.view.set(View::Home)
                 } else {

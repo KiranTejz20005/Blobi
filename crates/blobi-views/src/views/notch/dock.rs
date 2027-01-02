@@ -1,6 +1,7 @@
 //! The circles beside or under the notch: places to go, and controls (`ViewSwitcher.tsx`).
+use crate::data::agents::Session;
 use crate::kit::*;
-use crate::views::companion::{claude_glyph, Burst, ASKING};
+use crate::views::companion::{blobling, tint_of, Blobling, Mood};
 use blobi_ui::ui::*;
 
 const LABEL: &str = "pointer-events-none absolute whitespace-nowrap rounded-full bg-[#16161a]/95 backdrop-blur-xl px-2.5 py-[3.5px] text-[11px] font-semibold tracking-[0.01em] text-white/95 opacity-0 border border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.75)] transition-[opacity,transform] duration-[140ms] ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover/rail:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/rail:delay-150 group-focus-visible/rail:opacity-100 group-focus-visible/rail:delay-0 group-focus-visible/rail:translate-x-0 group-focus-visible/rail:translate-y-0 z-50";
@@ -64,15 +65,17 @@ pub fn circle(cx: &Cx, side: Side, c: Circle, icon: Node, on_click: impl Fn() + 
         .child(name(side, c.label))
 }
 
-/// Agent chat has a ring and a tint of its own, so it reads as its own destination.
-pub fn agent_chat(cx: &Cx, side: Side, active: bool, waiting: bool, on_click: impl Fn() + 'static) -> Node {
+/// Agent chat is the blobling of `lead`, the session that is most in need of a look.
+pub fn agent_chat(cx: &Cx, side: Side, active: bool, lead: &Session, on_click: impl Fn() + 'static) -> Node {
     let cx = &cx.scope("AgentChatRailButton");
+    let (mood, colour) = (Mood::of(lead), tint_of(lead.source));
+    let waiting = mood == Mood::Asking;
     let tint = match (active, waiting) {
         (true, _) => "text-[var(--dock-active-text)] shadow-[0_0_0_1px_rgba(255,255,255,0.35)]",
         (_, true) => "text-[#FFB800] shadow-[0_0_0_1px_rgba(255,184,0,0.45)] hover:bg-[#FFB800]/15",
-        _ => "text-[#D97757] hover:bg-[#D97757]/15 hover:text-[#E8956F]",
+        _ => "text-white/45 hover:text-white",
     };
-    let glyph = if waiting { claude_glyph(cx, 17.0, Burst::Asking, Some(ASKING)) } else { claude_glyph(cx, 17.0, Burst::Working, None) };
+    let glyph = blobling(cx, Blobling { source: lead.source, mood, size: 18.0, alive: true });
     let b = button(format!(
         "group/rail relative grid h-[var(--dock-btn,24px)] w-[var(--dock-btn,24px)] shrink-0 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-ios-blue)] focus-visible:outline-offset-2 transition-[transform,background-color,box-shadow,color] duration-150 ease-out {} cursor-pointer {tint}",
         if cx.calm() { "" } else { "[@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.08] active:scale-[0.96]" },
@@ -86,7 +89,7 @@ pub fn agent_chat(cx: &Cx, side: Side, active: bool, waiting: bool, on_click: im
         on_click();
     })
     .child(active.then(|| disc("rail-agent-chat", side)))
-    .child((!active).then(|| span(if waiting { "absolute inset-0 rounded-full bg-[#FFB800]/12" } else { "absolute inset-0 rounded-full bg-[#D97757]/10" })))
+    .child((!active).then(|| span("absolute inset-0 rounded-full").css(format!("background:{}1f", if waiting { "#FFB800" } else { colour }))))
     .child(span("relative z-10 [transform:scale(1.08)]").child(glyph))
     .child(name(side, "Agent chat"))
 }

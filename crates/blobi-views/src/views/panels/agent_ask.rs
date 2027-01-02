@@ -1,7 +1,7 @@
 //! An agent needs an answer: the notch opens on this alone (`widgets/AgentAskView.tsx`).
 use crate::data::agents::{Question, Session};
 use crate::kit::*;
-use crate::views::companion::{claude_glyph, Burst, ASKING};
+use crate::views::companion::{blobling, bubble, request as in_words, Blobling, Mood, ASKING, ASKING_DIM};
 use blobi_ui::ui::*;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -31,9 +31,9 @@ pub fn toggled(picked: &mut Vec<String>, label: &str) {
 /// has its text, as many rows of answers as the longest of its questions offers, and the line to
 /// type another.
 pub fn agent_ask_height(session: &Session) -> f32 {
-    let Some(questions) = session.pending.as_ref().and_then(|p| p.questions.as_ref()) else { return 140.0 };
+    let Some(questions) = session.pending.as_ref().and_then(|p| p.questions.as_ref()) else { return 152.0 };
     let rows = questions.iter().map(|q| q.options.len().min(4).div_ceil(2)).max().unwrap_or(0);
-    130.0 + rows as f32 * 34.0
+    138.0 + rows as f32 * 34.0
 }
 
 /// A question lists the answers Claude offers as buttons (several questions go one at a time), over
@@ -64,26 +64,29 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
         })
     };
 
-    let glyph = div("mt-0.5 grid h-[40px] w-[40px] shrink-0 place-items-center rounded-full bg-white/[0.07]")
-        .initial(pose().scale(0.4).opacity(0).rotate(-40))
-        .animate(pose().scale(1).opacity(1).rotate(0))
+    // The one that asks, until it has its answer.
+    let mood = if sent.get() { Mood::Happy } else { Mood::Asking };
+    let glyph = div("relative shrink-0")
+        .css("align-self:center")
+        .initial(pose().scale(0.3).opacity(0).y(20))
+        .animate(pose().scale(1).opacity(1).y(0))
         .transition(pop())
-        .child(claude_glyph(cx, 24.0, Burst::Asking, None));
+        .child(span("absolute rounded-full").css(format!("left:-16px;top:-16px;right:-16px;bottom:-16px;background:radial-gradient(circle, {ASKING}33 0%, {ASKING}00 68%)")))
+        .child(blobling(cx, Blobling { source: session.source, mood, size: 68.0, alive: true }));
     let what = question.map_or(request.tool.as_str(), |q| if q.header.is_empty() { "Question" } else { &q.header });
     let head = div("flex items-center gap-1.5 text-[11px] leading-none")
         .child(span("truncate font-semibold").css(format!("color:{ASKING}")).child(&session.name))
         .child(span("shrink-0 text-white/45").child("· ").child(what))
         .child((others > 0).then(|| span("shrink-0 text-white/45").child("· +").child(others.to_string()).child(" more")))
-        .child(button("ml-auto shrink-0 rounded-full px-1.5 py-1 font-medium text-white/45 transition-colors hover:text-white").on_click(move |_| on_later()).child("Later"));
+        .child((!sent.get()).then(|| button("ml-auto shrink-0 rounded-full px-1.5 py-1 font-medium text-white/45 transition-colors hover:text-white").on_click(move |_| on_later()).child("Later")));
 
     let ask = if sent.get() {
-        div("flex flex-1 items-center gap-2")
+        div("flex flex-1 items-center")
             .key("sent")
             .initial(pose().opacity(0).scale(0.9))
             .animate(pose().opacity(1).scale(1))
             .transition(body())
-            .child(span("grid h-[22px] w-[22px] place-items-center rounded-full bg-[#34C759]").child(icon_stroke("Check", 13.0, 3.4).class("text-black")))
-            .child(span("text-[14px] font-semibold text-white").child("Sent to Claude"))
+            .child(bubble("rounded-[16px] px-3.5 py-2.5", "#212126", 14.0).child(span("block text-[14px] font-semibold text-white").child(format!("Sent to {}", session.source.name()))))
     } else if let Some(q) = question {
         let last = step.get() + 1 >= questions.len();
         let answer: Rc<dyn Fn(String)> = {
@@ -104,7 +107,7 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
             div("grid grid-cols-2 gap-1.5").children(q.options.iter().take(4).enumerate().map(|(i, o)| {
                 let on = several && picked.with(|p| p.contains(&o.label));
                 let (answer, picked, label) = (answer.clone(), picked.clone(), o.label.clone());
-                let b = button("h-[28px] truncate rounded-[10px] px-3 text-left text-[12.5px] font-semibold transition-colors")
+                let b = button("h-[28px] truncate rounded-full px-3.5 text-left text-[12.5px] font-semibold transition-colors")
                     .class(if on { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.1] text-white hover:bg-white/[0.18]" })
                     .key(&o.label)
                     .on_click(move |_| if several { picked.update(|p| toggled(p, &label)) } else { answer(label.clone()) })
@@ -135,7 +138,7 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
             // It does not take the keyboard by itself: the notch opened over whatever is being typed.
             input(
                 typed.get(),
-                "h-[28px] min-w-0 flex-1 rounded-[10px] border border-white/[0.1] bg-white/[0.05] px-2.5 text-[12px] font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/35",
+                "h-[28px] min-w-0 flex-1 rounded-full border border-white/[0.1] bg-white/[0.05] px-3.5 text-[12px] font-medium text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/35",
             )
             .handle(&field)
             .label("Your own answer")
@@ -158,7 +161,8 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
             })
         };
         let go = button("h-[28px] shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-colors")
-            .class(if ready.is_some() { "bg-white text-black hover:bg-white/90" } else { "bg-white/[0.08] text-white/30" })
+            .class(if ready.is_some() { "text-black" } else { "bg-white/[0.08] text-white/30" })
+            .css(if ready.is_some() { format!("background:{ASKING}") } else { String::new() })
             .disabled(ready.is_none())
             .while_tap(pose().scale(0.95))
             .transition(body())
@@ -171,28 +175,29 @@ pub fn agent_ask(cx: &Cx, session: &Session, others: usize, on_decide: impl Fn(&
             .animate(pose().opacity(1).x(0))
             .exit(pose().opacity(0).x(-14).with(tween(0.12)))
             .transition(body())
-            .child(p("mt-1.5 line-clamp-3 break-words text-[15px] font-semibold leading-snug tracking-[-0.01em] text-white").child(&q.question))
+            .child(bubble("mt-2 rounded-[16px] px-3.5 py-2.5", ASKING_DIM, 20.0).child(span("line-clamp-3 break-words text-[14px] font-semibold text-white").css("line-height:19px").child(&q.question)))
             .child(choices)
     } else {
         let decide = |name: &str, allow: bool, class: &'static str| {
             let send = send.clone();
-            button(class).while_tap(pose().scale(0.95)).transition(body()).on_click(move |_| send(allow, None)).child(name)
+            button(class).css(if allow { format!("background:{ASKING}") } else { String::new() }).while_tap(pose().scale(0.95)).transition(body()).on_click(move |_| send(allow, None)).child(name)
         };
         div("flex min-h-0 flex-1 flex-col")
             .key("permission")
             .initial(pose().opacity(0).y(6))
             .animate(pose().opacity(1).y(0))
             .transition(body())
-            .child(p("mt-1.5 text-[14px] font-semibold leading-tight text-white").child("Wants to use ").child(&request.tool))
-            .child(p("mt-1.5 line-clamp-3 break-all rounded-[10px] bg-white/[0.06] px-2.5 py-1.5 font-mono text-[11px] leading-snug text-white/70").child(&request.summary))
-            .child(div("mt-auto flex gap-1.5 pt-2").child(decide("Allow", true, "h-[28px] rounded-full bg-white px-4 text-[12.5px] font-semibold text-black transition-colors hover:bg-white/90")).child(decide(
+            .child(bubble("mt-2 rounded-[16px] p-2.5", ASKING_DIM, 20.0).child(span("block px-1 text-[14px] font-semibold text-white").css("line-height:18px").child(in_words(&request.tool))).child(
+                (!request.summary.is_empty()).then(|| p("mt-1.5 line-clamp-2 break-all rounded-[9px] bg-black/30 px-2.5 py-1.5 font-mono text-[11px] text-white/80").css("line-height:15px").child(&request.summary)),
+            ))
+            .child(div("mt-auto flex gap-1.5 pt-2").child(decide("Allow", true, "h-[28px] rounded-full px-5 text-[12.5px] font-semibold text-black transition-colors")).child(decide(
                 "Deny",
                 false,
                 "h-[28px] rounded-full bg-white/[0.1] px-4 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.18]",
             )))
     };
 
-    div("flex h-full gap-3.5").stop_clicks().child(glyph).child(div("flex min-w-0 flex-1 flex-col").child(head).child(presence(Leave::Wait).skip_first().child(ask)))
+    div("flex h-full gap-5").css("padding-left:10px").stop_clicks().child(glyph).child(div("flex min-w-0 flex-1 flex-col").child(head).child(presence(Leave::Wait).skip_first().child(ask)))
 }
 
 #[cfg(test)]
@@ -221,13 +226,13 @@ mod tests {
 
     #[test]
     fn the_height_follows_the_longest_question() {
-        assert_eq!(agent_ask_height(&session(json!({ "id": "r", "tool": "Bash", "summary": "ls" }))), 140.0);
+        assert_eq!(agent_ask_height(&session(json!({ "id": "r", "tool": "Bash", "summary": "ls" }))), 152.0);
         let two = json!({ "id": "r", "questions": [question("a", &["1"], false), question("b", &["1", "2", "3"], false)] });
-        assert_eq!(agent_ask_height(&session(two)), 198.0);
+        assert_eq!(agent_ask_height(&session(two)), 206.0);
         let several = json!({ "id": "r", "questions": [question("a", &["1", "2", "3", "4"], true)] });
-        assert_eq!(agent_ask_height(&session(several)), 198.0);
+        assert_eq!(agent_ask_height(&session(several)), 206.0);
         let open = json!({ "id": "r", "questions": [question("a", &[], false)] });
-        assert_eq!(agent_ask_height(&session(open)), 130.0);
+        assert_eq!(agent_ask_height(&session(open)), 138.0);
     }
 
     #[test]
